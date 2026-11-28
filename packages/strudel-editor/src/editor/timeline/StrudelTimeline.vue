@@ -423,25 +423,30 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
           @pointerup.capture="touchSeek.onPointerUp"
           @pointercancel.capture="touchSeek.onPointerCancel"
         >
-          <ol v-if="showLanes" class="strudel-timeline__ruler" aria-hidden="true">
-            <li
-              v-for="cycleNumber in timelineBars"
-              :key="cycleNumber"
-              :style="{ left: `${((cycleNumber - 1) / timelineBars) * 100}%` }"
-            >
-              {{ cycleNumber }}
-            </li>
-          </ol>
-          <Slider
-            :model-value="[playheadCycle]"
-            :min="0"
-            :max="timelineBars"
-            :step="STRUDEL_TIMELINE_SEEK_STEP"
-            label="Playhead"
-            orientation="horizontal"
-            variant="playhead"
-            @update:model-value="onSliderMoved"
-          />
+          <div
+            class="strudel-timeline__header"
+            :class="{ 'strudel-timeline__header--pinned': showLanes }"
+          >
+            <ol v-if="showLanes" class="strudel-timeline__ruler" aria-hidden="true">
+              <li
+                v-for="cycleNumber in timelineBars"
+                :key="cycleNumber"
+                :style="{ left: `${((cycleNumber - 1) / timelineBars) * 100}%` }"
+              >
+                {{ cycleNumber }}
+              </li>
+            </ol>
+            <Slider
+              :model-value="[playheadCycle]"
+              :min="0"
+              :max="timelineBars"
+              :step="STRUDEL_TIMELINE_SEEK_STEP"
+              label="Playhead"
+              orientation="horizontal"
+              variant="playhead"
+              @update:model-value="onSliderMoved"
+            />
+          </div>
           <p v-if="showLanes && isLoading" class="strudel-timeline__lanes-loading" role="status">
             <LoaderCircle class="strudel-timeline__spinner" aria-hidden="true" />
             Reading the pattern
@@ -596,10 +601,6 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
 }
 
 .strudel-timeline__ruler {
-  position: sticky;
-  top: calc(-1 * var(--spacing-1));
-  z-index: 2;
-  background: var(--color-background);
   width: 100%;
   height: var(--spacing-3);
   margin: 0;
@@ -617,9 +618,42 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   transform: translateX(-50%);
 }
 
-/* The marks start under the numbers, so the ruler reads as a scale above the line. */
-.strudel-timeline__track.strudel-timeline__track--ruler::before {
-  top: var(--spacing-3);
+/* The numbers and the playhead line stay together at the top while the lanes scroll under them. */
+.strudel-timeline__header--pinned {
+  position: sticky;
+  top: calc(-1 * var(--spacing-1));
+  z-index: 2;
+  background: var(--color-background);
+}
+
+/* The cycle and step marks live on the pinned header, under the numbers, so they stay with it. */
+.strudel-timeline__header--pinned::before {
+  content: '';
+  position: absolute;
+  inset: var(--spacing-3) 0 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      var(--color-muted-foreground) 0 1px,
+      transparent 1px calc(100% / var(--timeline-cycles))
+    ),
+    repeating-linear-gradient(
+      to right,
+      var(--color-border) 0 1px,
+      transparent 1px calc(100% / (var(--timeline-cycles) * var(--timeline-steps-per-cycle)))
+    );
+  background-size:
+    100% 100%,
+    100% 50%;
+  background-position:
+    0 0,
+    0 50%;
+  background-repeat: no-repeat;
+}
+
+.strudel-timeline__track--ruler::before {
+  display: none;
 }
 
 .strudel-timeline__lanes-loading {

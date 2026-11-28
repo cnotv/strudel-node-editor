@@ -14,30 +14,27 @@ const readNodeTitle = (node: StrudelFlowNode): string =>
     ? node.data.name
     : getStrudelFlowNodeDefinition(node.data.kind).title
 
-// A lane whose notes are written in a setup variable has no code range on any node, so it is
-// tied to the canvas by its sound: the nth such lane of a sound takes the nth instrument wired to
-// a voice of that sound, and the last one takes the rest.
+// The sound a lane plays names its instrument more reliably than the code it was read from: a
+// note written in a setup variable has no range on any node, and ranges shared by calls of one
+// kind can land on a neighbour. The nth lane of a sound takes the nth instrument that plays it,
+// and the last instrument takes the rest; only a sound no instrument names falls back to the
+// lane's code.
 const resolveLaneNodeIds = (
   lanes: StrudelTimelineLane[],
   code: string,
   nodes: StrudelFlowNode[],
   edges: StrudelFlowEdge[]
-): (string | null)[] => {
-  const byRange = lanes.map((lane) =>
-    findStrudelFlowLaneNodeId(code, nodes, edges, lane.sourceRanges)
-  )
-  return lanes.map((lane, laneIndex) => {
-    if (byRange[laneIndex] !== null) {
-      return byRange[laneIndex]
+): (string | null)[] =>
+  lanes.map((lane, laneIndex) => {
+    const candidates = findStrudelFlowInstrumentIdsBySound(nodes, edges, lane.sound, code)
+    if (candidates.length === 0) {
+      return findStrudelFlowLaneNodeId(code, nodes, edges, lane.sourceRanges)
     }
-    const candidates = findStrudelFlowInstrumentIdsBySound(nodes, edges, lane.sound)
     const earlierSameSound = lanes.filter(
-      (other, otherIndex) =>
-        otherIndex < laneIndex && byRange[otherIndex] === null && other.sound === lane.sound
+      (other, otherIndex) => otherIndex < laneIndex && other.sound === lane.sound
     ).length
     return candidates[Math.min(earlierSameSound, candidates.length - 1)] ?? null
   })
-}
 
 // What a muted instrument showed before it went quiet, so its lane stays where it was.
 const rememberedRowsOf = (

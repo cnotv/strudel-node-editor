@@ -207,12 +207,12 @@ const seekFromCentredScroll = (): void => {
   emit('seek', Math.min(Math.max(centredOffset / track.offsetWidth, 0), 1) * props.timelineBars)
 }
 
-const laneNamesElement = ref<HTMLElement | null>(null)
+// The names are moved by the same distance as the lanes rather than scrolled to it, so the two
+// stay level however far each could scroll on its own.
+const laneScrollTop = ref(0)
 
 const onScrolled = (): void => {
-  if (laneNamesElement.value !== null && scrollerElement.value !== null) {
-    laneNamesElement.value.scrollTop = scrollerElement.value.scrollTop
-  }
+  laneScrollTop.value = scrollerElement.value?.scrollTop ?? 0
   readHiddenEnds()
   seekFromCentredScroll()
 }
@@ -372,32 +372,33 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
       </p>
     </div>
     <div class="strudel-timeline__body">
-      <div
-        v-if="showLanes && lanes?.length"
-        ref="laneNamesElement"
-        class="strudel-timeline__lane-names"
-      >
-        <div v-for="lane in lanes" :key="lane.name" class="strudel-timeline__lane-row">
-          <button
-            type="button"
-            class="strudel-timeline__lane-name"
-            :title="`Select the code of ${lane.name}`"
-            :disabled="lane.sourceRanges.length === 0"
-            @click="emit('selectLane', lane.sourceRanges, lane.sound)"
-          >
-            {{ lane.name }}
-          </button>
-          <StrudelFlowMuteSolo
-            v-if="lane.nodeId !== undefined"
-            :title="lane.name"
-            :is-muted="lane.isMuted === true"
-            :is-soloed="lane.isSoloed === true"
-            can-mute
-            can-solo
-            button-class="strudel-timeline__lane-action"
-            @mute="emit('muteLane', lane.nodeId)"
-            @solo="emit('soloLane', lane.nodeId)"
-          />
+      <div v-if="showLanes && lanes?.length" class="strudel-timeline__lane-names">
+        <div
+          class="strudel-timeline__lane-names-track"
+          :style="{ transform: `translateY(${-laneScrollTop}px)` }"
+        >
+          <div v-for="lane in lanes" :key="lane.name" class="strudel-timeline__lane-row">
+            <button
+              type="button"
+              class="strudel-timeline__lane-name"
+              :title="`Select the code of ${lane.name}`"
+              :disabled="lane.sourceRanges.length === 0"
+              @click="emit('selectLane', lane.sourceRanges, lane.sound)"
+            >
+              {{ lane.name }}
+            </button>
+            <StrudelFlowMuteSolo
+              v-if="lane.nodeId !== undefined"
+              :title="lane.name"
+              :is-muted="lane.isMuted === true"
+              :is-soloed="lane.isSoloed === true"
+              can-mute
+              can-solo
+              button-class="strudel-timeline__lane-action"
+              @mute="emit('muteLane', lane.nodeId)"
+              @solo="emit('soloLane', lane.nodeId)"
+            />
+          </div>
         </div>
       </div>
       <div
@@ -660,20 +661,21 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   overflow-y: auto;
 }
 
-/* Same top padding and row gap as the track, so each name sits level with its lane. */
+/* The names sit level with their lanes: the same top padding, ruler and slider rows above them,
+   and they slide up under the ruler's row, not beside it. */
 .strudel-timeline__lane-names {
-  display: grid;
-  align-content: start;
-  grid-template-columns: minmax(0, 1fr);
-  padding-block: calc(var(--spacing-1) + var(--spacing-3) + var(--spacing-5))
-    calc(var(--spacing-1) + var(--spacing-3));
-  overflow-y: hidden;
-
-  /* Names scroll up under the ruler's row, not beside it. */
-  clip-path: inset(calc(var(--spacing-1) + var(--spacing-3) + var(--spacing-5)) 0 0);
+  overflow: hidden;
+  clip-path: inset(var(--spacing-3) 0 0);
   max-width: 8rem;
   padding-inline-end: var(--spacing-2);
   flex-shrink: 0;
+}
+
+.strudel-timeline__lane-names-track {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: calc(var(--spacing-1) + var(--spacing-3) + var(--spacing-5)) var(--spacing-1);
 }
 
 .strudel-timeline__lane-row {

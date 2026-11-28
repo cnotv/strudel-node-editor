@@ -104,4 +104,29 @@ describe('attachLaneControls', () => {
     // Assert
     expect(lane.nodeId).toBeUndefined()
   })
+
+  it('ties a lane to the Beats instrument whose row plays its sound', () => {
+    // Arrange
+    const kick = {
+      id: 'kick',
+      type: 'strudel',
+      position: { x: 0, y: 0 },
+      data: {
+        kind: 'beats',
+        steps: 1,
+        showModifiers: false,
+        rows: [{ sound: 'garagekit_kick', steps: [true], modifiers: {} }]
+      }
+    } as StrudelFlowNode
+    const lanes: StrudelTimelineLane[] = [
+      { name: 'garagekit_kick', sound: 'garagekit_kick', notes: [], sourceRanges: [] },
+      { name: 'garagekit_kick 2', sound: 'garagekit_kick', notes: [], sourceRanges: [] }
+    ]
+
+    // Act
+    const rows = attachLaneControls(lanes, '', [kick], [])
+
+    // Assert
+    expect(rows.map((row) => row.nodeId)).toEqual(['kick', 'kick'])
+  })
 })

@@ -207,7 +207,12 @@ const seekFromCentredScroll = (): void => {
   emit('seek', Math.min(Math.max(centredOffset / track.offsetWidth, 0), 1) * props.timelineBars)
 }
 
+const laneNamesElement = ref<HTMLElement | null>(null)
+
 const onScrolled = (): void => {
+  if (laneNamesElement.value !== null && scrollerElement.value !== null) {
+    laneNamesElement.value.scrollTop = scrollerElement.value.scrollTop
+  }
   readHiddenEnds()
   seekFromCentredScroll()
 }
@@ -367,7 +372,11 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
       </p>
     </div>
     <div class="strudel-timeline__body">
-      <div v-if="showLanes && lanes?.length" class="strudel-timeline__lane-names">
+      <div
+        v-if="showLanes && lanes?.length"
+        ref="laneNamesElement"
+        class="strudel-timeline__lane-names"
+      >
         <div v-for="lane in lanes" :key="lane.name" class="strudel-timeline__lane-row">
           <button
             type="button"
@@ -581,7 +590,10 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
 }
 
 .strudel-timeline__ruler {
-  position: relative;
+  position: sticky;
+  top: calc(-1 * var(--spacing-1));
+  z-index: 2;
+  background: var(--color-background);
   width: 100%;
   height: var(--spacing-3);
   margin: 0;
@@ -634,12 +646,13 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   max-height: calc(
     var(--timeline-chrome) + var(--timeline-visible-lanes) * var(--timeline-lane-height)
   );
-  overflow-y: auto;
 }
 
+/* The scroller is the one that scrolls down, so the ruler can stay stuck to its top. */
 .strudel-timeline__scroller {
   flex: 1;
   min-width: 0;
+  overflow-y: auto;
 }
 
 /* Same top padding and row gap as the track, so each name sits level with its lane. */
@@ -647,7 +660,12 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   display: grid;
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
-  padding-block: calc(var(--spacing-1) + var(--spacing-3) + var(--spacing-5)) var(--spacing-1);
+  padding-block: calc(var(--spacing-1) + var(--spacing-3) + var(--spacing-5))
+    calc(var(--spacing-1) + var(--spacing-3));
+  overflow-y: hidden;
+
+  /* Names scroll up under the ruler's row, not beside it. */
+  clip-path: inset(calc(var(--spacing-1) + var(--spacing-3) + var(--spacing-5)) 0 0);
   max-width: 8rem;
   flex-shrink: 0;
 }

@@ -6,6 +6,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  shallowRef,
   watch
 } from 'vue'
 import {
@@ -59,7 +60,8 @@ import type {
   StrudelExample,
   StrudelSoundEntry,
   StrudelSourceRange,
-  StrudelTabId
+  StrudelTabId,
+  StrudelTimelineLane
 } from './types'
 import type { StrudelFlowNodeData, StrudelFlowNodeKind } from '@webgamekit/strudel-flow'
 import FlowTab from './tabs/FlowTab.vue'
@@ -189,8 +191,21 @@ const playingFlowNodeIds = computed(() =>
       )
     : []
 )
-const timelineLanes = computed(() =>
-  attachLaneControls(lanes.value, playingCode.value, flowNodes.value, flowEdges.value)
+// A watcher rather than a computed, because a muted instrument keeps the lane it had, which
+// takes the lanes this produced last time.
+const timelineLanes = shallowRef<StrudelTimelineLane[]>([])
+watch(
+  [lanes, playingCode, flowNodes, flowEdges],
+  () => {
+    timelineLanes.value = attachLaneControls(
+      lanes.value,
+      playingCode.value,
+      flowNodes.value,
+      flowEdges.value,
+      timelineLanes.value
+    )
+  },
+  { immediate: true, deep: true }
 )
 
 // In code mode the canvas is not writing the code, so a change made from the timeline does.

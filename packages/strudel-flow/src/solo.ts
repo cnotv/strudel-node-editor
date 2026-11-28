@@ -86,3 +86,24 @@ export const planStrudelFlowSolo = (
     .filter(({ node, muted }) => isInstrumentMuted(node) !== muted)
     .map(({ node, muted }) => ({ nodeId: node.id, muted }))
 }
+
+/**
+ * The instruments that play through a voice of a sound. A note written in a setup variable has
+ * no code range on any node, so its lane is tied to the canvas by the sound it plays instead.
+ * @param nodes - every node on the canvas
+ * @param edges - every cable
+ * @param sound - the sound a voice plays, such as `gm_clavinet`
+ * @returns the ids of the instruments wired to a voice of that sound, in canvas order
+ */
+export const findStrudelFlowInstrumentIdsBySound = (
+  nodes: StrudelFlowNode[],
+  edges: StrudelFlowEdge[],
+  sound: string
+): string[] => {
+  const wiredIds = nodes
+    .filter((node) => node.data.kind === 'voice' && node.data.sound === sound)
+    .flatMap((voice) => connectedIds(voice.id, edges))
+  return nodes
+    .filter((node) => isInstrument(node) && wiredIds.includes(node.id))
+    .map(({ id }) => id)
+}

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { compileStrudelFlow } from '@webgamekit/strudel-flow'
-import type { StrudelFlowNode, StrudelFlowNodeData } from '@webgamekit/strudel-flow'
+import type {
+  StrudelFlowEdge,
+  StrudelFlowNode,
+  StrudelFlowNodeData
+} from '@webgamekit/strudel-flow'
 import { attachLaneControls } from './laneControls'
 import type { StrudelTimelineLane } from '../types'
 
@@ -51,6 +55,43 @@ describe('attachLaneControls', () => {
     // Assert
     expect(rows).toHaveLength(2)
     expect(rows[1]).toMatchObject({ nodeId: 'b', isMuted: true, notes: [] })
+  })
+
+  it('keeps the lane a muted instrument had, in its place with its notes', () => {
+    // Arrange
+    const nodes = [samples('a', 'bd sd', true), samples('b', 'hh*4')]
+    const code = compile(nodes)
+    const note = { beginCycle: 0, durationCycles: 1, sourceRanges: [] }
+    const previous: StrudelTimelineLane[] = [
+      { ...laneOf(code, 'bd sd', 'bd'), notes: [note], nodeId: 'a' },
+      { ...laneOf(code, 'hh*4', 'hh'), nodeId: 'b' }
+    ]
+    const lanes = [laneOf(code, 'hh*4', 'hh')]
+
+    // Act
+    const rows = attachLaneControls(lanes, code, nodes, [], previous)
+
+    // Assert
+    expect(rows.map((row) => row.name)).toEqual(['bd', 'hh'])
+    expect(rows[0]).toMatchObject({ nodeId: 'a', isMuted: true, notes: [note] })
+  })
+
+  it('ties a lane written in a setup variable to the instrument wired to its voice', () => {
+    // Arrange
+    const nodes = [
+      { ...samples('a', 'bd'), data: { kind: 'notes', pattern: 'c e' } },
+      { ...samples('v', ''), data: { kind: 'voice', sound: 'gm_clavinet' } }
+    ] as StrudelFlowNode[]
+    const edges = [{ id: 'e', source: 'a', target: 'v' }] as StrudelFlowEdge[]
+    const lanes: StrudelTimelineLane[] = [
+      { name: 'gm_clavinet', sound: 'gm_clavinet', notes: [], sourceRanges: [{ from: 0, to: 1 }] }
+    ]
+
+    // Act
+    const [lane] = attachLaneControls(lanes, '', nodes, edges)
+
+    // Assert
+    expect(lane.nodeId).toBe('a')
   })
 
   it('leaves a lane no node owns without controls', () => {

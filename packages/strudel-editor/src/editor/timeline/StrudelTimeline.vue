@@ -446,7 +446,12 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
             Reading the pattern
           </p>
           <div v-if="showLanes" class="strudel-timeline__lanes">
-            <div v-for="lane in lanes" :key="lane.name" class="strudel-timeline__lane">
+            <div
+              v-for="lane in lanes"
+              :key="lane.name"
+              class="strudel-timeline__lane"
+              :class="{ 'strudel-timeline__lane--muted': lane.isMuted === true }"
+            >
               <button
                 v-for="(note, noteIndex) in lane.notes"
                 :key="noteIndex"
@@ -667,6 +672,7 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   /* Names scroll up under the ruler's row, not beside it. */
   clip-path: inset(calc(var(--spacing-1) + var(--spacing-3) + var(--spacing-5)) 0 0);
   max-width: 8rem;
+  padding-inline-end: var(--spacing-2);
   flex-shrink: 0;
 }
 
@@ -704,7 +710,19 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   box-sizing: content-box;
   height: var(--spacing-3);
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-muted);
+
+  /* The cycle lines of the ruler carry on through the lanes, so a note reads against its number. */
+  background:
+    repeating-linear-gradient(
+      to right,
+      var(--color-border) 0 1px,
+      transparent 1px calc(100% / var(--timeline-cycles))
+    ),
+    var(--color-muted);
+}
+
+.strudel-timeline__lane--muted {
+  opacity: 0.4;
 }
 
 .strudel-timeline__note {

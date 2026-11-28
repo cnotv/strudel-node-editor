@@ -74,6 +74,10 @@ owes them before the pull request is marked ready.
 - **Reuse before writing.** Check `src/components/` (the `ui/` primitives and shared root
   components), `src/utils/` and `packages/strudel-flow` first. Verify a dependency is
   actively maintained before adding it.
+- **A second surface shares the first one's logic.** When a feature already exists on one
+  surface (a node, a panel, a view) and is wanted on another, extract the logic and the markup
+  into a shared function, composable or component in the package that owns it, and make both
+  surfaces use it. Never copy it, and never reach into the first surface's component.
 - **No pointless wrappers.** Before adding a `<div>` or `<section>`, ask what layout,
   semantics or behaviour it adds that the parent cannot. If none, drop it.
 

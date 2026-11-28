@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { isStrudelFlowSoloed, planStrudelFlowSolo } from './solo'
+import {
+  findStrudelFlowInstrumentIdsBySound,
+  isStrudelFlowSoloed,
+  planStrudelFlowSolo
+} from './solo'
 import type { StrudelFlowEdge, StrudelFlowNode } from './types'
 
 const node = (
@@ -72,5 +76,29 @@ describe('planStrudelFlowSolo', () => {
 
   it('is not a solo when one instrument is all there is', () => {
     expect(isStrudelFlowSoloed([node('a', 'pad')], [], 'a')).toBe(false)
+  })
+})
+
+describe('findStrudelFlowInstrumentIdsBySound', () => {
+  it('finds an instrument that names the sound only through a setup variable', () => {
+    // Arrange
+    const nodes = [
+      {
+        id: 'a',
+        type: 'strudel',
+        position: { x: 0, y: 0 },
+        data: { kind: 'code', code: 'kick4.gain(.7)' }
+      },
+      { id: 'b', type: 'strudel', position: { x: 0, y: 0 }, data: { kind: 'code', code: 'offHat' } }
+    ] as StrudelFlowNode[]
+    const code = 'const kick4 = s("bd*4").gain(1.1)\nconst offHat = s("~ hh").fast(4)'
+
+    // Act
+    const kickIds = findStrudelFlowInstrumentIdsBySound(nodes, [], 'bd', code)
+    const hatIds = findStrudelFlowInstrumentIdsBySound(nodes, [], 'hh', code)
+
+    // Assert
+    expect(kickIds).toEqual(['a'])
+    expect(hatIds).toEqual(['b'])
   })
 })

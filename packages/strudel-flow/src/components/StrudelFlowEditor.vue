@@ -20,7 +20,8 @@ import { STRUDEL_FLOW_NOTATION_CONTEXT } from './notation/notationContextKey'
 import { findStrudelFlowNotesSound } from '../notationPick'
 import { canUseStrudelFlowConnection } from '../connections'
 import { separateStrudelFlowNodes } from '../layout'
-import { isStrudelFlowSoloed, planStrudelFlowSolo } from '../solo'
+import { planStrudelFlowSoloUpdates } from '../muteSolo'
+import { isStrudelFlowSoloed } from '../solo'
 import type {
   StrudelFlowEdge,
   StrudelFlowNode as StrudelFlowNodeType,
@@ -155,11 +156,8 @@ const onNodeUpdated = (nodeId: string, data: StrudelFlowNodeData): void => {
 }
 
 const onNodeSoloed = (nodeId: string): void => {
-  planStrudelFlowSolo(props.nodes, props.edges, nodeId).forEach((change) => {
-    const target = props.nodes.find((node) => node.id === change.nodeId)
-    if (target !== undefined) {
-      emit('update-node', change.nodeId, { ...target.data, muted: change.muted })
-    }
+  planStrudelFlowSoloUpdates(props.nodes, props.edges, nodeId).forEach((update) => {
+    emit('update-node', update.nodeId, update.data)
   })
 }
 

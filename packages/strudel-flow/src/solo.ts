@@ -86,3 +86,65 @@ export const planStrudelFlowSolo = (
     .filter(({ node, muted }) => isInstrumentMuted(node) !== muted)
     .map(({ node, muted }) => ({ nodeId: node.id, muted }))
 }
+
+const escapeForPattern = (text: string): string => text.replace(/[$()*+.?[\\\]^{|}]/g, '\\$&')
+
+const DECLARATION_PATTERN = /(?:^|\n)\s*(?:const|let|var)\s+([\w$]+)\s*=\s*([^\n]*)/g
+const IDENTIFIER_PATTERN = /[$A-Z_a-z][\w$]*/g
+const MAX_VARIABLE_DEPTH = 4
+
+const readDeclarations = (code: string): Map<string, string> =>
+  new Map(Array.from(code.matchAll(DECLARATION_PATTERN), (match) => [match[1], match[2]]))
+
+// A node written as `kick4` names its sound only through the setup line `const kick4 = s("bd*4")`.
+const expandVariables = (
+  text: string,
+  declarations: Map<string, string>,
+  depth = MAX_VARIABLE_DEPTH
+): string =>
+  depth === 0
+    ? text
+    : [...new Set(text.match(IDENTIFIER_PATTERN) ?? [])]
+        .flatMap((identifier) => declarations.get(identifier) ?? [])
+        .reduce(
+          (expanded, declaration) =>
+            `${expanded} ${expandVariables(declaration, declarations, depth - 1)}`,
+          text
+        )
+
+const namesSound = (
+  node: StrudelFlowNode,
+  sound: string,
+  declarations: Map<string, string>
+): boolean =>
+  new RegExp(`(?<![\\w-])${escapeForPattern(sound)}(?![\\w-])`).test(
+    expandVariables(JSON.stringify(node.data), declarations)
+  )
+
+/**
+ * The instruments that play a sound: those whose own settings name it, such as a Beats row or a
+ * pattern, and those wired to a voice of it. A note written in a setup variable has no code range
+ * on any node, so its lane is tied to the canvas by the sound it plays instead.
+ * @param nodes - every node on the canvas
+ * @param edges - every cable
+ * @param sound - the sound a lane plays, such as `gm_clavinet` or `bd`
+ * @param code - the program, whose `const` lines say what a variable a node uses plays
+ * @returns the ids of those instruments, in canvas order
+ */
+export const findStrudelFlowInstrumentIdsBySound = (
+  nodes: StrudelFlowNode[],
+  edges: StrudelFlowEdge[],
+  sound: string,
+  code: string
+): string[] => {
+  const declarations = readDeclarations(code)
+  const wiredIds = nodes
+    .filter((node) => node.data.kind === 'voice' && node.data.sound === sound)
+    .flatMap((voice) => connectedIds(voice.id, edges))
+  return nodes
+    .filter(
+      (node) =>
+        isInstrument(node) && (wiredIds.includes(node.id) || namesSound(node, sound, declarations))
+    )
+    .map(({ id }) => id)
+}

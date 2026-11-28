@@ -17,6 +17,7 @@ import {
   Square,
   Timer
 } from 'lucide-vue-next'
+import { StrudelFlowMuteSolo } from '@webgamekit/strudel-flow'
 import IconButton from '../../components/IconButton.vue'
 import { Slider } from '../../components/ui/slider'
 import { Select } from '../../components/ui/select'
@@ -60,6 +61,8 @@ const emit = defineEmits<{
   'update:volume': [volume: number]
   selectNote: [ranges: StrudelSourceRange[], laneName: string]
   selectLane: [ranges: StrudelSourceRange[], laneName: string]
+  muteLane: [nodeId: string]
+  soloLane: [nodeId: string]
 }>()
 
 const trackElement = ref<HTMLElement | null>(null)
@@ -119,7 +122,10 @@ const readHiddenEnds = (): void => {
   if (scroller === null) {
     return
   }
-  scrollerWidth.value = scroller.clientWidth
+  // The scroller's own width cannot be read back: its padding is a share of that width, so it
+  // never shrinks beside the lane names. The room it has is the body less those names.
+  const namesWidth = scroller.previousElementSibling?.getBoundingClientRect().width ?? 0
+  scrollerWidth.value = (scroller.parentElement?.clientWidth ?? scroller.clientWidth) - namesWidth
   hiddenBefore.value = scroller.scrollLeft > 0
   hiddenAfter.value = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1
 }
@@ -131,13 +137,18 @@ onMounted(() => {
   }
   resizeObserver = new ResizeObserver(readHiddenEnds)
   resizeObserver.observe(scroller)
+  if (scroller.parentElement !== null) {
+    resizeObserver.observe(scroller.parentElement)
+  }
   readHiddenEnds()
   void nextTick(moveTimelineWithPlayhead)
 })
 
 onBeforeUnmount(() => resizeObserver?.disconnect())
 
-watch(() => props.timelineBars, readHiddenEnds, { flush: 'post' })
+watch(() => [props.timelineBars, showLanes.value, props.lanes?.length], readHiddenEnds, {
+  flush: 'post'
+})
 
 // How far the track starts from the scroller's left edge once scrolled to the start: the
 // padding, which in centred mode is half the width.
@@ -196,7 +207,12 @@ const seekFromCentredScroll = (): void => {
   emit('seek', Math.min(Math.max(centredOffset / track.offsetWidth, 0), 1) * props.timelineBars)
 }
 
+// The names are moved by the same distance as the lanes rather than scrolled to it, so the two
+// stay level however far each could scroll on its own.
+const laneScrollTop = ref(0)
+
 const onScrolled = (): void => {
+  laneScrollTop.value = scrollerElement.value?.scrollTop ?? 0
   readHiddenEnds()
   seekFromCentredScroll()
 }
@@ -357,17 +373,33 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
     </div>
     <div class="strudel-timeline__body">
       <div v-if="showLanes && lanes?.length" class="strudel-timeline__lane-names">
-        <button
-          v-for="lane in lanes"
-          :key="lane.name"
-          type="button"
-          class="strudel-timeline__lane-name"
-          :title="`Select the code of ${lane.name}`"
-          :disabled="lane.sourceRanges.length === 0"
-          @click="emit('selectLane', lane.sourceRanges, lane.sound)"
+        <div
+          class="strudel-timeline__lane-names-track"
+          :style="{ transform: `translateY(${-laneScrollTop}px)` }"
         >
-          {{ lane.name }}
-        </button>
+          <div v-for="lane in lanes" :key="lane.name" class="strudel-timeline__lane-row">
+            <button
+              type="button"
+              class="strudel-timeline__lane-name"
+              :title="`Select the code of ${lane.name}`"
+              :disabled="lane.sourceRanges.length === 0"
+              @click="emit('selectLane', lane.sourceRanges, lane.sound)"
+            >
+              {{ lane.name }}
+            </button>
+            <StrudelFlowMuteSolo
+              v-if="lane.nodeId !== undefined"
+              :title="lane.name"
+              :is-muted="lane.isMuted === true"
+              :is-soloed="lane.isSoloed === true"
+              can-mute
+              can-solo
+              button-class="strudel-timeline__lane-action"
+              @mute="emit('muteLane', lane.nodeId)"
+              @solo="emit('soloLane', lane.nodeId)"
+            />
+          </div>
+        </div>
       </div>
       <div
         ref="scrollerElement"
@@ -391,31 +423,41 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
           @pointerup.capture="touchSeek.onPointerUp"
           @pointercancel.capture="touchSeek.onPointerCancel"
         >
-          <ol v-if="showLanes" class="strudel-timeline__ruler" aria-hidden="true">
-            <li
-              v-for="cycleNumber in timelineBars"
-              :key="cycleNumber"
-              :style="{ left: `${((cycleNumber - 1) / timelineBars) * 100}%` }"
-            >
-              {{ cycleNumber }}
-            </li>
-          </ol>
-          <Slider
-            :model-value="[playheadCycle]"
-            :min="0"
-            :max="timelineBars"
-            :step="STRUDEL_TIMELINE_SEEK_STEP"
-            label="Playhead"
-            orientation="horizontal"
-            variant="playhead"
-            @update:model-value="onSliderMoved"
-          />
+          <div
+            class="strudel-timeline__header"
+            :class="{ 'strudel-timeline__header--pinned': showLanes }"
+          >
+            <ol v-if="showLanes" class="strudel-timeline__ruler" aria-hidden="true">
+              <li
+                v-for="cycleNumber in timelineBars"
+                :key="cycleNumber"
+                :style="{ left: `${((cycleNumber - 1) / timelineBars) * 100}%` }"
+              >
+                {{ cycleNumber }}
+              </li>
+            </ol>
+            <Slider
+              :model-value="[playheadCycle]"
+              :min="0"
+              :max="timelineBars"
+              :step="STRUDEL_TIMELINE_SEEK_STEP"
+              label="Playhead"
+              orientation="horizontal"
+              variant="playhead"
+              @update:model-value="onSliderMoved"
+            />
+          </div>
           <p v-if="showLanes && isLoading" class="strudel-timeline__lanes-loading" role="status">
             <LoaderCircle class="strudel-timeline__spinner" aria-hidden="true" />
             Reading the pattern
           </p>
           <div v-if="showLanes" class="strudel-timeline__lanes">
-            <div v-for="lane in lanes" :key="lane.name" class="strudel-timeline__lane">
+            <div
+              v-for="lane in lanes"
+              :key="lane.name"
+              class="strudel-timeline__lane"
+              :class="{ 'strudel-timeline__lane--muted': lane.isMuted === true }"
+            >
               <button
                 v-for="(note, noteIndex) in lane.notes"
                 :key="noteIndex"
@@ -559,7 +601,6 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
 }
 
 .strudel-timeline__ruler {
-  position: relative;
   width: 100%;
   height: var(--spacing-3);
   margin: 0;
@@ -577,9 +618,42 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   transform: translateX(-50%);
 }
 
-/* The marks start under the numbers, so the ruler reads as a scale above the line. */
-.strudel-timeline__track.strudel-timeline__track--ruler::before {
-  top: var(--spacing-3);
+/* The numbers and the playhead line stay together at the top while the lanes scroll under them. */
+.strudel-timeline__header--pinned {
+  position: sticky;
+  top: calc(-1 * var(--spacing-1));
+  z-index: 2;
+  background: var(--color-background);
+}
+
+/* The cycle and step marks live on the pinned header, under the numbers, so they stay with it. */
+.strudel-timeline__header--pinned::before {
+  content: '';
+  position: absolute;
+  inset: var(--spacing-3) 0 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      var(--color-muted-foreground) 0 1px,
+      transparent 1px calc(100% / var(--timeline-cycles))
+    ),
+    repeating-linear-gradient(
+      to right,
+      var(--color-border) 0 1px,
+      transparent 1px calc(100% / (var(--timeline-cycles) * var(--timeline-steps-per-cycle)))
+    );
+  background-size:
+    100% 100%,
+    100% 50%;
+  background-position:
+    0 0,
+    0 50%;
+  background-repeat: no-repeat;
+}
+
+.strudel-timeline__track--ruler::before {
+  display: none;
 }
 
 .strudel-timeline__lanes-loading {
@@ -601,27 +675,54 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   width: 100%;
 }
 
+/* Past 15 lanes the body scrolls, so a long song never pushes the editor off the page. */
 .strudel-timeline__body {
+  --timeline-visible-lanes: 15;
+  --timeline-lane-height: calc(var(--spacing-3) + 1px);
+  --timeline-chrome: calc(2 * var(--spacing-1) + 2 * var(--spacing-3) + var(--spacing-5));
+
   display: flex;
   min-width: 0;
+  max-height: calc(
+    var(--timeline-chrome) + var(--timeline-visible-lanes) * var(--timeline-lane-height)
+  );
 }
 
+/* The scroller is the one that scrolls down, so the ruler can stay stuck to its top. */
 .strudel-timeline__scroller {
   flex: 1;
   min-width: 0;
+  overflow-y: auto;
 }
 
-/* Same top padding and row gap as the track, so each name sits level with its lane. */
+/* The names sit level with their lanes: the same top padding, ruler and slider rows above them,
+   and they slide up under the ruler's row, not beside it. */
 .strudel-timeline__lane-names {
+  overflow: hidden;
+  clip-path: inset(var(--spacing-3) 0 0);
+  max-width: 8rem;
+  padding-inline-end: var(--spacing-2);
+  flex-shrink: 0;
+}
+
+.strudel-timeline__lane-names-track {
   display: grid;
   align-content: start;
+  grid-template-columns: minmax(0, 1fr);
   padding-block: calc(var(--spacing-1) + var(--spacing-3) + var(--spacing-5)) var(--spacing-1);
-  max-width: 8rem;
-  flex-shrink: 0;
+}
+
+.strudel-timeline__lane-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  height: calc(var(--spacing-3) + 1px);
 }
 
 .strudel-timeline__lane-name {
   box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
   height: calc(var(--spacing-3) + 1px);
   padding: 0 var(--spacing-2) 1px 0;
   overflow: hidden;
@@ -645,7 +746,19 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   box-sizing: content-box;
   height: var(--spacing-3);
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-muted);
+
+  /* The cycle lines of the ruler carry on through the lanes, so a note reads against its number. */
+  background:
+    repeating-linear-gradient(
+      to right,
+      var(--color-border) 0 1px,
+      transparent 1px calc(100% / var(--timeline-cycles))
+    ),
+    var(--color-muted);
+}
+
+.strudel-timeline__lane--muted {
+  opacity: 0.4;
 }
 
 .strudel-timeline__note {
@@ -732,5 +845,32 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   );
   background-size: 100% 100%;
   background-position: 0 0;
+}
+</style>
+
+<!-- The shared buttons render inside the flow package's component, out of reach of scoped styles. -->
+<style>
+.strudel-timeline__lane-row .strudel-timeline__lane-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-3);
+  height: var(--spacing-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.strudel-timeline__lane-row .strudel-timeline__lane-action:hover,
+.strudel-timeline__lane-row .strudel-timeline__lane-action[aria-pressed='true'] {
+  color: var(--color-foreground);
+}
+
+.strudel-timeline__lane-row .strudel-timeline__lane-action svg {
+  width: 100%;
+  height: 100%;
 }
 </style>

@@ -122,7 +122,10 @@ const readHiddenEnds = (): void => {
   if (scroller === null) {
     return
   }
-  scrollerWidth.value = scroller.clientWidth
+  // The scroller's own width cannot be read back: its padding is a share of that width, so it
+  // never shrinks beside the lane names. The room it has is the body less those names.
+  const namesWidth = scroller.previousElementSibling?.getBoundingClientRect().width ?? 0
+  scrollerWidth.value = (scroller.parentElement?.clientWidth ?? scroller.clientWidth) - namesWidth
   hiddenBefore.value = scroller.scrollLeft > 0
   hiddenAfter.value = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1
 }
@@ -134,13 +137,18 @@ onMounted(() => {
   }
   resizeObserver = new ResizeObserver(readHiddenEnds)
   resizeObserver.observe(scroller)
+  if (scroller.parentElement !== null) {
+    resizeObserver.observe(scroller.parentElement)
+  }
   readHiddenEnds()
   void nextTick(moveTimelineWithPlayhead)
 })
 
 onBeforeUnmount(() => resizeObserver?.disconnect())
 
-watch(() => props.timelineBars, readHiddenEnds, { flush: 'post' })
+watch(() => [props.timelineBars, showLanes.value, props.lanes?.length], readHiddenEnds, {
+  flush: 'post'
+})
 
 // How far the track starts from the scroller's left edge once scrolled to the start: the
 // padding, which in centred mode is half the width.
@@ -615,9 +623,18 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   width: 100%;
 }
 
+/* Past 15 lanes the body scrolls, so a long song never pushes the editor off the page. */
 .strudel-timeline__body {
+  --timeline-visible-lanes: 15;
+  --timeline-lane-height: calc(var(--spacing-3) + 1px);
+  --timeline-chrome: calc(2 * var(--spacing-1) + 2 * var(--spacing-3) + var(--spacing-5));
+
   display: flex;
   min-width: 0;
+  max-height: calc(
+    var(--timeline-chrome) + var(--timeline-visible-lanes) * var(--timeline-lane-height)
+  );
+  overflow-y: auto;
 }
 
 .strudel-timeline__scroller {
@@ -629,6 +646,7 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
 .strudel-timeline__lane-names {
   display: grid;
   align-content: start;
+  grid-template-columns: minmax(0, 1fr);
   padding-block: calc(var(--spacing-1) + var(--spacing-3) + var(--spacing-5)) var(--spacing-1);
   max-width: 8rem;
   flex-shrink: 0;
@@ -636,6 +654,7 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
 
 .strudel-timeline__lane-row {
   display: flex;
+  min-width: 0;
   align-items: center;
   height: calc(var(--spacing-3) + 1px);
 }

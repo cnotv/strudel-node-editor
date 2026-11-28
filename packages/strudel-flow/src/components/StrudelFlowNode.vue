@@ -2,7 +2,9 @@
 import { computed, inject, markRaw, ref } from 'vue'
 import type { Component } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
-import { Code2, Ellipsis, Headphones, SquareCode, Trash2, Volume2, VolumeX } from 'lucide-vue-next'
+import { Code2, Ellipsis, SquareCode, Trash2 } from 'lucide-vue-next'
+import StrudelFlowMuteSolo from './StrudelFlowMuteSolo.vue'
+import { isStrudelFlowDataMuted, toggleStrudelFlowMute } from '../muteSolo'
 import StrudelFlowBeatsControls from './controls/StrudelFlowBeatsControls.vue'
 import StrudelFlowCallList from './controls/StrudelFlowCallList.vue'
 import StrudelFlowChordsControls from './controls/StrudelFlowChordsControls.vue'
@@ -94,12 +96,10 @@ const controlProperties = computed(() => {
 const visualizerWidgetIds = inject(STRUDEL_FLOW_VISUALIZER_WIDGET_IDS, null)
 const visualWidgetId = computed(() => visualizerWidgetIds?.value[props.id] ?? null)
 const isInstrument = computed(() => isStrudelFlowInstrumentKind(props.data.kind))
-const isMuted = computed(() => 'muted' in props.data && props.data.muted === true)
+const isMuted = computed(() => isStrudelFlowDataMuted(props.data))
 const canSolo = computed(() => isInstrument.value || props.data.kind === 'voice')
-const soloLabel = computed(() => `${props.isSoloed ? 'End solo of' : 'Solo'} ${title.value}`)
 const inputLabel = computed(() => `${title.value} pattern input`)
 const outputLabel = computed(() => `${title.value} pattern output`)
-const muteLabel = computed(() => `${isMuted.value ? 'Unmute' : 'Mute'} ${title.value}`)
 const nodeCode = computed(() =>
   generateStrudelFlowNodePattern(
     props.data,
@@ -112,7 +112,7 @@ const onDataUpdate = (data: StrudelFlowNodeData): void => {
 }
 
 const onMuteToggle = (): void => {
-  emit('update', Object.assign({}, props.data, { muted: !isMuted.value }))
+  emit('update', toggleStrudelFlowMute(props.data))
 }
 
 const onCodeToggle = (): void => {
@@ -155,31 +155,16 @@ const onRemove = (): void => {
     />
     <header class="strudel-flow-node__header">
       <h3 class="strudel-flow-node__title">{{ title }}</h3>
-      <button
-        v-if="canSolo"
-        type="button"
-        class="strudel-flow-node__action nodrag"
-        :title="soloLabel"
-        :aria-label="soloLabel"
-        :aria-pressed="isSoloed === true"
-        @pointerdown.stop
-        @click.stop="emit('solo', id)"
-      >
-        <Headphones aria-hidden="true" />
-      </button>
-      <button
-        v-if="isInstrument"
-        type="button"
-        class="strudel-flow-node__action nodrag"
-        :title="muteLabel"
-        :aria-label="muteLabel"
-        :aria-pressed="isMuted"
-        @pointerdown.stop
-        @click.stop="onMuteToggle"
-      >
-        <VolumeX v-if="isMuted" aria-hidden="true" />
-        <Volume2 v-else aria-hidden="true" />
-      </button>
+      <StrudelFlowMuteSolo
+        :title="title"
+        :is-muted="isMuted"
+        :is-soloed="isSoloed === true"
+        :can-mute="isInstrument"
+        :can-solo="canSolo"
+        button-class="strudel-flow-node__action"
+        @solo="emit('solo', id)"
+        @mute="onMuteToggle"
+      />
       <button
         type="button"
         class="strudel-flow-node__action nodrag"

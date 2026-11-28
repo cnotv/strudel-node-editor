@@ -238,6 +238,55 @@ describe('StrudelTimeline', () => {
     expect(wrapper.get('.strudel-timeline__note').attributes('style')).toContain('left: 0%')
   })
 
+  describe('mute and solo', () => {
+    const controlledLane = (overrides: Record<string, unknown> = {}) => ({
+      name: 'bd',
+      sound: 'bd',
+      notes: [],
+      sourceRanges: [],
+      nodeId: 'drums',
+      isMuted: false,
+      isSoloed: false,
+      ...overrides
+    })
+
+    const showLanes = async (lanes: ReturnType<typeof controlledLane>[]) => {
+      const wrapper = mountTimeline({ lanes })
+      await wrapper.get('[aria-label="Show instrument cycles"]').trigger('click')
+      return wrapper
+    }
+
+    it('asks to mute and to solo the instrument behind a lane', async () => {
+      // Arrange
+      const wrapper = await showLanes([controlledLane()])
+
+      // Act
+      await wrapper.get('[aria-label="Mute bd"]').trigger('click')
+      await wrapper.get('[aria-label="Solo bd"]').trigger('click')
+
+      // Assert
+      expect(wrapper.emitted('muteLane')).toEqual([['drums']])
+      expect(wrapper.emitted('soloLane')).toEqual([['drums']])
+    })
+
+    it('shows a muted lane as muted, so it can be unmuted', async () => {
+      // Arrange / Act
+      const wrapper = await showLanes([controlledLane({ isMuted: true })])
+
+      // Assert
+      expect(wrapper.get('[aria-label="Unmute bd"]').attributes('aria-pressed')).toBe('true')
+    })
+
+    it('gives a lane no buttons when no instrument plays it', async () => {
+      // Arrange / Act
+      const wrapper = await showLanes([controlledLane({ nodeId: undefined })])
+
+      // Assert
+      expect(wrapper.find('[aria-label="Mute bd"]').exists()).toBe(false)
+      expect(wrapper.find('[aria-label="Solo bd"]').exists()).toBe(false)
+    })
+  })
+
   it('selects the code of a note, and of an instrument, when they are clicked', async () => {
     // Arrange
     const lane = {

@@ -17,6 +17,7 @@ import {
   Square,
   Timer
 } from 'lucide-vue-next'
+import { StrudelFlowMuteSolo } from '@webgamekit/strudel-flow'
 import IconButton from '../../components/IconButton.vue'
 import { Slider } from '../../components/ui/slider'
 import { Select } from '../../components/ui/select'
@@ -60,6 +61,8 @@ const emit = defineEmits<{
   'update:volume': [volume: number]
   selectNote: [ranges: StrudelSourceRange[], laneName: string]
   selectLane: [ranges: StrudelSourceRange[], laneName: string]
+  muteLane: [nodeId: string]
+  soloLane: [nodeId: string]
 }>()
 
 const trackElement = ref<HTMLElement | null>(null)
@@ -357,17 +360,28 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
     </div>
     <div class="strudel-timeline__body">
       <div v-if="showLanes && lanes?.length" class="strudel-timeline__lane-names">
-        <button
-          v-for="lane in lanes"
-          :key="lane.name"
-          type="button"
-          class="strudel-timeline__lane-name"
-          :title="`Select the code of ${lane.name}`"
-          :disabled="lane.sourceRanges.length === 0"
-          @click="emit('selectLane', lane.sourceRanges, lane.sound)"
-        >
-          {{ lane.name }}
-        </button>
+        <div v-for="lane in lanes" :key="lane.name" class="strudel-timeline__lane-row">
+          <button
+            type="button"
+            class="strudel-timeline__lane-name"
+            :title="`Select the code of ${lane.name}`"
+            :disabled="lane.sourceRanges.length === 0"
+            @click="emit('selectLane', lane.sourceRanges, lane.sound)"
+          >
+            {{ lane.name }}
+          </button>
+          <StrudelFlowMuteSolo
+            v-if="lane.nodeId !== undefined"
+            :title="lane.name"
+            :is-muted="lane.isMuted === true"
+            :is-soloed="lane.isSoloed === true"
+            can-mute
+            can-solo
+            button-class="strudel-timeline__lane-action"
+            @mute="emit('muteLane', lane.nodeId)"
+            @solo="emit('soloLane', lane.nodeId)"
+          />
+        </div>
       </div>
       <div
         ref="scrollerElement"
@@ -620,8 +634,16 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   flex-shrink: 0;
 }
 
+.strudel-timeline__lane-row {
+  display: flex;
+  align-items: center;
+  height: calc(var(--spacing-3) + 1px);
+}
+
 .strudel-timeline__lane-name {
   box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
   height: calc(var(--spacing-3) + 1px);
   padding: 0 var(--spacing-2) 1px 0;
   overflow: hidden;
@@ -732,5 +754,32 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   );
   background-size: 100% 100%;
   background-position: 0 0;
+}
+</style>
+
+<!-- The shared buttons render inside the flow package's component, out of reach of scoped styles. -->
+<style>
+.strudel-timeline__lane-row .strudel-timeline__lane-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-3);
+  height: var(--spacing-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.strudel-timeline__lane-row .strudel-timeline__lane-action:hover,
+.strudel-timeline__lane-row .strudel-timeline__lane-action[aria-pressed='true'] {
+  color: var(--color-foreground);
+}
+
+.strudel-timeline__lane-row .strudel-timeline__lane-action svg {
+  width: 100%;
+  height: 100%;
 }
 </style>

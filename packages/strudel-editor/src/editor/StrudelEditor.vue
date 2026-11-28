@@ -44,6 +44,8 @@ import {
   findStrudelFlowNodeCode,
   findStrudelFlowPlayingNodeIds,
   getStrudelFlowNodeCodeRanges,
+  planStrudelFlowSoloUpdates,
+  toggleStrudelFlowMute,
   useStrudelFlow
 } from '@webgamekit/strudel-flow'
 import { useStrudelEditor } from './useStrudelEditor'
@@ -73,6 +75,7 @@ import ExportTab from './tabs/ExportTab.vue'
 import ConsoleTab from './tabs/ConsoleTab.vue'
 import SettingsTab from './tabs/SettingsTab.vue'
 import StrudelTimeline from './timeline/StrudelTimeline.vue'
+import { attachLaneControls } from './timeline/laneControls'
 import { pickDefinitionRange } from './timeline/pickDefinitionRange'
 import { findVariableDefinition } from './codeEditor/findVariableDefinition'
 
@@ -186,6 +189,32 @@ const playingFlowNodeIds = computed(() =>
       )
     : []
 )
+const timelineLanes = computed(() =>
+  attachLaneControls(lanes.value, playingCode.value, flowNodes.value, flowEdges.value)
+)
+
+// In code mode the canvas is not writing the code, so a change made from the timeline does.
+const writeFlowChangeToCode = (): void => {
+  const compiledCode = flowCompilation.value.code
+  if (editorMode.value === 'code' && compiledCode.length > 0) {
+    updatePatternCode(compiledCode)
+  }
+}
+
+const onTimelineLaneMuted = (nodeId: string): void => {
+  const target = flowNodes.value.find((node) => node.id === nodeId)
+  if (target !== undefined) {
+    updateFlowNodeData(nodeId, toggleStrudelFlowMute(target.data))
+    writeFlowChangeToCode()
+  }
+}
+
+const onTimelineLaneSoloed = (nodeId: string): void => {
+  planStrudelFlowSoloUpdates(flowNodes.value, flowEdges.value, nodeId).forEach((update) =>
+    updateFlowNodeData(update.nodeId, update.data)
+  )
+  writeFlowChangeToCode()
+}
 const { soundEntries, sampleGroups, voiceGroups, soundsStatus, loadSounds } = useStrudelSounds()
 
 // The sound list registers the whole library, so it loads only once something shows it.
@@ -422,10 +451,7 @@ const toggleDrawer = (tabId: StrudelTabId): void => {
 
 const onFlowAddNode = (kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData): void => {
   addFlowNode(kind, data)
-  const compiledCode = flowCompilation.value.code
-  if (editorMode.value === 'code' && compiledCode.length > 0) {
-    updatePatternCode(compiledCode)
-  }
+  writeFlowChangeToCode()
 }
 
 const onFlowReset = (): void => {
@@ -601,7 +627,7 @@ onBeforeUnmount(() => {
       <StrudelTimeline
         :playhead-cycle="playheadCycle"
         :timeline-bars="timelineBars"
-        :lanes="lanes"
+        :lanes="timelineLanes"
         :lanes-measured="loopMeasured"
         :volume="volume"
         :cycles-per-second="cyclesPerSecond"
@@ -617,6 +643,8 @@ onBeforeUnmount(() => {
         @update:volume="volume = $event"
         @select-note="onSelectTimelineNote"
         @select-lane="onSelectTimelineLane"
+        @mute-lane="onTimelineLaneMuted"
+        @solo-lane="onTimelineLaneSoloed"
       />
     </section>
 

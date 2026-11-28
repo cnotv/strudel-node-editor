@@ -114,6 +114,10 @@ export type StrudelTimelineLane = {
   notes: { beginCycle: number; durationCycles: number; sourceRanges: StrudelSourceRange[] }[]
   /** The spans of code behind the lane's first note. */
   sourceRanges: StrudelSourceRange[]
+  /** The instrument on the canvas that plays the lane, when there is one to mute or solo. */
+  nodeId?: string
+  isMuted?: boolean
+  isSoloed?: boolean
 }
 
 /** A span of the code, from the first character to the one after the last. */

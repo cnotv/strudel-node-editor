@@ -163,13 +163,15 @@ import { playStrudelSong, renderStrudelCodeToNotes } from '@webgamekit/strudel-e
 const { midi, cyclesPerSecond } = await renderStrudelCodeToNotes(songCode)
 const song = await playStrudelSong(songCode)
 const { cycle } = song.readPosition()
+song.pause()
+await song.resume()
 await song.stop()
 ```
 
-| Function                         | Returns                                          | Notes                                                                                                        |
-| -------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `renderStrudelCodeToNotes(code)` | `{ midi: ArrayBuffer, cyclesPerSecond: number }` | Renders notes only, never audio, so it takes a fraction of a second. Throws when the code does not evaluate. |
-| `playStrudelSong(code)`          | `StrudelLiveSong`: `readPosition()` and `stop()` | `readPosition()` gives `{ cycle, cyclesPerSecond }`. Throws when the code does not evaluate.                 |
+| Function                         | Returns                                                                 | Notes                                                                                                                                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `renderStrudelCodeToNotes(code)` | `{ midi: ArrayBuffer, cyclesPerSecond: number }`                        | Renders notes only, never audio, so it takes a fraction of a second. Throws when the code does not evaluate.                                                                                     |
+| `playStrudelSong(code)`          | `StrudelLiveSong`: `readPosition()`, `pause()`, `resume()` and `stop()` | `readPosition()` gives `{ cycle, cyclesPerSecond }`. `pause()` holds the song at its cycle and `resume()` carries on from there, where `stop()` rewinds. Throws when the code does not evaluate. |
 
 Both queue behind each other, because Strudel renders swap the single audio context the engine
 plays on. A song that sets no tempo starts from 0.5 cycles per second.

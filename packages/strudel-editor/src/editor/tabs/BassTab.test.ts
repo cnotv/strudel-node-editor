@@ -5,7 +5,10 @@ import type { BassMidiOptions } from '@webgamekit/bass-midi'
 import {
   BASS_ALL_FRETS_STORAGE_KEY,
   BASS_CALIBRATION_LISTEN_MS,
+  BASS_MUTED_CALIBRATION_STORAGE_KEY,
+  BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY,
   BASS_SHOW_CALIBRATION_STORAGE_KEY,
+  BASS_SHOW_LOG_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
   BASS_STRING_CALIBRATION_STORAGE_KEY,
   BASS_STRING_GUESS_MS_STORAGE_KEY
@@ -32,6 +35,9 @@ describe('BassTab', () => {
     localStorage.removeItem(BASS_SHOW_CALIBRATION_STORAGE_KEY)
     localStorage.removeItem(BASS_STRING_CALIBRATION_STORAGE_KEY)
     localStorage.removeItem(BASS_STRING_GUESS_MS_STORAGE_KEY)
+    localStorage.removeItem(BASS_MUTED_CALIBRATION_STORAGE_KEY)
+    localStorage.removeItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY)
+    localStorage.setItem(BASS_SHOW_LOG_STORAGE_KEY, 'true')
     vi.mocked(listAudioInputs).mockResolvedValue([])
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOn?.({ midi: 28, time: 1, velocity: 0.7 })
@@ -272,7 +278,101 @@ describe('BassTab', () => {
       expect(wrapper.find('.strudel-bass__calibration').text()).toContain('No G0 heard')
       expect(storedCalibration()).toEqual([])
     })
+
+    const openStrings = [0, 1, 2, 3].map((stringIndex) => ({
+      stringIndex,
+      fret: 0,
+      inharmonicity: 1e-4
+    }))
+    const calibrationStatus = (wrapper: ReturnType<typeof mount>) =>
+      wrapper.find('.strudel-bass__calibration-status').text()
+
+    it('leaves a muted note out of the string guess, and remembers it', async () => {
+      localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(openStrings))
+      const wrapper = await mountCalibrating()
+      expect(calibrationStatus(wrapper)).toBe('Calibrated')
+
+      await findButton(wrapper, 'Mute E0')?.trigger('click')
+      await flushPromises()
+
+      expect(calibrationStatus(wrapper)).toContain('Not calibrated')
+      expect(findTextButton(wrapper, 'E0 1.0e-4')?.attributes('disabled')).toBeDefined()
+      expect(JSON.parse(localStorage.getItem(BASS_MUTED_CALIBRATION_STORAGE_KEY) ?? '[]')).toEqual([
+        'E0'
+      ])
+      expect(storedCalibration()).toEqual(openStrings)
+    })
+
+    it('uses a note again once it is unmuted', async () => {
+      localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(openStrings))
+      localStorage.setItem(BASS_MUTED_CALIBRATION_STORAGE_KEY, JSON.stringify(['E0']))
+      const wrapper = await mountCalibrating()
+      expect(calibrationStatus(wrapper)).toContain('Not calibrated')
+
+      await findButton(wrapper, 'Unmute E0')?.trigger('click')
+      await flushPromises()
+
+      expect(calibrationStatus(wrapper)).toBe('Calibrated')
+      expect(localStorage.getItem(BASS_MUTED_CALIBRATION_STORAGE_KEY)).toBe('[]')
+    })
+
+    it('stops calibrating a note when it is muted', async () => {
+      const wrapper = await mountCalibrating()
+      await findTextButton(wrapper, 'A0')?.trigger('click')
+      await flushPromises()
+
+      await findButton(wrapper, 'Mute A0')?.trigger('click')
+      pluck(33, 1e-4)
+      await flushPromises()
+
+      expect(calibrationStatus(wrapper)).not.toContain('Pluck')
+      expect(storedCalibration()).toEqual([])
+    })
+
+    it('keeps export and import in a row of their own', async () => {
+      const wrapper = await mountCalibrating()
+
+      const row = wrapper.find('.strudel-bass__calibration-files')
+
+      expect(row.findAll('button').map((button) => button.text())).toEqual(['Export', 'Import'])
+    })
+
+    it('collapses the list of notes, and remembers it', async () => {
+      const wrapper = await mountCalibrating()
+      expect(findTextButton(wrapper, 'E0')).toBeDefined()
+
+      await findTextButton(wrapper, 'Calibration notes')?.trigger('click')
+      await flushPromises()
+
+      expect(findTextButton(wrapper, 'E0')).toBeUndefined()
+      expect(findTextButton(wrapper, 'Export')).toBeDefined()
+      expect(localStorage.getItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY)).toBe('false')
+      const remounted = mount(BassTab)
+      await flushPromises()
+      expect(findTextButton(remounted, 'E0')).toBeUndefined()
+    })
   })
+
+  it.each([
+    { stored: null, openAtStart: false, storedAfterClick: 'true' },
+    { stored: 'false', openAtStart: false, storedAfterClick: 'true' },
+    { stored: 'true', openAtStart: true, storedAfterClick: 'false' }
+  ])(
+    'opens the note log only if it was left open ($stored), and remembers a click',
+    async ({ stored, openAtStart, storedAfterClick }) => {
+      if (stored === null) localStorage.removeItem(BASS_SHOW_LOG_STORAGE_KEY)
+      else localStorage.setItem(BASS_SHOW_LOG_STORAGE_KEY, stored)
+      const wrapper = mount(BassTab)
+      await flushPromises()
+      expect(findTextButton(wrapper, 'Download MIDI') !== undefined).toBe(openAtStart)
+
+      await findTextButton(wrapper, 'Note log')?.trigger('click')
+      await flushPromises()
+
+      expect(findTextButton(wrapper, 'Download MIDI') !== undefined).toBe(!openAtStart)
+      expect(localStorage.getItem(BASS_SHOW_LOG_STORAGE_KEY)).toBe(storedAfterClick)
+    }
+  )
 
   it('asks for a calibration the first time the string guess is turned on', async () => {
     const wrapper = mount(BassTab)

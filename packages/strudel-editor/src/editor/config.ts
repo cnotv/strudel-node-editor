@@ -1622,6 +1622,9 @@ export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
 export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
 export const BASS_SHOW_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-show-calibration'
 export const BASS_STRING_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-string-calibration'
+export const BASS_MUTED_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-muted-calibration'
+export const BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY = 'strudel-editor-bass-show-calibration-notes'
+export const BASS_SHOW_LOG_STORAGE_KEY = 'strudel-editor-bass-show-log'
 
 export const BASS_CALIBRATION_FILE_NAME = 'bass-calibration.json'
 

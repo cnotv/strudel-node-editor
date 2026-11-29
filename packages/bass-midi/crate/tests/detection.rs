@@ -270,3 +270,70 @@ fn has_no_pitch_reading_in_silence() {
     detector.process(&silence(0.3));
     assert_eq!(detector.frequency(), None);
 }
+
+/// A held note whose pitch wobbles around a point 45 cents sharp, crossing the half-way mark
+/// to the next semitone on every swing. It starts on the flat side, so the onset is clear.
+fn sharp_wobbling_note(midi_note: u8, duration_seconds: f32) -> Vec<f32> {
+    let centre_hz = midi_to_frequency(midi_note) * 2f32.powf(45.0 / 1200.0);
+    (0..seconds_to_frames(duration_seconds))
+        .scan(0.0f32, |phase, frame_index| {
+            let time = frame_index as f32 / SAMPLE_RATE;
+            let wobble_cents = -12.0 * (TAU * 5.0 * time).sin();
+            *phase = (*phase + centre_hz * 2f32.powf(wobble_cents / 1200.0) / SAMPLE_RATE).fract();
+            let envelope = (frame_index as f32 / 96.0).min(1.0) * (-time * 1.5).exp();
+            let wave: f32 = (1..=8)
+                .map(|harmonic| (TAU * *phase * harmonic as f32).sin() / harmonic as f32)
+                .sum();
+            Some(0.3 * envelope * wave)
+        })
+        .collect()
+}
+
+/// A pluck whose fundamental dies away faster than its second harmonic, as a real string's
+/// tail does, so late in the note the octave above is the strongest partial.
+fn fading_fundamental_pluck(midi_note: u8, duration_seconds: f32) -> Vec<f32> {
+    let frequency = midi_to_frequency(midi_note);
+    (0..seconds_to_frames(duration_seconds))
+        .map(|frame_index| {
+            let time = frame_index as f32 / SAMPLE_RATE;
+            let attack = (frame_index as f32 / 96.0).min(1.0);
+            let fundamental = (-time * 9.0).exp() * (TAU * frequency * time).sin();
+            let second = 0.5 * (-time * 1.2).exp() * (TAU * 2.0 * frequency * time).sin();
+            let third = 0.2 * (-time * 3.0).exp() * (TAU * 3.0 * frequency * time).sin();
+            0.4 * attack * (fundamental + second + third)
+        })
+        .collect()
+}
+
+#[test]
+fn holds_one_note_through_a_wobble_near_the_next_semitone() {
+    let signal = [silence(0.1), sharp_wobbling_note(29, 1.0), silence(0.3)].concat();
+    let events = run_detector(&signal);
+    assert_eq!(
+        note_ons(&events)
+            .iter()
+            .map(|event| event.midi)
+            .collect::<Vec<_>>(),
+        vec![29],
+        "events: {events:?}"
+    );
+}
+
+#[test]
+fn does_not_jump_an_octave_as_the_fundamental_fades() {
+    let signal = [
+        silence(0.1),
+        fading_fundamental_pluck(29, 1.2),
+        silence(0.3),
+    ]
+    .concat();
+    let events = run_detector(&signal);
+    assert_eq!(
+        note_ons(&events)
+            .iter()
+            .map(|event| event.midi)
+            .collect::<Vec<_>>(),
+        vec![29],
+        "events: {events:?}"
+    );
+}

@@ -48,11 +48,12 @@ pub struct Detector {
     event_floats: Vec<f32>,
 }
 
-fn frequency_to_midi(frequency: f32, a4_hz: f32) -> Option<u8> {
-    let midi = (69.0 + 12.0 * (frequency / a4_hz).log2()).round();
+/// Fractional MIDI pitch, so the segmenter can average readings before rounding them.
+fn frequency_to_pitch(frequency: f32, a4_hz: f32) -> Option<f32> {
+    let pitch = 69.0 + 12.0 * (frequency / a4_hz).log2();
     (LOWEST_MIDI..=HIGHEST_MIDI)
-        .contains(&midi)
-        .then_some(midi as u8)
+        .contains(&pitch.round())
+        .then_some(pitch)
 }
 
 fn level_db(samples: &[f32]) -> f32 {
@@ -116,9 +117,9 @@ impl Detector {
         let reading = Reading {
             frame: self.frame,
             level_db,
-            midi: self
+            pitch: self
                 .frequency
-                .and_then(|frequency| frequency_to_midi(frequency, self.params.a4_hz)),
+                .and_then(|frequency| frequency_to_pitch(frequency, self.params.a4_hz)),
         };
         let action = self
             .segmenter

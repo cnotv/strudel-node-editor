@@ -1,6 +1,12 @@
 //! Turns a stream of per-hop (level, pitch) readings into note on and note off events.
 
 const LEVEL_HISTORY: usize = 4;
+/// Readings further than this from a candidate's average start a new candidate, in semitones.
+const CANDIDATE_SPREAD_SEMITONES: f32 = 0.6;
+/// How far a held note's pitch must move before it can become another note, in semitones.
+/// More than half, so a note played a little sharp or flat cannot flicker to its neighbour.
+const PITCH_CHANGE_SEMITONES: f32 = 0.75;
+const SEMITONES_PER_OCTAVE: u8 = 12;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EventKind {
@@ -56,16 +62,27 @@ struct ActiveNote {
 
 #[derive(Clone, Copy)]
 struct Candidate {
-    midi: u8,
+    pitch_sum: f32,
     hop_count: u32,
     start_frame: u64,
+}
+
+impl Candidate {
+    fn mean_pitch(&self) -> f32 {
+        self.pitch_sum / self.hop_count as f32
+    }
+
+    fn midi(&self) -> u8 {
+        self.mean_pitch().round() as u8
+    }
 }
 
 /// One analysis hop as the segmenter sees it.
 pub struct Reading {
     pub frame: u64,
     pub level_db: f32,
-    pub midi: Option<u8>,
+    /// Fractional MIDI pitch, or `None` when no clear pitch was read.
+    pub pitch: Option<f32>,
 }
 
 /// What the detector must do to its analysis window after a step.
@@ -119,15 +136,20 @@ impl Segmenter {
         level_db - oldest_level_db
     }
 
-    /// Counts how long the same semitone has held, returning the candidate once it is stable.
-    fn track_candidate(&mut self, midi: u8, frame: u64, stable_hops: u32) -> Option<Candidate> {
+    /// Averages readings that stay close together, returning the candidate once it has held
+    /// for `stable_hops`. Averaging before rounding keeps a note played a little sharp from
+    /// reading as the semitone above.
+    fn track_candidate(&mut self, pitch: f32, frame: u64, stable_hops: u32) -> Option<Candidate> {
         let candidate = match self.candidate {
-            Some(current) if current.midi == midi => Candidate {
-                hop_count: current.hop_count + 1,
-                ..current
-            },
+            Some(current) if (pitch - current.mean_pitch()).abs() < CANDIDATE_SPREAD_SEMITONES => {
+                Candidate {
+                    pitch_sum: current.pitch_sum + pitch,
+                    hop_count: current.hop_count + 1,
+                    ..current
+                }
+            }
             _ => Candidate {
-                midi,
+                pitch_sum: pitch,
                 hop_count: 1,
                 start_frame: frame,
             },
@@ -190,11 +212,23 @@ impl Segmenter {
             self.peak_level_db = reading.level_db;
             return WindowAction::RestartAtOnset;
         }
-        match reading.midi.filter(|&midi| midi != note.midi) {
-            Some(midi) => {
+        let note_age_frames = reading.frame - note.onset_frame;
+        // A legato change needs the string still ringing, the note past its first moments, and
+        // a clear move; a fading string's octave harmonic is not a new note.
+        let changed_pitch = reading
+            .pitch
+            .filter(|&pitch| (pitch - f32::from(note.midi)).abs() >= PITCH_CHANGE_SEMITONES)
+            .filter(|_| reading.level_db >= params.gate_db && note_age_frames >= min_note_frames);
+        match changed_pitch {
+            Some(pitch) => {
                 if let Some(candidate) =
-                    self.track_candidate(midi, reading.frame, params.stable_hops)
+                    self.track_candidate(pitch, reading.frame, params.stable_hops)
                 {
+                    let midi = candidate.midi();
+                    if midi == note.midi || midi.abs_diff(note.midi) == SEMITONES_PER_OCTAVE {
+                        self.candidate = None;
+                        return WindowAction::Keep;
+                    }
                     let change_frame = candidate
                         .start_frame
                         .saturating_sub(timing.pitch_lag_frames)
@@ -229,15 +263,14 @@ impl Segmenter {
         } else {
             WindowAction::Keep
         };
-        match reading.midi {
-            Some(midi) => {
-                if self
-                    .track_candidate(midi, reading.frame, params.stable_hops)
-                    .is_some()
+        match reading.pitch {
+            Some(pitch) => {
+                if let Some(candidate) =
+                    self.track_candidate(pitch, reading.frame, params.stable_hops)
                 {
                     let onset_frame = self.rise_frame.unwrap_or(reading.frame);
                     let velocity = velocity_from_level(self.peak_level_db, params.gate_db);
-                    self.start_note(midi, onset_frame, velocity, events);
+                    self.start_note(candidate.midi(), onset_frame, velocity, events);
                 }
             }
             None => self.candidate = None,

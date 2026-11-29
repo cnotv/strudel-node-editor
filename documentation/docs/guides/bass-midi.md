@@ -61,9 +61,14 @@ an AudioWorklet, so it works on the audio thread and never waits on the page.
 2. Every 5 ms, the McLeod pitch method reads the pitch of the last 64 ms. It takes the first
    strong period rather than the strongest, which keeps the bass's loud harmonics from reading
    as the wrong octave. [The McLeod pitch method](#the-mcleod-pitch-method) below explains it.
-3. A segmenter turns those readings into notes: a note starts when the level is above the gate
-   and the same semitone holds for three readings, and ends when the level drops below the
-   release level, the pitch moves to another semitone, or a level jump marks a new pluck.
+3. A segmenter turns those readings into notes. A note starts when the level is above the gate
+   and three readings in a row agree; it averages them before rounding to a semitone, so a note
+   played a little sharp does not read as the one above. It ends when the level drops below the
+   release level, a level jump marks a new pluck, or the pitch moves to another note without
+   one (a slide or hammer-on). That move must be at least three quarters of a semitone, so a
+   wobble cannot flicker between neighbours; it must happen while the string is still above
+   the gate; and an exact octave is ignored, because it is the string's second harmonic
+   taking over as the fundamental fades, not a new note.
 
 After a pluck only the samples since that pluck are analysed, so the previous note cannot leak
 into the new one. A high note is recognised within about 20 ms; the low E needs about 50 ms,

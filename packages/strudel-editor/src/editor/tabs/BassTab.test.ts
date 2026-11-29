@@ -1,9 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBassMidi, listAudioInputs } from '@webgamekit/bass-midi'
 import type { BassMidiOptions } from '@webgamekit/bass-midi'
 import {
   BASS_ALL_FRETS_STORAGE_KEY,
+  BASS_CALIBRATION_LISTEN_MS,
   BASS_GUESS_STRING_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
   BASS_STRING_CALIBRATION_STORAGE_KEY
@@ -102,42 +103,93 @@ describe('BassTab', () => {
     ])
   })
 
-  it('calibrates string guessing from each open string and its 12th fret', async () => {
+  describe('string calibration', () => {
     const listeners: BassMidiOptions[] = []
-    vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
-      listeners.push(options)
-      return {
-        audioContext: {} as AudioContext,
-        inputChannelCount: 2,
-        setParams: vi.fn(),
-        stop: stopBassMidi
-      }
-    })
-    const wrapper = mount(BassTab)
-    await wrapper.find('#strudel-bass-guess-string').trigger('click')
-    await findTextButton(wrapper, 'Calibrate strings')?.trigger('click')
-    await flushPromises()
-    expect(wrapper.find('.strudel-bass__calibration').text()).toContain('Pluck E0')
-
-    const openStringMidi = [28, 33, 38, 43]
-    openStringMidi.forEach((midi, stringIndex) =>
-      [0, 12].forEach((fret) =>
-        listeners[0].onNoteOff?.({
-          midi: midi + fret,
-          time: 1,
-          duration: 1,
-          velocity: 0.7,
-          inharmonicity: 1e-4 * 2 ** (fret / 6 - stringIndex)
-        })
-      )
-    )
-    await flushPromises()
-
-    expect(wrapper.find('.strudel-bass__calibration').text()).toContain('Calibrated')
-    expect(
+    const pluck = (midi: number, inharmonicity: number) =>
+      listeners[0].onNoteOff?.({ midi, time: 1, duration: 1, velocity: 0.7, inharmonicity })
+    const storedCalibration = () =>
       JSON.parse(localStorage.getItem(BASS_STRING_CALIBRATION_STORAGE_KEY) ?? '[]')
-    ).toHaveLength(8)
-    expect(localStorage.getItem(BASS_GUESS_STRING_STORAGE_KEY)).toBe('true')
+    const mountCalibrating = async () => {
+      listeners.length = 0
+      vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
+        listeners.push(options)
+        return {
+          audioContext: {} as AudioContext,
+          inputChannelCount: 2,
+          setParams: vi.fn(),
+          stop: stopBassMidi
+        }
+      })
+      const wrapper = mount(BassTab)
+      await wrapper.find('#strudel-bass-guess-string').trigger('click')
+      return wrapper
+    }
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('records only the note that was chosen, and remembers it', async () => {
+      const wrapper = await mountCalibrating()
+      await findTextButton(wrapper, 'A12')?.trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.strudel-bass__calibration').text()).toContain('Pluck A12')
+
+      pluck(28, 2.5e-4)
+      pluck(45, 4e-4)
+      await flushPromises()
+
+      expect(storedCalibration()).toEqual([{ stringIndex: 1, fret: 12, inharmonicity: 4e-4 }])
+      expect(wrapper.find('.strudel-bass__calibration').text()).not.toContain('Pluck')
+      expect(localStorage.getItem(BASS_GUESS_STRING_STORAGE_KEY)).toBe('true')
+    })
+
+    it('recalibrates one note without touching the others', async () => {
+      localStorage.setItem(
+        BASS_STRING_CALIBRATION_STORAGE_KEY,
+        JSON.stringify([
+          { stringIndex: 0, fret: 0, inharmonicity: 2.5e-4 },
+          { stringIndex: 1, fret: 0, inharmonicity: 1e-4 }
+        ])
+      )
+      const wrapper = await mountCalibrating()
+      await findTextButton(wrapper, 'E0 2.5e-4')?.trigger('click')
+      await flushPromises()
+      pluck(28, 3e-4)
+      await flushPromises()
+
+      expect(storedCalibration()).toEqual([
+        { stringIndex: 1, fret: 0, inharmonicity: 1e-4 },
+        { stringIndex: 0, fret: 0, inharmonicity: 3e-4 }
+      ])
+    })
+
+    it('stops when the chosen note is clicked again', async () => {
+      const wrapper = await mountCalibrating()
+      await findTextButton(wrapper, 'D0')?.trigger('click')
+      await flushPromises()
+      await findTextButton(wrapper, 'D0')?.trigger('click')
+      pluck(38, 4e-5)
+      await flushPromises()
+
+      expect(wrapper.find('.strudel-bass__calibration').text()).not.toContain('Pluck')
+      expect(storedCalibration()).toEqual([])
+    })
+
+    it('stops listening for the note after 3 seconds', async () => {
+      vi.useFakeTimers()
+      const wrapper = await mountCalibrating()
+      await findTextButton(wrapper, 'G0')?.trigger('click')
+      await flushPromises()
+      vi.advanceTimersByTime(BASS_CALIBRATION_LISTEN_MS)
+      await flushPromises()
+      pluck(43, 1.6e-5)
+      await flushPromises()
+
+      expect(BASS_CALIBRATION_LISTEN_MS).toBe(3000)
+      expect(wrapper.find('.strudel-bass__calibration').text()).toContain('No G0 heard')
+      expect(storedCalibration()).toEqual([])
+    })
   })
 
   it('logs the string a calibrated bass guesses from the sound', async () => {

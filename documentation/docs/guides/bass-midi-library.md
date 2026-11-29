@@ -176,8 +176,10 @@ const guess = guessStringPosition(note.midi, note.inharmonicity ?? 0, model!)
 formatBassNote(note.midi, [guess!.position]) // such as "A12 · MIDI 45"
 ```
 
-The Bass tab's **String** option does this for the note log, with a **Calibrate strings**
-button that walks through the plucks and remembers the result.
+The Bass tab's **String** option does this for the note log. Its calibration has one button
+per pluck (E0, E12, A0 and so on): choose one, pluck that note within 3 seconds and it is
+measured and remembered, with its B shown on the button. Click it again to stop early, or later
+to measure that one note again without touching the others.
 
 How well it works: on synthetic stiff strings (partials exactly on the formula, higher ones
 decaying faster, light noise) B comes back within 1 % from 2e-5 to 2e-3, and A2 is put on the

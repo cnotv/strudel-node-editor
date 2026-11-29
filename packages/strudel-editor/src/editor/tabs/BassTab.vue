@@ -36,6 +36,7 @@ import Select from '../../components/ui/select/Select.vue'
 import Slider from '../../components/ui/slider/Slider.vue'
 import {
   BASS_ALL_FRETS_STORAGE_KEY,
+  BASS_CALIBRATION_LISTEN_MS,
   BASS_EXPORT_BEATS_PER_MINUTE,
   BASS_EXPORT_FILE_NAME,
   BASS_GATE_DEFAULT_DB,
@@ -85,7 +86,8 @@ const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
 const guessString = ref(readStorage(BASS_GUESS_STRING_STORAGE_KEY) === 'true')
 const stringCalibration = ref<StringMeasurement[]>(readStringCalibration())
-const isCalibrating = ref(false)
+const calibratingStep = ref<FretPosition | null>(null)
+const calibrationMessage = ref('')
 const recentFrequencies = ref<number[]>([])
 const recordedNotes = ref<BassNoteEvent[]>([])
 const copyStatus = ref('')
@@ -120,15 +122,28 @@ const heardLabel = computed(() => (heardMidi.value === null ? '-' : labelNote(he
 
 const stringModel = computed(() => buildStringModel(stringCalibration.value))
 
-const nextCalibrationStep = computed(() =>
-  isCalibrating.value ? (calibrationSteps[stringCalibration.value.length] ?? null) : null
-)
+const isSameStep = (first: FretPosition, second: FretPosition): boolean =>
+  first.stringIndex === second.stringIndex && first.fret === second.fret
+
+const stepMidi = (step: FretPosition): number => BASS_OPEN_STRING_MIDI[step.stringIndex] + step.fret
+
+const isCalibratingStep = (step: FretPosition): boolean =>
+  calibratingStep.value !== null && isSameStep(calibratingStep.value, step)
+
+const calibrationLabel = (step: FretPosition): string => {
+  const measurement = stringCalibration.value.find((stored) => isSameStep(stored, step))
+  const name = formatFretPosition(step)
+  return measurement ? `${name} ${measurement.inharmonicity.toExponential(1)}` : name
+}
 
 const calibrationStatus = computed(() => {
-  const step = nextCalibrationStep.value
-  if (step)
-    return `Pluck ${formatFretPosition(step)} and let it ring (${stringCalibration.value.length + 1} of ${calibrationSteps.length})`
-  return stringModel.value ? 'Calibrated' : 'Not calibrated'
+  const step = calibratingStep.value
+  if (step) {
+    const hint = calibrationMessage.value ? ` (${calibrationMessage.value})` : ''
+    return `Pluck ${formatFretPosition(step)} and let it ring${hint}`
+  }
+  if (calibrationMessage.value) return calibrationMessage.value
+  return stringModel.value ? 'Calibrated' : 'Not calibrated: every open string is needed'
 })
 
 const labelLoggedNote = (note: BassNoteEvent): string => {
@@ -170,15 +185,59 @@ watch(showAllPositions, (showAll) => writeStorage(BASS_ALL_FRETS_STORAGE_KEY, St
 watch(showMidi, (show) => writeStorage(BASS_SHOW_MIDI_STORAGE_KEY, String(show)))
 watch(guessString, (guess) => writeStorage(BASS_GUESS_STRING_STORAGE_KEY, String(guess)))
 
-const recordCalibrationPluck = (note: BassNoteEvent): void => {
-  const step = nextCalibrationStep.value
-  const inharmonicity = note.inharmonicity ?? 0
-  if (!step || note.midi !== BASS_OPEN_STRING_MIDI[step.stringIndex] + step.fret) return
-  if (inharmonicity <= 0) return
-  stringCalibration.value = [...stringCalibration.value, { ...step, inharmonicity }]
-  if (stringCalibration.value.length < calibrationSteps.length) return
-  isCalibrating.value = false
+const createCalibrationTimer = () => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return {
+    start: (onExpire: () => void) => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        timer = undefined
+        onExpire()
+      }, BASS_CALIBRATION_LISTEN_MS)
+    },
+    clear: () => {
+      clearTimeout(timer)
+      timer = undefined
+    },
+    isRunning: () => timer !== undefined
+  }
+}
+
+const calibrationTimer = createCalibrationTimer()
+
+const stopCalibrating = (message = ''): void => {
+  calibrationTimer.clear()
+  calibratingStep.value = null
+  calibrationMessage.value = message
+}
+
+// A note still ringing when the time is up is kept, so its note off can still be recorded.
+const expireCalibration = (): void => {
+  const step = calibratingStep.value
+  if (!step || heardMidi.value === stepMidi(step)) return
+  stopCalibrating(`No ${formatFretPosition(step)} heard, try again`)
+}
+
+const saveCalibrationPluck = (step: FretPosition, inharmonicity: number): void => {
+  stringCalibration.value = [
+    ...stringCalibration.value.filter((stored) => !isSameStep(stored, step)),
+    { ...step, inharmonicity }
+  ]
   writeStorage(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(stringCalibration.value))
+}
+
+const recordCalibrationPluck = (note: BassNoteEvent): void => {
+  const step = calibratingStep.value
+  if (!step || note.midi !== stepMidi(step)) return
+  const inharmonicity = note.inharmonicity ?? 0
+  if (inharmonicity > 0) {
+    saveCalibrationPluck(step, inharmonicity)
+    stopCalibrating(`${formatFretPosition(step)} recorded`)
+    return
+  }
+  const tooShort = 'too short to measure, let it ring longer'
+  if (calibrationTimer.isRunning()) calibrationMessage.value = tooShort
+  else stopCalibrating(`${formatFretPosition(step)} ${tooShort}`)
 }
 
 const refreshDevices = async (): Promise<void> => {
@@ -237,7 +296,7 @@ const stopListening = async (): Promise<void> => {
   heardMidi.value = null
   recentFrequencies.value = []
   isTuning.value = false
-  isCalibrating.value = false
+  stopCalibrating()
   listenStatus.value = 'idle'
   await running?.stop()
 }
@@ -251,9 +310,14 @@ const toggleTuning = (): void => {
   if (isTuning.value && !isListening.value) void startListening()
 }
 
-const startCalibration = (): void => {
-  stringCalibration.value = []
-  isCalibrating.value = true
+const toggleCalibratingStep = (step: FretPosition): void => {
+  if (isCalibratingStep(step)) {
+    stopCalibrating()
+    return
+  }
+  calibratingStep.value = step
+  calibrationMessage.value = ''
+  calibrationTimer.start(expireCalibration)
   if (!isListening.value) void startListening()
 }
 
@@ -371,9 +435,26 @@ onBeforeUnmount(() => {
         >String</label
       >
     </div>
-    <div v-if="guessString" class="strudel-bass__calibration">
-      <Button size="sm" variant="outline" :disabled="isCalibrating" @click="startCalibration">
-        Calibrate strings
+    <div
+      v-if="guessString"
+      class="strudel-bass__calibration"
+      role="group"
+      aria-label="String calibration: pluck one note to measure it"
+    >
+      <Button
+        v-for="step in calibrationSteps"
+        :key="formatFretPosition(step)"
+        size="sm"
+        :variant="isCalibratingStep(step) ? 'default' : 'outline'"
+        :aria-pressed="isCalibratingStep(step)"
+        :title="
+          isCalibratingStep(step)
+            ? 'Stop calibrating'
+            : `Pluck ${formatFretPosition(step)} within ${BASS_CALIBRATION_LISTEN_MS / 1000} seconds to measure it`
+        "
+        @click="toggleCalibratingStep(step)"
+      >
+        {{ calibrationLabel(step) }}
       </Button>
       <span class="strudel-bass__label" role="status">{{ calibrationStatus }}</span>
     </div>
@@ -474,6 +555,11 @@ onBeforeUnmount(() => {
 }
 
 .strudel-bass__option {
+  gap: var(--spacing-2);
+}
+
+.strudel-bass__calibration {
+  flex-wrap: wrap;
   gap: var(--spacing-2);
 }
 

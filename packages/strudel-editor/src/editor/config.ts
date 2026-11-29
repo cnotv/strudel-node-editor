@@ -1623,6 +1623,9 @@ export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
 export const BASS_GUESS_STRING_STORAGE_KEY = 'strudel-editor-bass-guess-string'
 export const BASS_STRING_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-string-calibration'
 
+/** How long a chosen calibration note is listened for before calibration stops by itself. */
+export const BASS_CALIBRATION_LISTEN_MS = 3000
+
 /** Tempo written into a downloaded bass take; notes keep their real timing in seconds. */
 export const BASS_EXPORT_BEATS_PER_MINUTE = 120
 

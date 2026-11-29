@@ -147,6 +147,16 @@ describe('BassTab', () => {
       vi.useRealTimers()
     })
 
+    // jsdom's Blob has no text(), which every browser's has.
+    const readBlob = (blob: Blob) =>
+      new Promise<string>((resolve) => {
+        const reader = new FileReader()
+        reader.addEventListener('load', () => resolve(String(reader.result)))
+        reader.readAsText(blob)
+      })
+    const textFile = (content: string) =>
+      Object.assign(new File([content], 'bass-calibration.json'), { text: async () => content })
+
     it('records only the note that was chosen, and remembers it', async () => {
       const wrapper = await mountCalibrating()
       await findTextButton(wrapper, 'A12')?.trigger('click')
@@ -191,6 +201,60 @@ describe('BassTab', () => {
       await flushPromises()
 
       expect(wrapper.find('.strudel-bass__calibration').text()).not.toContain('Pluck')
+      expect(storedCalibration()).toEqual([])
+    })
+
+    it('exports the calibration with its delay as a JSON file', async () => {
+      const calibration = [{ stringIndex: 0, fret: 0, inharmonicity: 2.5e-4 }]
+      localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(calibration))
+      localStorage.setItem(BASS_STRING_GUESS_MS_STORAGE_KEY, '120')
+      const createObjectURL = vi.fn((_blob: Blob) => 'blob:calibration')
+      Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() })
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      const wrapper = await mountCalibrating()
+
+      await findTextButton(wrapper, 'Export')?.trigger('click')
+
+      const exported = JSON.parse(await readBlob(createObjectURL.mock.calls[0][0]))
+      expect(exported).toEqual({ stringGuessMs: 120, measurements: calibration })
+      expect(click).toHaveBeenCalled()
+      click.mockRestore()
+    })
+
+    it('imports a calibration file and its delay', async () => {
+      const wrapper = await mountCalibrating()
+      const measurements = [0, 1, 2, 3].map((stringIndex) => ({
+        stringIndex,
+        fret: 0,
+        inharmonicity: 1e-4
+      }))
+      const file = textFile(
+        JSON.stringify({ stringGuessMs: 150, measurements: [...measurements, { fret: 'x' }] })
+      )
+      const fileInput = wrapper.find<HTMLInputElement>(
+        '.strudel-bass__calibration input[type="file"]'
+      )
+      Object.defineProperty(fileInput.element, 'files', { value: [file] })
+      await fileInput.trigger('change')
+      await vi.waitFor(() => expect(storedCalibration()).toEqual(measurements))
+
+      expect(localStorage.getItem(BASS_STRING_GUESS_MS_STORAGE_KEY)).toBe('150')
+      expect(wrapper.find('.strudel-bass__calibration').text()).toContain('Calibration imported')
+    })
+
+    it('refuses a file with no calibration in it', async () => {
+      const wrapper = await mountCalibrating()
+      const fileInput = wrapper.find<HTMLInputElement>(
+        '.strudel-bass__calibration input[type="file"]'
+      )
+      Object.defineProperty(fileInput.element, 'files', {
+        value: [textFile('not json')]
+      })
+      await fileInput.trigger('change')
+
+      await vi.waitFor(() =>
+        expect(wrapper.find('.strudel-bass__calibration').text()).toContain('No calibration')
+      )
       expect(storedCalibration()).toEqual([])
     })
 

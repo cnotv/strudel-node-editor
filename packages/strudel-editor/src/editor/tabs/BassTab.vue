@@ -23,6 +23,7 @@ import type {
   StringMeasurement
 } from '@webgamekit/bass-midi'
 import Button from '../../components/ui/button/Button.vue'
+import { downloadFile } from '../../utils/downloadFile'
 import { readStorage, writeStorage } from '../../utils/storage'
 import IconButton from '../../components/IconButton.vue'
 import {
@@ -36,6 +37,7 @@ import Select from '../../components/ui/select/Select.vue'
 import Slider from '../../components/ui/slider/Slider.vue'
 import {
   BASS_ALL_FRETS_STORAGE_KEY,
+  BASS_CALIBRATION_FILE_NAME,
   BASS_CALIBRATION_LISTEN_MS,
   BASS_EXPORT_BEATS_PER_MINUTE,
   BASS_EXPORT_FILE_NAME,
@@ -67,12 +69,34 @@ const isStringMeasurement = (value: unknown): value is StringMeasurement =>
     (key) => typeof Reflect.get(value, key) === 'number'
   )
 
-const readStringCalibration = (): StringMeasurement[] => {
+const parseJson = (text: string): unknown => {
   try {
-    const stored: unknown = JSON.parse(readStorage(BASS_STRING_CALIBRATION_STORAGE_KEY) ?? '[]')
-    return Array.isArray(stored) ? stored.filter(isStringMeasurement) : []
+    return JSON.parse(text)
   } catch {
-    return []
+    return null
+  }
+}
+
+const measurementsFrom = (value: unknown): StringMeasurement[] =>
+  Array.isArray(value) ? value.filter(isStringMeasurement) : []
+
+const validStringGuessMs = (value: unknown): number | null =>
+  typeof value === 'number' &&
+  value >= BASS_STRING_GUESS_MIN_MS &&
+  value <= BASS_STRING_GUESS_MAX_MS
+    ? value
+    : null
+
+const readStringCalibration = (): StringMeasurement[] =>
+  measurementsFrom(parseJson(readStorage(BASS_STRING_CALIBRATION_STORAGE_KEY) ?? '[]'))
+
+// A calibration file holds the delay it was measured with, since B depends a little on it.
+const parseCalibrationFile = (text: string) => {
+  const content = parseJson(text)
+  const isObject = typeof content === 'object' && content !== null
+  return {
+    measurements: measurementsFrom(isObject ? Reflect.get(content, 'measurements') : null),
+    stringGuessMs: validStringGuessMs(isObject ? Reflect.get(content, 'stringGuessMs') : null)
   }
 }
 
@@ -82,11 +106,9 @@ const inputDevices = ref<MediaDeviceInfo[]>([])
 const selectedDeviceId = ref(DEFAULT_DEVICE_VALUE)
 const selectedChannel = ref(BASS_INPUT_CHANNEL_OPTIONS[0].value)
 const gateDecibels = ref([BASS_GATE_DEFAULT_DB])
-const storedStringGuessMs = Number(readStorage(BASS_STRING_GUESS_MS_STORAGE_KEY))
 const stringGuessMs = ref([
-  storedStringGuessMs >= BASS_STRING_GUESS_MIN_MS && storedStringGuessMs <= BASS_STRING_GUESS_MAX_MS
-    ? storedStringGuessMs
-    : BASS_STRING_GUESS_DEFAULT_MS
+  validStringGuessMs(Number(readStorage(BASS_STRING_GUESS_MS_STORAGE_KEY))) ??
+    BASS_STRING_GUESS_DEFAULT_MS
 ])
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
@@ -390,6 +412,33 @@ const onStringGuessMsChange = (value: number[]): void => {
   writeStorage(BASS_STRING_GUESS_MS_STORAGE_KEY, String(value[0]))
 }
 
+const calibrationFileInput = ref<HTMLInputElement>()
+
+const exportCalibration = (): void =>
+  downloadFile(
+    JSON.stringify(
+      { stringGuessMs: stringGuessMs.value[0], measurements: stringCalibration.value },
+      null,
+      2
+    ),
+    BASS_CALIBRATION_FILE_NAME,
+    'application/json'
+  )
+
+const importCalibration = async (event: Event): Promise<void> => {
+  const file = event.target instanceof HTMLInputElement ? event.target.files?.[0] : undefined
+  if (!file) return
+  const imported = parseCalibrationFile(await file.text())
+  if (imported.measurements.length === 0) {
+    stopCalibrating('No calibration in that file')
+    return
+  }
+  stringCalibration.value = imported.measurements
+  writeStorage(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(imported.measurements))
+  if (imported.stringGuessMs !== null) onStringGuessMsChange([imported.stringGuessMs])
+  stopCalibrating('Calibration imported')
+}
+
 onMounted(() => {
   void refreshDevices()
 })
@@ -502,6 +551,31 @@ onBeforeUnmount(() => {
       >
         {{ calibrationLabel(step) }}
       </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        :disabled="stringCalibration.length === 0"
+        title="Save the calibration and its delay as a JSON file"
+        @click="exportCalibration"
+      >
+        Export
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        title="Load a calibration saved with Export"
+        @click="calibrationFileInput?.click()"
+      >
+        Import
+      </Button>
+      <input
+        ref="calibrationFileInput"
+        type="file"
+        accept="application/json,.json"
+        hidden
+        aria-label="Calibration file to import"
+        @change="importCalibration"
+      />
       <span class="strudel-bass__label" role="status">{{ calibrationStatus }}</span>
     </div>
     <div

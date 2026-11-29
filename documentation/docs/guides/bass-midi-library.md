@@ -186,7 +186,9 @@ calibration, which has one button
 per pluck (E0, E12, A0 and so on): choose one, pluck that note within 3 seconds and it is
 measured and remembered, with its B shown on the button. Click it again to stop early, or later
 to measure that one note again without touching the others. Its **Delay** slider sets
-`stringGuessMs`: lower shows each note sooner, higher guesses its string more precisely.
+`stringGuessMs`: lower shows each note sooner, higher guesses its string more precisely. **Export** saves the
+calibration and its delay as `bass-calibration.json`, and **Import** loads one back, for
+another browser or after clearing site data.
 
 How well it works: on synthetic stiff strings (partials exactly on the formula, higher ones
 decaying faster, light noise) B comes back within 5 % from 2e-5 to 2e-3 (15 % for the G string's B with a pitch glide after the pluck), and A2 is put on the

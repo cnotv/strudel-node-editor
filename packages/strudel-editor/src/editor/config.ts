@@ -1623,6 +1623,8 @@ export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
 export const BASS_SHOW_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-show-calibration'
 export const BASS_STRING_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-string-calibration'
 
+export const BASS_CALIBRATION_FILE_NAME = 'bass-calibration.json'
+
 export const BASS_STRING_GUESS_MS_STORAGE_KEY = 'strudel-editor-bass-string-guess-ms'
 
 /** How long a note is measured before its string is guessed; the library's own default. */

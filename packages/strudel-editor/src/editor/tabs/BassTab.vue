@@ -3,16 +3,27 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { Gauge, Play, Square } from 'lucide-vue-next'
 import {
   alignNotesToStart,
+  BASS_OPEN_STRING_MIDI,
+  buildStringModel,
   createBassMidi,
   formatBassNote,
+  formatFretPosition,
   formatNoteLog,
   fretPositions,
+  guessStringPosition,
   listAudioInputs,
   lowestStringPosition,
+  stringCalibrationSteps,
   tuneString
 } from '@webgamekit/bass-midi'
-import type { BassMidiHandle, BassNoteEvent, FretPosition } from '@webgamekit/bass-midi'
+import type {
+  BassMidiHandle,
+  BassNoteEvent,
+  FretPosition,
+  StringMeasurement
+} from '@webgamekit/bass-midi'
 import Button from '../../components/ui/button/Button.vue'
+import { downloadFile } from '../../utils/downloadFile'
 import { readStorage, writeStorage } from '../../utils/storage'
 import IconButton from '../../components/IconButton.vue'
 import {
@@ -26,15 +37,23 @@ import Select from '../../components/ui/select/Select.vue'
 import Slider from '../../components/ui/slider/Slider.vue'
 import {
   BASS_ALL_FRETS_STORAGE_KEY,
+  BASS_CALIBRATION_FILE_NAME,
+  BASS_CALIBRATION_LISTEN_MS,
   BASS_EXPORT_BEATS_PER_MINUTE,
   BASS_EXPORT_FILE_NAME,
   BASS_GATE_DEFAULT_DB,
   BASS_GATE_MAX_DB,
   BASS_GATE_MIN_DB,
+  BASS_STRING_GUESS_DEFAULT_MS,
+  BASS_STRING_GUESS_MAX_MS,
+  BASS_STRING_GUESS_MIN_MS,
+  BASS_STRING_GUESS_MS_STORAGE_KEY,
+  BASS_SHOW_CALIBRATION_STORAGE_KEY,
   BASS_IN_TUNE_CENTS,
   BASS_INPUT_CHANNEL_OPTIONS,
   BASS_LOG_LIMIT,
   BASS_SHOW_MIDI_STORAGE_KEY,
+  BASS_STRING_CALIBRATION_STORAGE_KEY,
   BASS_TUNER_HOLD_READINGS,
   BASS_TUNER_METER_CENTS,
   BASS_TUNER_SMOOTHING_READINGS
@@ -43,16 +62,66 @@ import BassFretboard from './BassFretboard.vue'
 
 const DEFAULT_DEVICE_VALUE = 'default'
 
+const isStringMeasurement = (value: unknown): value is StringMeasurement =>
+  typeof value === 'object' &&
+  value !== null &&
+  ['stringIndex', 'fret', 'inharmonicity'].every(
+    (key) => typeof Reflect.get(value, key) === 'number'
+  )
+
+const parseJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+const measurementsFrom = (value: unknown): StringMeasurement[] =>
+  Array.isArray(value) ? value.filter(isStringMeasurement) : []
+
+const validStringGuessMs = (value: unknown): number | null =>
+  typeof value === 'number' &&
+  value >= BASS_STRING_GUESS_MIN_MS &&
+  value <= BASS_STRING_GUESS_MAX_MS
+    ? value
+    : null
+
+const readStringCalibration = (): StringMeasurement[] =>
+  measurementsFrom(parseJson(readStorage(BASS_STRING_CALIBRATION_STORAGE_KEY) ?? '[]'))
+
+// A calibration file holds the delay it was measured with, since B depends a little on it.
+const parseCalibrationFile = (text: string) => {
+  const content = parseJson(text)
+  const isObject = typeof content === 'object' && content !== null
+  return {
+    measurements: measurementsFrom(isObject ? Reflect.get(content, 'measurements') : null),
+    stringGuessMs: validStringGuessMs(isObject ? Reflect.get(content, 'stringGuessMs') : null)
+  }
+}
+
+const calibrationSteps = stringCalibrationSteps()
+
 const inputDevices = ref<MediaDeviceInfo[]>([])
 const selectedDeviceId = ref(DEFAULT_DEVICE_VALUE)
 const selectedChannel = ref(BASS_INPUT_CHANNEL_OPTIONS[0].value)
 const gateDecibels = ref([BASS_GATE_DEFAULT_DB])
+const stringGuessMs = ref([
+  validStringGuessMs(Number(readStorage(BASS_STRING_GUESS_MS_STORAGE_KEY))) ??
+    BASS_STRING_GUESS_DEFAULT_MS
+])
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
+/** Null until the sounding note has been measured. */
+const heardInharmonicity = ref<number | null>(null)
 const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
 const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
+const showCalibration = ref(readStorage(BASS_SHOW_CALIBRATION_STORAGE_KEY) === 'true')
+const stringCalibration = ref<StringMeasurement[]>(readStringCalibration())
+const calibratingStep = ref<FretPosition | null>(null)
+const calibrationMessage = ref('')
 const recentFrequencies = ref<number[]>([])
 const recordedNotes = ref<BassNoteEvent[]>([])
 const copyStatus = ref('')
@@ -70,26 +139,79 @@ const deviceOptions = computed(() => [
     }))
 ])
 
-const positionsOf = (midiNote: number): FretPosition[] => {
+const stringModel = computed(() => buildStringModel(stringCalibration.value))
+
+// Where the note is taken to be played: the calibrated guess, else the lowest string.
+const playedPositionOf = (midiNote: number, inharmonicity: number): FretPosition | null =>
+  stringModel.value
+    ? (guessStringPosition(midiNote, inharmonicity, stringModel.value)?.position ?? null)
+    : lowestStringPosition(midiNote)
+
+const positionsOf = (midiNote: number, inharmonicity: number): FretPosition[] => {
   if (showAllPositions.value) return fretPositions(midiNote)
-  const position = lowestStringPosition(midiNote)
+  const position = playedPositionOf(midiNote, inharmonicity)
   return position ? [position] : []
 }
 
-const markedPositions = computed<FretPosition[]>(() =>
-  heardMidi.value === null ? [] : positionsOf(heardMidi.value)
+const labelNote = (midiNote: number, inharmonicity: number): string =>
+  formatBassNote(midiNote, positionsOf(midiNote, inharmonicity), showMidi.value)
+
+// Once calibrated, a note shows only when its string has been guessed, so it never jumps.
+const finalHeardMidi = computed(() =>
+  stringModel.value && heardInharmonicity.value === null ? null : heardMidi.value
 )
 
-const labelNote = (midiNote: number): string =>
-  formatBassNote(midiNote, positionsOf(midiNote), showMidi.value)
+const markedPositions = computed<FretPosition[]>(() =>
+  finalHeardMidi.value === null
+    ? []
+    : positionsOf(finalHeardMidi.value, heardInharmonicity.value ?? 0)
+)
 
-const heardLabel = computed(() => (heardMidi.value === null ? '-' : labelNote(heardMidi.value)))
+const heardPlayedPosition = computed(() =>
+  finalHeardMidi.value === null
+    ? null
+    : playedPositionOf(finalHeardMidi.value, heardInharmonicity.value ?? 0)
+)
+
+const heardLabel = computed(() => {
+  const midiNote = finalHeardMidi.value
+  if (midiNote === null) return '-'
+  const inharmonicity = heardInharmonicity.value ?? 0
+  return labelNote(midiNote, inharmonicity)
+})
+
+const isSameStep = (first: FretPosition, second: FretPosition): boolean =>
+  first.stringIndex === second.stringIndex && first.fret === second.fret
+
+const stepMidi = (step: FretPosition): number => BASS_OPEN_STRING_MIDI[step.stringIndex] + step.fret
+
+const isCalibratingStep = (step: FretPosition): boolean =>
+  calibratingStep.value !== null && isSameStep(calibratingStep.value, step)
+
+const calibrationLabel = (step: FretPosition): string => {
+  const measurement = stringCalibration.value.find((stored) => isSameStep(stored, step))
+  const name = formatFretPosition(step)
+  return measurement ? `${name} ${measurement.inharmonicity.toExponential(1)}` : name
+}
+
+const calibrationStatus = computed(() => {
+  const step = calibratingStep.value
+  if (step) {
+    const hint = calibrationMessage.value ? ` (${calibrationMessage.value})` : ''
+    return `Pluck ${formatFretPosition(step)} and let it ring${hint}`
+  }
+  if (calibrationMessage.value) return calibrationMessage.value
+  return stringModel.value ? 'Calibrated' : 'Not calibrated: every open string is needed'
+})
+
+const labelLoggedNote = ({ midi, inharmonicity = 0 }: BassNoteEvent): string =>
+  labelNote(midi, inharmonicity)
 
 const logLines = computed(() =>
   recordedNotes.value
     .slice(-BASS_LOG_LIMIT)
     .toReversed()
-    .map((note) => formatNoteLog(note, labelNote(note.midi)))
+    .map((note) => formatNoteLog(note, labelLoggedNote(note)))
 )
 
 const tuning = computed(() => {
@@ -110,6 +232,62 @@ const tuning = computed(() => {
 
 watch(showAllPositions, (showAll) => writeStorage(BASS_ALL_FRETS_STORAGE_KEY, String(showAll)))
 watch(showMidi, (show) => writeStorage(BASS_SHOW_MIDI_STORAGE_KEY, String(show)))
+watch(showCalibration, (show) => writeStorage(BASS_SHOW_CALIBRATION_STORAGE_KEY, String(show)))
+
+const createCalibrationTimer = () => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return {
+    start: (onExpire: () => void) => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        timer = undefined
+        onExpire()
+      }, BASS_CALIBRATION_LISTEN_MS)
+    },
+    clear: () => {
+      clearTimeout(timer)
+      timer = undefined
+    },
+    isRunning: () => timer !== undefined
+  }
+}
+
+const calibrationTimer = createCalibrationTimer()
+
+const stopCalibrating = (message = ''): void => {
+  calibrationTimer.clear()
+  calibratingStep.value = null
+  calibrationMessage.value = message
+}
+
+// A note still ringing when the time is up is kept, so its note off can still be recorded.
+const expireCalibration = (): void => {
+  const step = calibratingStep.value
+  if (!step || heardMidi.value === stepMidi(step)) return
+  stopCalibrating(`No ${formatFretPosition(step)} heard, try again`)
+}
+
+const saveCalibrationPluck = (step: FretPosition, inharmonicity: number): void => {
+  stringCalibration.value = [
+    ...stringCalibration.value.filter((stored) => !isSameStep(stored, step)),
+    { ...step, inharmonicity }
+  ]
+  writeStorage(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(stringCalibration.value))
+}
+
+const recordCalibrationPluck = (note: BassNoteEvent): void => {
+  const step = calibratingStep.value
+  if (!step || note.midi !== stepMidi(step)) return
+  const inharmonicity = note.inharmonicity ?? 0
+  if (inharmonicity > 0) {
+    saveCalibrationPluck(step, inharmonicity)
+    stopCalibrating(`${formatFretPosition(step)} recorded`)
+    return
+  }
+  const tooShort = 'too short to measure, let it ring longer'
+  if (calibrationTimer.isRunning()) calibrationMessage.value = tooShort
+  else stopCalibrating(`${formatFretPosition(step)} ${tooShort}`)
+}
 
 const refreshDevices = async (): Promise<void> => {
   inputDevices.value = await listAudioInputs()
@@ -141,11 +319,16 @@ const startListening = async (): Promise<void> => {
       deviceId:
         selectedDeviceId.value === DEFAULT_DEVICE_VALUE ? undefined : selectedDeviceId.value,
       inputChannel: Number(selectedChannel.value),
-      params: { gateDb: gateDecibels.value[0] },
+      params: { gateDb: gateDecibels.value[0], stringGuessMs: stringGuessMs.value[0] },
       onNoteOn: (note) => {
         heardMidi.value = note.midi
+        heardInharmonicity.value = null
+      },
+      onInharmonicity: (event) => {
+        if (event.midi === heardMidi.value) heardInharmonicity.value = event.inharmonicity
       },
       onNoteOff: (note) => {
+        recordCalibrationPluck(note)
         recordedNotes.value = [...recordedNotes.value, note]
         heardMidi.value = null
       },
@@ -166,6 +349,7 @@ const stopListening = async (): Promise<void> => {
   heardMidi.value = null
   recentFrequencies.value = []
   isTuning.value = false
+  stopCalibrating()
   listenStatus.value = 'idle'
   await running?.stop()
 }
@@ -177,6 +361,17 @@ const toggleListening = (): void => {
 const toggleTuning = (): void => {
   isTuning.value = !isTuning.value
   if (isTuning.value && !isListening.value) void startListening()
+}
+
+const toggleCalibratingStep = (step: FretPosition): void => {
+  if (isCalibratingStep(step)) {
+    stopCalibrating()
+    return
+  }
+  calibratingStep.value = step
+  calibrationMessage.value = ''
+  calibrationTimer.start(expireCalibration)
+  if (!isListening.value) void startListening()
 }
 
 const downloadMidi = async (): Promise<void> => {
@@ -209,6 +404,39 @@ const copyJson = async (): Promise<void> => {
 const onGateChange = (value: number[]): void => {
   gateDecibels.value = value
   bassMidi.value?.setParams({ gateDb: value[0] })
+}
+
+const onStringGuessMsChange = (value: number[]): void => {
+  stringGuessMs.value = value
+  bassMidi.value?.setParams({ stringGuessMs: value[0] })
+  writeStorage(BASS_STRING_GUESS_MS_STORAGE_KEY, String(value[0]))
+}
+
+const calibrationFileInput = ref<HTMLInputElement>()
+
+const exportCalibration = (): void =>
+  downloadFile(
+    JSON.stringify(
+      { stringGuessMs: stringGuessMs.value[0], measurements: stringCalibration.value },
+      null,
+      2
+    ),
+    BASS_CALIBRATION_FILE_NAME,
+    'application/json'
+  )
+
+const importCalibration = async (event: Event): Promise<void> => {
+  const file = event.target instanceof HTMLInputElement ? event.target.files?.[0] : undefined
+  if (!file) return
+  const imported = parseCalibrationFile(await file.text())
+  if (imported.measurements.length === 0) {
+    stopCalibrating('No calibration in that file')
+    return
+  }
+  stringCalibration.value = imported.measurements
+  writeStorage(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(imported.measurements))
+  if (imported.stringGuessMs !== null) onStringGuessMsChange([imported.stringGuessMs])
+  stopCalibrating('Calibration imported')
 }
 
 onMounted(() => {
@@ -278,7 +506,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
     <output v-else class="strudel-bass__heard" aria-live="polite">{{ heardLabel }}</output>
-    <BassFretboard :positions="markedPositions" />
+    <BassFretboard :positions="markedPositions" :played-position="heardPlayedPosition" />
     <div class="strudel-bass__option">
       <Checkbox id="strudel-bass-all-positions" v-model="showAllPositions" />
       <label for="strudel-bass-all-positions" title="Mark every place the note can be played"
@@ -286,6 +514,84 @@ onBeforeUnmount(() => {
       >
       <Checkbox id="strudel-bass-show-midi" v-model="showMidi" />
       <label for="strudel-bass-show-midi" title="Show each note's MIDI number">MIDI</label>
+      <Checkbox id="strudel-bass-show-calibration" v-model="showCalibration" />
+      <label
+        for="strudel-bass-show-calibration"
+        title="Show the string calibration. Once calibrated, every note's string is guessed from its sound"
+        >Calibration</label
+      >
+    </div>
+    <p
+      v-if="showCalibration && !stringModel && !calibratingStep"
+      class="strudel-bass__calibration-hint"
+      role="note"
+    >
+      Calibrate before the first use: click E0, A0, D0 and G0 below one at a time and pluck that
+      open string within {{ BASS_CALIBRATION_LISTEN_MS / 1000 }} seconds. The 12th frets make the
+      guess closer. Until then every note shows on the lowest string.
+    </p>
+    <div
+      v-if="showCalibration"
+      class="strudel-bass__calibration"
+      role="group"
+      aria-label="String calibration: pluck one note to measure it"
+    >
+      <Button
+        v-for="step in calibrationSteps"
+        :key="formatFretPosition(step)"
+        size="sm"
+        :variant="isCalibratingStep(step) ? 'default' : 'outline'"
+        :aria-pressed="isCalibratingStep(step)"
+        :title="
+          isCalibratingStep(step)
+            ? 'Stop calibrating'
+            : `Pluck ${formatFretPosition(step)} within ${BASS_CALIBRATION_LISTEN_MS / 1000} seconds to measure it`
+        "
+        @click="toggleCalibratingStep(step)"
+      >
+        {{ calibrationLabel(step) }}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        :disabled="stringCalibration.length === 0"
+        title="Save the calibration and its delay as a JSON file"
+        @click="exportCalibration"
+      >
+        Export
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        title="Load a calibration saved with Export"
+        @click="calibrationFileInput?.click()"
+      >
+        Import
+      </Button>
+      <input
+        ref="calibrationFileInput"
+        type="file"
+        accept="application/json,.json"
+        hidden
+        aria-label="Calibration file to import"
+        @change="importCalibration"
+      />
+      <span class="strudel-bass__label" role="status">{{ calibrationStatus }}</span>
+    </div>
+    <div
+      v-if="showCalibration"
+      class="strudel-bass__delay"
+      title="How long each note is listened to before its string is guessed: shorter shows it sooner, longer guesses more precisely"
+    >
+      <Slider
+        :model-value="stringGuessMs"
+        :min="BASS_STRING_GUESS_MIN_MS"
+        :max="BASS_STRING_GUESS_MAX_MS"
+        :step="5"
+        label="String guess delay in milliseconds"
+        @update:model-value="onStringGuessMsChange"
+      />
+      <span class="strudel-bass__label">Delay {{ stringGuessMs[0] }} ms</span>
     </div>
     <AccordionItem value="input">
       <AccordionTrigger>Input</AccordionTrigger>
@@ -375,7 +681,9 @@ onBeforeUnmount(() => {
 }
 
 .strudel-bass__gate,
+.strudel-bass__delay,
 .strudel-bass__option,
+.strudel-bass__calibration,
 .strudel-bass__export {
   display: flex;
   gap: var(--spacing-3);
@@ -386,8 +694,22 @@ onBeforeUnmount(() => {
   gap: var(--spacing-2);
 }
 
+.strudel-bass__calibration {
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
 .strudel-bass__option label:not(:last-child) {
   margin-right: var(--spacing-2);
+}
+
+.strudel-bass__calibration-hint {
+  margin: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-foreground);
 }
 
 .strudel-bass__error {

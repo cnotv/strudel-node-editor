@@ -12,6 +12,8 @@ const SEMITONES_PER_OCTAVE: u8 = 12;
 pub enum EventKind {
     NoteOn,
     NoteOff,
+    /// The sounding note's inharmonicity, once enough of it has been heard to measure.
+    Inharmonicity,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,6 +23,8 @@ pub struct NoteEvent {
     pub velocity: f32,
     /// Input frame the event happened at, counted from when the detector was created.
     pub frame: u64,
+    /// On a note off, the inharmonicity B measured while it sounded; 0 when unmeasured.
+    pub inharmonicity: f32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -164,6 +168,7 @@ impl Segmenter {
             midi: note.midi,
             velocity: 0.0,
             frame: frame.max(note.onset_frame + 1),
+            inharmonicity: 0.0,
         });
         self.active = None;
         self.candidate = None;
@@ -175,6 +180,7 @@ impl Segmenter {
             midi,
             velocity,
             frame,
+            inharmonicity: 0.0,
         });
         self.active = Some(ActiveNote {
             midi,

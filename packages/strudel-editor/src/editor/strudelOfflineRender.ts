@@ -5,6 +5,7 @@ import type {
   StrudelScheduledHap,
   StrudelSourceRange
 } from './types'
+import { downloadFile } from '../utils/downloadFile'
 
 type UnknownCallable = (...callArguments: unknown[]) => unknown
 
@@ -146,10 +147,5 @@ export const downloadExportFile = (
   format: StrudelExportFormat
 ): void => {
   const { extension, mimeType } = EXPORT_FILE_TYPES[format]
-  const url = URL.createObjectURL(new Blob([fileContent], { type: mimeType }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `${fileName.trim() || new Date().toISOString()}.${extension}`
-  link.click()
-  URL.revokeObjectURL(url)
+  downloadFile(fileContent, `${fileName.trim() || new Date().toISOString()}.${extension}`, mimeType)
 }

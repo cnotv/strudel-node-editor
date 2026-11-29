@@ -149,9 +149,55 @@ lowest string that reaches the note (E17 for A2). It matches a player working up
 and is the same answer every time, which a game or a lesson can rely on. Show
 `fretPositions(midi)` when you want every option, as the Bass tab's **All frets** does.
 
-Telling the strings apart from the sound is possible in principle: a stiff, thick string
-stretched short (E17) has its overtones pulled further sharp than a thin, long one (G2). That
-measurement, called inharmonicity, is being tried separately and is not part of this version.
+### Guessing the string from the sound (prototype)
+
+A stiff string's overtones sit sharp of exact multiples of its pitch: partial n rings at
+n · f0 · sqrt(1 + B · n²). The inharmonicity B is large on a thick string stopped short and
+small on a thin, long one, so A2 at E17 has a B roughly five times that of A12, which has
+about five times that of D7, and so on. The detector measures it:
+
+1. Once 85 ms of a note have been heard, counted from the pluck (the pitch window already
+   holds its start), the Rust code searches for partials
+   1 to 12 near where the partials found so far predict them, refines each peak between grid
+   points, and fits B by least squares of (f_n / n)² against n². Fewer than four clear
+   partials, or a note that ends sooner, gives 0.
+2. `onInharmonicity` receives that B as soon as it is measured, while the note still rings,
+   and the note off carries it again as `inharmonicity` on the `BassNoteEvent`.
+3. A calibration fixes B along the neck: the player plucks each open string and its 12th fret
+   (`stringCalibrationSteps()`), and `buildStringModel(measurements)` fits, per string,
+   B(fret) = B(open) · e^(growth · fret). With only the open strings it assumes the ideal
+   growth, fourfold over 12 frets.
+4. `guessStringPosition(midi, inharmonicity, model)` picks the position whose predicted B is
+   closest on a log scale, with a confidence from 0 to 1. It falls back to
+   `lowestStringPosition` with confidence 0 when the note was too short or the value sits
+   between two strings.
+
+```ts
+const model = buildStringModel(measurements) // after the eight calibration plucks
+const guess = guessStringPosition(note.midi, note.inharmonicity ?? 0, model!)
+formatBassNote(note.midi, [guess!.position]) // such as "A12 · MIDI 45"
+```
+
+The Bass tab does this for the note shown, the fretboard and the log as soon as every open
+string is calibrated, and from then on always. A calibrated note appears only once its string
+has been guessed, so it never jumps from one string to another. With **All frets** on, the
+other places the note could be played are drawn fainter. The **Calibration** option shows the
+calibration, which has one button
+per pluck (E0, E12, A0 and so on): choose one, pluck that note within 3 seconds and it is
+measured and remembered, with its B shown on the button. Click it again to stop early, or later
+to measure that one note again without touching the others. Its **Delay** slider sets
+`stringGuessMs`: lower shows each note sooner, higher guesses its string more precisely. **Export** saves the
+calibration and its delay as `bass-calibration.json`, and **Import** loads one back, for
+another browser or after clearing site data.
+
+How well it works: on synthetic stiff strings (partials exactly on the formula, higher ones
+decaying faster, light noise) B comes back within 5 % from 2e-5 to 2e-3 (15 % for the G string's B with a pitch glide after the pluck), and A2 is put on the
+right string every time. That is the easy case. A real bass still has to show how much its
+partials stray from the formula (the winding, the bridge and nut, the pickup's position, fret
+buzz), how much B scatters between two plucks of the same note, and whether the thin strings'
+small B (around 2e-5 on the G) stands clear of that scatter. Until it is checked on a real
+instrument, treat a guess as a hint, and expect the low frets of the D and G strings to be the
+first to blur.
 
 `formatFretPosition({ stringIndex: 0, fret: 17 })` gives `E17`, and
 `formatBassNote(midi, positions, withMidi)` the label the Bass tab shows:
@@ -169,15 +215,16 @@ formatBassNote(20, [], false) // "MIDI 20", no string reaches it
 **`createBassMidi(options?) → Promise<BassMidiHandle>`** opens the input, asks for microphone
 permission if needed, and starts detecting.
 
-| Option         | Type                                  | Meaning                                                     |
-| -------------- | ------------------------------------- | ----------------------------------------------------------- |
-| `deviceId`     | `string`                              | An input from `listAudioInputs()`; the default input if not |
-| `inputChannel` | `number`                              | Which input of the interface the bass is on, from 0         |
-| `params`       | `Partial<BassMidiParameters>`         | Starting calibration, see below                             |
-| `onNoteOn`     | `(note: BassNoteOnEvent) => void`     | A note was recognised: `{ midi, time, velocity }`           |
-| `onNoteOff`    | `(note: BassNoteEvent) => void`       | A note ended: `{ midi, time, duration, velocity }`          |
-| `onLog`        | `(line: string) => void`              | One readable line per finished note                         |
-| `onPitch`      | `(frequency: number \| null) => void` | The pitch in hertz about 50 times a second, null if silent  |
+| Option            | Type                                      | Meaning                                                                      |
+| ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------- |
+| `deviceId`        | `string`                                  | An input from `listAudioInputs()`; the default input if not                  |
+| `inputChannel`    | `number`                                  | Which input of the interface the bass is on, from 0                          |
+| `params`          | `Partial<BassMidiParameters>`             | Starting calibration, see below                                              |
+| `onNoteOn`        | `(note: BassNoteOnEvent) => void`         | A note was recognised: `{ midi, time, velocity }`                            |
+| `onNoteOff`       | `(note: BassNoteEvent) => void`           | A note ended: `{ midi, time, duration, velocity }`                           |
+| `onInharmonicity` | `(event: BassInharmonicityEvent) => void` | About 85 ms after the pluck: `{ midi, time, inharmonicity }`, 0 when unclear |
+| `onLog`           | `(line: string) => void`                  | One readable line per finished note                                          |
+| `onPitch`         | `(frequency: number \| null) => void`     | The pitch in hertz about 50 times a second, null if silent                   |
 
 The handle:
 
@@ -193,15 +240,16 @@ until the page has microphone permission, so list them again after `createBassMi
 
 ### Calibration (`BassMidiParameters`)
 
-| Parameter       | Default | Meaning                                                      |
-| --------------- | ------- | ------------------------------------------------------------ |
-| `gateDb`        | -45     | Level a silent string must rise above to start a note        |
-| `releaseDb`     | -55     | Level a sounding note must fall below to end                 |
-| `clarity`       | 0.8     | How periodic the signal must be to count as a pitch (0 to 1) |
-| `stableHops`    | 3       | 5 ms readings that must agree before a note starts           |
-| `a4Hz`          | 440     | Tuning reference                                             |
-| `minNoteMs`     | 60      | How long a note lasts before a re-pluck or slide can end it  |
-| `repluckJumpDb` | 6       | Level rise that counts as a new pluck of the same note       |
+| Parameter       | Default | Meaning                                                                                                                      |
+| --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `gateDb`        | -45     | Level a silent string must rise above to start a note                                                                        |
+| `releaseDb`     | -55     | Level a sounding note must fall below to end                                                                                 |
+| `clarity`       | 0.8     | How periodic the signal must be to count as a pitch (0 to 1)                                                                 |
+| `stableHops`    | 3       | 5 ms readings that must agree before a note starts                                                                           |
+| `a4Hz`          | 440     | Tuning reference                                                                                                             |
+| `minNoteMs`     | 60      | How long a note lasts before a re-pluck or slide can end it                                                                  |
+| `repluckJumpDb` | 6       | Level rise that counts as a new pluck of the same note                                                                       |
+| `stringGuessMs` | 85      | How long a note is measured from its pluck before its inharmonicity is reported, 40 to 400: longer is more precise but later |
 
 Raise the gate if string noise or hum starts notes; lower it if soft notes are missed.
 
@@ -212,6 +260,9 @@ Raise the gate if string noise or hum starts notes; lower it if soft notes are m
 | `midiToNoteName(midi)`                       | `"C#2"`                                                          |
 | `fretPositions(midi)`                        | Every `FretPosition` for the note, low string first              |
 | `lowestStringPosition(midi)`                 | The position on the lowest string that reaches it, or `null`     |
+| `stringCalibrationSteps()`                   | The eight calibration plucks: each open string and its 12th fret |
+| `buildStringModel(measurements)`             | B along the neck per string, or `null` until every open string   |
+| `guessStringPosition(midi, b, model)`        | `{ position, confidence }` from a note's measured inharmonicity  |
 | `formatFretPosition(position)`               | `"E17"`                                                          |
 | `formatBassNote(midi, positions, withMidi?)` | `"E17 · MIDI 45"`, `"E17, A12, D7, G2"` or `"MIDI 20"`           |
 | `tuneString(frequency, a4Hz?)`               | `{ stringIndex, stringName, cents }` for the nearest open string |
@@ -377,4 +428,5 @@ any string when scoring, as above, because the player may choose another positio
 - One note at a time.
 - A 4-string bass in standard tuning, E1 to G4. A 5-string or a drop tuning needs a longer
   analysis window and other open strings.
-- The string a note was played on is a choice, not a measurement, as explained above.
+- The string a note was played on is a choice, not a measurement, unless the string guessing
+  prototype is calibrated; even then it is untested on a real bass, as explained above.

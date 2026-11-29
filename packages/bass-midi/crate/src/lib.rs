@@ -4,12 +4,17 @@
 //! instantiate the module synchronously and drive it through one shared input buffer.
 
 mod decimate;
+mod inharmonicity;
 mod mpm;
 mod segmenter;
 
 pub use segmenter::{EventKind, NoteEvent, Params};
 
 use decimate::Decimator;
+use inharmonicity::{
+    estimate_inharmonicity, fill_hann_window, DEFAULT_ANALYSIS_MS, LONGEST_ANALYSIS_MS,
+    SHORTEST_ANALYSIS_MS,
+};
 use segmenter::{Reading, Segmenter, Timing, WindowAction};
 
 const ANALYSIS_RATE: f32 = 12_000.0;
@@ -26,7 +31,7 @@ const LOWEST_MIDI: f32 = 28.0;
 const HIGHEST_MIDI: f32 = 67.0;
 pub const INPUT_CAPACITY: usize = 4096;
 const EVENT_CAPACITY: usize = 64;
-const FLOATS_PER_EVENT: usize = 4;
+const FLOATS_PER_EVENT: usize = 5;
 
 pub struct Detector {
     decimator: Decimator,
@@ -46,6 +51,15 @@ pub struct Detector {
     events: Vec<NoteEvent>,
     input: Vec<f32>,
     event_floats: Vec<f32>,
+    /// Decimated samples of the sounding note, from its note on, for the inharmonicity.
+    note_samples: Vec<f32>,
+    note_fill: usize,
+    sounding_midi: Option<u8>,
+    /// B of the sounding note once measured, 0 until then.
+    note_inharmonicity: f32,
+    hann: Vec<f32>,
+    /// Decimated samples measured per note: the delay before the string guess.
+    analysis_length: usize,
 }
 
 /// Fractional MIDI pitch, so the segmenter can average readings before rounding them.
@@ -54,6 +68,10 @@ fn frequency_to_pitch(frequency: f32, a4_hz: f32) -> Option<f32> {
     (LOWEST_MIDI..=HIGHEST_MIDI)
         .contains(&pitch.round())
         .then_some(pitch)
+}
+
+fn ms_to_samples(milliseconds: f32, sample_rate: f32) -> usize {
+    (milliseconds / 1000.0 * sample_rate).round() as usize
 }
 
 fn level_db(samples: &[f32]) -> f32 {
@@ -69,7 +87,7 @@ impl Detector {
         let input_frames_per_sample = u64::from(decimator.factor());
         let max_lag =
             ((analysis_rate / LOWEST_FREQUENCY_HZ).ceil() as usize).min(WINDOW_LENGTH - 2);
-        Self {
+        let mut detector = Self {
             min_lag: (analysis_rate / HIGHEST_FREQUENCY_HZ).floor() as usize,
             max_lag,
             nsdf: vec![0.0; max_lag + 1],
@@ -89,8 +107,24 @@ impl Detector {
             events: Vec::with_capacity(EVENT_CAPACITY),
             input: vec![0.0; INPUT_CAPACITY],
             event_floats: vec![0.0; EVENT_CAPACITY * FLOATS_PER_EVENT],
+            note_samples: vec![0.0; ms_to_samples(LONGEST_ANALYSIS_MS, analysis_rate)],
+            note_fill: 0,
+            sounding_midi: None,
+            note_inharmonicity: 0.0,
+            hann: vec![0.0; ms_to_samples(LONGEST_ANALYSIS_MS, analysis_rate)],
+            analysis_length: 0,
             decimator,
-        }
+        };
+        detector.set_analysis_ms(DEFAULT_ANALYSIS_MS);
+        detector
+    }
+
+    fn set_analysis_ms(&mut self, milliseconds: f32) {
+        let clamped = milliseconds.clamp(SHORTEST_ANALYSIS_MS, LONGEST_ANALYSIS_MS);
+        self.analysis_length =
+            ms_to_samples(clamped, self.decimator.output_rate).min(self.hann.len());
+        fill_hann_window(&mut self.hann[..self.analysis_length]);
+        self.note_fill = self.note_fill.min(self.analysis_length);
     }
 
     fn read_frequency(&mut self) -> Option<f32> {
@@ -121,11 +155,68 @@ impl Detector {
                 .frequency
                 .and_then(|frequency| frequency_to_pitch(frequency, self.params.a4_hz)),
         };
+        let first_new_event = self.events.len();
         let action = self
             .segmenter
             .step(&reading, &self.params, &self.timing, &mut self.events);
         if action == WindowAction::RestartAtOnset {
             self.valid_length = HOP_LENGTH;
+        }
+        self.track_sounding_note(first_new_event);
+    }
+
+    /// Note offs carry the B measured during their note; note ons start a new measurement.
+    fn track_sounding_note(&mut self, first_new_event: usize) {
+        (first_new_event..self.events.len()).for_each(|index| match self.events[index].kind {
+            EventKind::NoteOff => {
+                self.events[index].inharmonicity = self.note_inharmonicity;
+                self.sounding_midi = None;
+            }
+            EventKind::NoteOn => self.start_note_measurement(self.events[index].midi),
+            EventKind::Inharmonicity => {}
+        });
+    }
+
+    /// The pitch window already holds the start of this pluck, so the measurement starts with
+    /// it rather than waiting for fresh samples.
+    fn start_note_measurement(&mut self, midi: u8) {
+        let start = WINDOW_LENGTH - self.valid_length;
+        // One sample short of full at most, so the next sample completes a short measurement.
+        let pluck_start =
+            &self.window[start..start + self.valid_length.min(self.analysis_length - 1)];
+        self.note_samples[..pluck_start.len()].copy_from_slice(pluck_start);
+        self.note_fill = pluck_start.len();
+        self.sounding_midi = Some(midi);
+        self.note_inharmonicity = 0.0;
+    }
+
+    fn collect_note_sample(&mut self, sample: f32) {
+        let Some(midi) = self
+            .sounding_midi
+            .filter(|_| self.note_fill < self.analysis_length)
+        else {
+            return;
+        };
+        self.note_samples[self.note_fill] = sample;
+        self.note_fill += 1;
+        if self.note_fill == self.analysis_length {
+            let fundamental_guess = self.params.a4_hz * 2f32.powf((f32::from(midi) - 69.0) / 12.0);
+            self.note_inharmonicity = estimate_inharmonicity(
+                &self.note_samples[..self.analysis_length],
+                &self.hann[..self.analysis_length],
+                self.decimator.output_rate,
+                fundamental_guess,
+            )
+            .unwrap_or(0.0);
+            if self.events.len() < EVENT_CAPACITY {
+                self.events.push(NoteEvent {
+                    kind: EventKind::Inharmonicity,
+                    midi,
+                    velocity: 0.0,
+                    frame: self.frame,
+                    inharmonicity: self.note_inharmonicity,
+                });
+            }
         }
     }
 
@@ -134,6 +225,7 @@ impl Detector {
         let Some(decimated) = self.decimator.push(sample) else {
             return;
         };
+        self.collect_note_sample(decimated);
         self.window[WINDOW_LENGTH - HOP_LENGTH + self.hop_fill] = decimated;
         self.hop_fill += 1;
         if self.hop_fill == HOP_LENGTH {
@@ -166,19 +258,21 @@ impl Detector {
         });
         self.events.iter().enumerate().for_each(|(index, event)| {
             let offset = index * FLOATS_PER_EVENT;
-            self.event_floats[offset] = if event.kind == EventKind::NoteOn {
-                1.0
-            } else {
-                0.0
+            self.event_floats[offset] = match event.kind {
+                EventKind::NoteOff => 0.0,
+                EventKind::NoteOn => 1.0,
+                EventKind::Inharmonicity => 2.0,
             };
             self.event_floats[offset + 1] = f32::from(event.midi);
             self.event_floats[offset + 2] = event.velocity;
             self.event_floats[offset + 3] = (event.frame as i64 - call_start_frame as i64) as f32;
+            self.event_floats[offset + 4] = event.inharmonicity;
         });
         self.events.len()
     }
 
-    fn set_param(&mut self, param_id: u32, value: f32) {
+    /// Sets a calibration knob by its C ABI id, as `bass_midi_set_param` documents.
+    pub fn set_param(&mut self, param_id: u32, value: f32) {
         let params = &mut self.params;
         match param_id {
             0 => params.gate_db = value,
@@ -188,6 +282,7 @@ impl Detector {
             4 => params.a4_hz = value,
             5 => params.min_note_ms = value,
             6 => params.repluck_jump_db = value,
+            7 => self.set_analysis_ms(value),
             _ => {}
         }
     }
@@ -216,9 +311,11 @@ pub unsafe extern "C" fn bass_midi_input_ptr(detector: *mut Detector) -> *mut f3
 }
 
 /// Runs the first `frame_count` input samples and returns how many events they produced.
-/// Each event is four floats at `bass_midi_events_ptr`: kind (1 on, 0 off), MIDI note,
-/// velocity, and its frame relative to the first sample of this call (negative when the
-/// note began in an earlier call).
+/// Each event is five floats at `bass_midi_events_ptr`: kind (1 on, 0 off, 2 the sounding
+/// note's inharmonicity, sent once about 85 ms after its pluck, 0 when unclear), MIDI note,
+/// velocity, its frame relative to the first sample of this call (negative when the note
+/// began in an earlier call), and on a note off the string's inharmonicity B measured during
+/// the note (0 when the note was too short or unclear to measure).
 ///
 /// # Safety
 /// `detector` must be live.
@@ -244,7 +341,8 @@ pub unsafe extern "C" fn bass_midi_frequency(detector: *mut Detector) -> f32 {
 }
 
 /// Sets a calibration knob: 0 gate dB, 1 release dB, 2 clarity, 3 stable hops, 4 A4 Hz,
-/// 5 minimum note ms, 6 re-pluck jump dB.
+/// 5 minimum note ms, 6 re-pluck jump dB, 7 how long a note is measured before its string
+/// guess, in ms (40 to 400, default 85: longer is more precise and later).
 ///
 /// # Safety
 /// `detector` must be live.

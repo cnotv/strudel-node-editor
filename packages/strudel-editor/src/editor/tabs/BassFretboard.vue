@@ -11,6 +11,8 @@ import type { FretPosition } from '@webgamekit/bass-midi'
 const props = defineProps<{
   /** Where to mark the note sounding now; empty between notes. */
   positions: FretPosition[]
+  /** The one the note is taken to be played at; the other positions are drawn fainter. */
+  playedPosition?: FretPosition | null
 }>()
 
 const NUT_X = 30
@@ -65,18 +67,27 @@ const fretNumbers = [...INLAY_FRETS, ...DOUBLE_INLAY_FRETS].map((fret) => ({
   x: noteX(fret)
 }))
 
+const isPlayed = ({ stringIndex, fret }: FretPosition): boolean =>
+  !props.playedPosition ||
+  (props.playedPosition.stringIndex === stringIndex && props.playedPosition.fret === fret)
+
 const heardDots = computed(() =>
-  props.positions.map(({ stringIndex, fret }) => ({
-    key: `${stringIndex}-${fret}`,
-    x: noteX(fret),
-    y: stringY(stringIndex)
+  props.positions.map((position) => ({
+    key: `${position.stringIndex}-${position.fret}`,
+    x: noteX(position.fret),
+    y: stringY(position.stringIndex),
+    isOther: !isPlayed(position)
   }))
 )
 
 const description = computed(() =>
   props.positions.length === 0
     ? 'Bass fretboard, no note sounding'
-    : `Bass fretboard marking ${props.positions.map(formatFretPosition).join(', ')}`
+    : `Bass fretboard marking ${props.positions.map(formatFretPosition).join(', ')}${
+        props.playedPosition && props.positions.length > 1
+          ? `, played at ${formatFretPosition(props.playedPosition)}`
+          : ''
+      }`
 )
 </script>
 
@@ -126,6 +137,7 @@ const description = computed(() =>
       v-for="dot in heardDots"
       :key="dot.key"
       class="strudel-fretboard__heard"
+      :class="{ 'strudel-fretboard__heard--other': dot.isOther }"
       :cx="dot.x"
       :cy="dot.y"
       :r="DOT_RADIUS"
@@ -166,5 +178,9 @@ const description = computed(() =>
   fill: var(--color-primary);
   stroke: var(--color-background);
   stroke-width: 1.5;
+}
+
+.strudel-fretboard__heard--other {
+  fill-opacity: 0.3;
 }
 </style>

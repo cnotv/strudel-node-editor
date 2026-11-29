@@ -14,24 +14,35 @@ export interface BassMidiParameters {
   minNoteMs: number
   /** Level rise that counts as a new pluck of a held note, in dB. Default 6. */
   repluckJumpDb: number
+  /**
+   * How long a note is measured, from its pluck, before its inharmonicity is reported for the
+   * string guess, in milliseconds: longer is more precise but later. 40 to 400, default 85.
+   */
+  stringGuessMs: number
 }
 
 export type BassMidiParameterName = keyof BassMidiParameters
 
+export type DetectorEventKind = 'on' | 'off' | 'inharmonicity'
+
 /** An event as the Wasm detector reports it, timed in input frames. */
 export interface DetectorEvent {
-  kind: 'on' | 'off'
+  /** `inharmonicity` comes once about 85 ms after the pluck, before its note off; 0 when unclear. */
+  kind: DetectorEventKind
   midi: number
   velocity: number
   frame: number
+  /** On a note off, the string's inharmonicity B measured while it sounded; 0 when unmeasured. */
+  inharmonicity: number
 }
 
 /** A detector event timed in seconds on the AudioContext clock. */
 export interface TimedDetectorEvent {
-  kind: 'on' | 'off'
+  kind: DetectorEventKind
   midi: number
   velocity: number
   time: number
+  inharmonicity: number
 }
 
 export interface BassNoteOnEvent {
@@ -45,6 +56,16 @@ export interface BassNoteOnEvent {
 /** A finished note, shaped like the editor's MIDI export note. */
 export interface BassNoteEvent extends BassNoteOnEvent {
   duration: number
+  /** The string's inharmonicity B, for `guessStringPosition`; 0 when the note was too short. */
+  inharmonicity?: number
+}
+
+/** The sounding note's inharmonicity, measured while it still rings. */
+export interface BassInharmonicityEvent {
+  midi: number
+  /** When it was measured, on the AudioContext clock, in seconds. */
+  time: number
+  inharmonicity: number
 }
 
 export interface PairedNote {
@@ -80,6 +101,8 @@ export interface BassMidiOptions {
   params?: Partial<BassMidiParameters>
   onNoteOn?: (event: BassNoteOnEvent) => void
   onNoteOff?: (event: BassNoteEvent) => void
+  /** Receives the sounding note's inharmonicity about 85 ms after the pluck (0 when unclear), for `guessStringPosition`. */
+  onInharmonicity?: (event: BassInharmonicityEvent) => void
   /** Receives one line per finished note. */
   onLog?: (line: string) => void
   /** Receives the pitch in hertz about 50 times a second, or null while silent; for a tuner. */
@@ -138,4 +161,24 @@ export interface StringTuning {
   stringName: string
   /** Positive when sharp, negative when flat. */
   cents: number
+}
+
+/** One calibration pluck and the inharmonicity its note off reported. */
+export interface StringMeasurement extends FretPosition {
+  inharmonicity: number
+}
+
+/** A string's inharmonicity along the neck: B at the open string times e^(growth * fret). */
+export interface StringInharmonicity {
+  openInharmonicity: number
+  growthPerFret: number
+}
+
+/** One curve per string, low E first. */
+export type StringModel = StringInharmonicity[]
+
+export interface StringGuess {
+  position: FretPosition
+  /** 0 to 1; 0 when the guess fell back to the lowest string. */
+  confidence: number
 }

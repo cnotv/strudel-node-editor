@@ -185,7 +185,8 @@ other places the note could be played are drawn fainter. The **Calibration** opt
 calibration, which has one button
 per pluck (E0, E12, A0 and so on): choose one, pluck that note within 3 seconds and it is
 measured and remembered, with its B shown on the button. Click it again to stop early, or later
-to measure that one note again without touching the others.
+to measure that one note again without touching the others. Its **Delay** slider sets
+`stringGuessMs`: lower shows each note sooner, higher guesses its string more precisely.
 
 How well it works: on synthetic stiff strings (partials exactly on the formula, higher ones
 decaying faster, light noise) B comes back within 5 % from 2e-5 to 2e-3 (15 % for the G string's B with a pitch glide after the pluck), and A2 is put on the
@@ -237,15 +238,16 @@ until the page has microphone permission, so list them again after `createBassMi
 
 ### Calibration (`BassMidiParameters`)
 
-| Parameter       | Default | Meaning                                                      |
-| --------------- | ------- | ------------------------------------------------------------ |
-| `gateDb`        | -45     | Level a silent string must rise above to start a note        |
-| `releaseDb`     | -55     | Level a sounding note must fall below to end                 |
-| `clarity`       | 0.8     | How periodic the signal must be to count as a pitch (0 to 1) |
-| `stableHops`    | 3       | 5 ms readings that must agree before a note starts           |
-| `a4Hz`          | 440     | Tuning reference                                             |
-| `minNoteMs`     | 60      | How long a note lasts before a re-pluck or slide can end it  |
-| `repluckJumpDb` | 6       | Level rise that counts as a new pluck of the same note       |
+| Parameter       | Default | Meaning                                                                                                                      |
+| --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `gateDb`        | -45     | Level a silent string must rise above to start a note                                                                        |
+| `releaseDb`     | -55     | Level a sounding note must fall below to end                                                                                 |
+| `clarity`       | 0.8     | How periodic the signal must be to count as a pitch (0 to 1)                                                                 |
+| `stableHops`    | 3       | 5 ms readings that must agree before a note starts                                                                           |
+| `a4Hz`          | 440     | Tuning reference                                                                                                             |
+| `minNoteMs`     | 60      | How long a note lasts before a re-pluck or slide can end it                                                                  |
+| `repluckJumpDb` | 6       | Level rise that counts as a new pluck of the same note                                                                       |
+| `stringGuessMs` | 85      | How long a note is measured from its pluck before its inharmonicity is reported, 40 to 400: longer is more precise but later |
 
 Raise the gate if string noise or hum starts notes; lower it if soft notes are missed.
 

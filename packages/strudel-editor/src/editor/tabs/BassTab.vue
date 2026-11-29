@@ -20,7 +20,6 @@ import type {
   BassMidiHandle,
   BassNoteEvent,
   FretPosition,
-  StringGuess,
   StringMeasurement
 } from '@webgamekit/bass-midi'
 import Button from '../../components/ui/button/Button.vue'
@@ -43,6 +42,10 @@ import {
   BASS_GATE_DEFAULT_DB,
   BASS_GATE_MAX_DB,
   BASS_GATE_MIN_DB,
+  BASS_STRING_GUESS_DEFAULT_MS,
+  BASS_STRING_GUESS_MAX_MS,
+  BASS_STRING_GUESS_MIN_MS,
+  BASS_STRING_GUESS_MS_STORAGE_KEY,
   BASS_SHOW_CALIBRATION_STORAGE_KEY,
   BASS_IN_TUNE_CENTS,
   BASS_INPUT_CHANNEL_OPTIONS,
@@ -79,6 +82,12 @@ const inputDevices = ref<MediaDeviceInfo[]>([])
 const selectedDeviceId = ref(DEFAULT_DEVICE_VALUE)
 const selectedChannel = ref(BASS_INPUT_CHANNEL_OPTIONS[0].value)
 const gateDecibels = ref([BASS_GATE_DEFAULT_DB])
+const storedStringGuessMs = Number(readStorage(BASS_STRING_GUESS_MS_STORAGE_KEY))
+const stringGuessMs = ref([
+  storedStringGuessMs >= BASS_STRING_GUESS_MIN_MS && storedStringGuessMs <= BASS_STRING_GUESS_MAX_MS
+    ? storedStringGuessMs
+    : BASS_STRING_GUESS_DEFAULT_MS
+])
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
@@ -110,26 +119,16 @@ const deviceOptions = computed(() => [
 
 const stringModel = computed(() => buildStringModel(stringCalibration.value))
 
-const guessOf = (midiNote: number, inharmonicity: number): StringGuess | null =>
-  stringModel.value ? guessStringPosition(midiNote, inharmonicity, stringModel.value) : null
-
 // Where the note is taken to be played: the calibrated guess, else the lowest string.
 const playedPositionOf = (midiNote: number, inharmonicity: number): FretPosition | null =>
-  guessOf(midiNote, inharmonicity)?.position ?? lowestStringPosition(midiNote)
+  stringModel.value
+    ? (guessStringPosition(midiNote, inharmonicity, stringModel.value)?.position ?? null)
+    : lowestStringPosition(midiNote)
 
 const positionsOf = (midiNote: number, inharmonicity: number): FretPosition[] => {
   if (showAllPositions.value) return fretPositions(midiNote)
   const position = playedPositionOf(midiNote, inharmonicity)
   return position ? [position] : []
-}
-
-const guessSuffix = (midiNote: number, inharmonicity: number): string => {
-  const guess = guessOf(midiNote, inharmonicity)
-  if (!guess) return ''
-  const confidenceLabel =
-    guess.confidence > 0 ? `${Math.round(guess.confidence * 100)}%` : 'unclear'
-  const where = showAllPositions.value ? `${formatFretPosition(guess.position)} ` : ''
-  return ` (string ${where}${confidenceLabel})`
 }
 
 const labelNote = (midiNote: number, inharmonicity: number): string =>
@@ -156,7 +155,7 @@ const heardLabel = computed(() => {
   const midiNote = finalHeardMidi.value
   if (midiNote === null) return '-'
   const inharmonicity = heardInharmonicity.value ?? 0
-  return `${labelNote(midiNote, inharmonicity)}${guessSuffix(midiNote, inharmonicity)}`
+  return labelNote(midiNote, inharmonicity)
 })
 
 const isSameStep = (first: FretPosition, second: FretPosition): boolean =>
@@ -184,7 +183,7 @@ const calibrationStatus = computed(() => {
 })
 
 const labelLoggedNote = ({ midi, inharmonicity = 0 }: BassNoteEvent): string =>
-  `${labelNote(midi, inharmonicity)}${guessSuffix(midi, inharmonicity)}`
+  labelNote(midi, inharmonicity)
 
 const logLines = computed(() =>
   recordedNotes.value
@@ -298,7 +297,7 @@ const startListening = async (): Promise<void> => {
       deviceId:
         selectedDeviceId.value === DEFAULT_DEVICE_VALUE ? undefined : selectedDeviceId.value,
       inputChannel: Number(selectedChannel.value),
-      params: { gateDb: gateDecibels.value[0] },
+      params: { gateDb: gateDecibels.value[0], stringGuessMs: stringGuessMs.value[0] },
       onNoteOn: (note) => {
         heardMidi.value = note.midi
         heardInharmonicity.value = null
@@ -383,6 +382,12 @@ const copyJson = async (): Promise<void> => {
 const onGateChange = (value: number[]): void => {
   gateDecibels.value = value
   bassMidi.value?.setParams({ gateDb: value[0] })
+}
+
+const onStringGuessMsChange = (value: number[]): void => {
+  stringGuessMs.value = value
+  bassMidi.value?.setParams({ stringGuessMs: value[0] })
+  writeStorage(BASS_STRING_GUESS_MS_STORAGE_KEY, String(value[0]))
 }
 
 onMounted(() => {
@@ -499,6 +504,21 @@ onBeforeUnmount(() => {
       </Button>
       <span class="strudel-bass__label" role="status">{{ calibrationStatus }}</span>
     </div>
+    <div
+      v-if="showCalibration"
+      class="strudel-bass__delay"
+      title="How long each note is listened to before its string is guessed: shorter shows it sooner, longer guesses more precisely"
+    >
+      <Slider
+        :model-value="stringGuessMs"
+        :min="BASS_STRING_GUESS_MIN_MS"
+        :max="BASS_STRING_GUESS_MAX_MS"
+        :step="5"
+        label="String guess delay in milliseconds"
+        @update:model-value="onStringGuessMsChange"
+      />
+      <span class="strudel-bass__label">Delay {{ stringGuessMs[0] }} ms</span>
+    </div>
     <AccordionItem value="input">
       <AccordionTrigger>Input</AccordionTrigger>
       <AccordionContent>
@@ -587,6 +607,7 @@ onBeforeUnmount(() => {
 }
 
 .strudel-bass__gate,
+.strudel-bass__delay,
 .strudel-bass__option,
 .strudel-bass__calibration,
 .strudel-bass__export {

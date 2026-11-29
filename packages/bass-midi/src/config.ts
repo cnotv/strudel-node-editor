@@ -8,7 +8,8 @@ export const BASS_MIDI_PARAMETER_IDS = {
   stableHops: 3,
   a4Hz: 4,
   minNoteMs: 5,
-  repluckJumpDb: 6
+  repluckJumpDb: 6,
+  stringGuessMs: 7
 } as const
 
 export const FLOATS_PER_EVENT = 5

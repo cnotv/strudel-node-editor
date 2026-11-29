@@ -7,7 +7,8 @@ import {
   BASS_CALIBRATION_LISTEN_MS,
   BASS_SHOW_CALIBRATION_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
-  BASS_STRING_CALIBRATION_STORAGE_KEY
+  BASS_STRING_CALIBRATION_STORAGE_KEY,
+  BASS_STRING_GUESS_MS_STORAGE_KEY
 } from '../config'
 import BassTab from './BassTab.vue'
 
@@ -30,6 +31,7 @@ describe('BassTab', () => {
     localStorage.removeItem(BASS_SHOW_MIDI_STORAGE_KEY)
     localStorage.removeItem(BASS_SHOW_CALIBRATION_STORAGE_KEY)
     localStorage.removeItem(BASS_STRING_CALIBRATION_STORAGE_KEY)
+    localStorage.removeItem(BASS_STRING_GUESS_MS_STORAGE_KEY)
     vi.mocked(listAudioInputs).mockResolvedValue([])
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOn?.({ midi: 28, time: 1, velocity: 0.7 })
@@ -53,11 +55,26 @@ describe('BassTab', () => {
     await flushPromises()
 
     expect(createBassMidi).toHaveBeenCalledWith(
-      expect.objectContaining({ deviceId: undefined, inputChannel: 0, params: { gateDb: -45 } })
+      expect.objectContaining({
+        deviceId: undefined,
+        inputChannel: 0,
+        params: { gateDb: -45, stringGuessMs: 85 }
+      })
     )
     expect(wrapper.find('.strudel-bass__heard').text()).toBe('E9')
     expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(1)
     expect(wrapper.find('.strudel-bass__log').text()).toContain('E0  vel')
+  })
+
+  it('measures each note for the remembered string guess delay', async () => {
+    localStorage.setItem(BASS_STRING_GUESS_MS_STORAGE_KEY, '200')
+    const wrapper = mount(BassTab)
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    expect(createBassMidi).toHaveBeenCalledWith(
+      expect.objectContaining({ params: { gateDb: -45, stringGuessMs: 200 } })
+    )
   })
 
   it('marks every place the note can be played when asked, and remembers it', async () => {
@@ -228,9 +245,7 @@ describe('BassTab', () => {
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('.strudel-bass__heard').text()).toMatch(
-      /E17, A12, D7, G2 \(string A12 \d+%\)/
-    )
+    expect(wrapper.find('.strudel-bass__heard').text()).toBe('E17, A12, D7, G2')
     expect(wrapper.find('.strudel-fretboard').attributes('aria-label')).toContain('played at A12')
     expect(wrapper.findAll('.strudel-fretboard__heard--other')).toHaveLength(3)
   })
@@ -281,7 +296,7 @@ describe('BassTab', () => {
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('.strudel-bass__log').text()).toMatch(/A12 \(string \d+%\)/)
+    expect(wrapper.find('.strudel-bass__log').text()).toContain('A12  vel')
   })
 
   it('starts listening and shows the nearest string when tuning', async () => {

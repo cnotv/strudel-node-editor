@@ -11,7 +11,10 @@ mod segmenter;
 pub use segmenter::{EventKind, NoteEvent, Params};
 
 use decimate::Decimator;
-use inharmonicity::{estimate_inharmonicity, hann_window, ANALYSIS_LENGTH};
+use inharmonicity::{
+    estimate_inharmonicity, fill_hann_window, DEFAULT_ANALYSIS_MS, LONGEST_ANALYSIS_MS,
+    SHORTEST_ANALYSIS_MS,
+};
 use segmenter::{Reading, Segmenter, Timing, WindowAction};
 
 const ANALYSIS_RATE: f32 = 12_000.0;
@@ -55,6 +58,8 @@ pub struct Detector {
     /// B of the sounding note once measured, 0 until then.
     note_inharmonicity: f32,
     hann: Vec<f32>,
+    /// Decimated samples measured per note: the delay before the string guess.
+    analysis_length: usize,
 }
 
 /// Fractional MIDI pitch, so the segmenter can average readings before rounding them.
@@ -63,6 +68,10 @@ fn frequency_to_pitch(frequency: f32, a4_hz: f32) -> Option<f32> {
     (LOWEST_MIDI..=HIGHEST_MIDI)
         .contains(&pitch.round())
         .then_some(pitch)
+}
+
+fn ms_to_samples(milliseconds: f32, sample_rate: f32) -> usize {
+    (milliseconds / 1000.0 * sample_rate).round() as usize
 }
 
 fn level_db(samples: &[f32]) -> f32 {
@@ -78,7 +87,7 @@ impl Detector {
         let input_frames_per_sample = u64::from(decimator.factor());
         let max_lag =
             ((analysis_rate / LOWEST_FREQUENCY_HZ).ceil() as usize).min(WINDOW_LENGTH - 2);
-        Self {
+        let mut detector = Self {
             min_lag: (analysis_rate / HIGHEST_FREQUENCY_HZ).floor() as usize,
             max_lag,
             nsdf: vec![0.0; max_lag + 1],
@@ -98,13 +107,24 @@ impl Detector {
             events: Vec::with_capacity(EVENT_CAPACITY),
             input: vec![0.0; INPUT_CAPACITY],
             event_floats: vec![0.0; EVENT_CAPACITY * FLOATS_PER_EVENT],
-            note_samples: vec![0.0; ANALYSIS_LENGTH],
+            note_samples: vec![0.0; ms_to_samples(LONGEST_ANALYSIS_MS, analysis_rate)],
             note_fill: 0,
             sounding_midi: None,
             note_inharmonicity: 0.0,
-            hann: hann_window(ANALYSIS_LENGTH),
+            hann: vec![0.0; ms_to_samples(LONGEST_ANALYSIS_MS, analysis_rate)],
+            analysis_length: 0,
             decimator,
-        }
+        };
+        detector.set_analysis_ms(DEFAULT_ANALYSIS_MS);
+        detector
+    }
+
+    fn set_analysis_ms(&mut self, milliseconds: f32) {
+        let clamped = milliseconds.clamp(SHORTEST_ANALYSIS_MS, LONGEST_ANALYSIS_MS);
+        self.analysis_length =
+            ms_to_samples(clamped, self.decimator.output_rate).min(self.hann.len());
+        fill_hann_window(&mut self.hann[..self.analysis_length]);
+        self.note_fill = self.note_fill.min(self.analysis_length);
     }
 
     fn read_frequency(&mut self) -> Option<f32> {
@@ -160,7 +180,10 @@ impl Detector {
     /// The pitch window already holds the start of this pluck, so the measurement starts with
     /// it rather than waiting for fresh samples.
     fn start_note_measurement(&mut self, midi: u8) {
-        let pluck_start = &self.window[WINDOW_LENGTH - self.valid_length..];
+        let start = WINDOW_LENGTH - self.valid_length;
+        // One sample short of full at most, so the next sample completes a short measurement.
+        let pluck_start =
+            &self.window[start..start + self.valid_length.min(self.analysis_length - 1)];
         self.note_samples[..pluck_start.len()].copy_from_slice(pluck_start);
         self.note_fill = pluck_start.len();
         self.sounding_midi = Some(midi);
@@ -170,17 +193,17 @@ impl Detector {
     fn collect_note_sample(&mut self, sample: f32) {
         let Some(midi) = self
             .sounding_midi
-            .filter(|_| self.note_fill < ANALYSIS_LENGTH)
+            .filter(|_| self.note_fill < self.analysis_length)
         else {
             return;
         };
         self.note_samples[self.note_fill] = sample;
         self.note_fill += 1;
-        if self.note_fill == ANALYSIS_LENGTH {
+        if self.note_fill == self.analysis_length {
             let fundamental_guess = self.params.a4_hz * 2f32.powf((f32::from(midi) - 69.0) / 12.0);
             self.note_inharmonicity = estimate_inharmonicity(
-                &self.note_samples,
-                &self.hann,
+                &self.note_samples[..self.analysis_length],
+                &self.hann[..self.analysis_length],
                 self.decimator.output_rate,
                 fundamental_guess,
             )
@@ -248,7 +271,8 @@ impl Detector {
         self.events.len()
     }
 
-    fn set_param(&mut self, param_id: u32, value: f32) {
+    /// Sets a calibration knob by its C ABI id, as `bass_midi_set_param` documents.
+    pub fn set_param(&mut self, param_id: u32, value: f32) {
         let params = &mut self.params;
         match param_id {
             0 => params.gate_db = value,
@@ -258,6 +282,7 @@ impl Detector {
             4 => params.a4_hz = value,
             5 => params.min_note_ms = value,
             6 => params.repluck_jump_db = value,
+            7 => self.set_analysis_ms(value),
             _ => {}
         }
     }
@@ -316,7 +341,8 @@ pub unsafe extern "C" fn bass_midi_frequency(detector: *mut Detector) -> f32 {
 }
 
 /// Sets a calibration knob: 0 gate dB, 1 release dB, 2 clarity, 3 stable hops, 4 A4 Hz,
-/// 5 minimum note ms, 6 re-pluck jump dB.
+/// 5 minimum note ms, 6 re-pluck jump dB, 7 how long a note is measured before its string
+/// guess, in ms (40 to 400, default 85: longer is more precise and later).
 ///
 /// # Safety
 /// `detector` must be live.

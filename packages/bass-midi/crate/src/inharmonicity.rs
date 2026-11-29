@@ -4,9 +4,13 @@
 
 use std::f64::consts::TAU;
 
-/// 85 ms at 12 kHz, counted from the pluck: short enough to guess the string while the note
-/// is young, long enough to place partial 10 of A2 to about a hertz.
-pub const ANALYSIS_LENGTH: usize = 1024;
+/// Default stretch of a note measured, counted from the pluck: short enough to guess the string
+/// while the note is young, long enough to place partial 10 of A2 to about a hertz.
+pub const DEFAULT_ANALYSIS_MS: f32 = 85.0;
+/// The buffers are sized for this, so a longer measurement never allocates on the audio thread.
+pub const LONGEST_ANALYSIS_MS: f32 = 400.0;
+/// Below this the window cannot part the partials of the lowest notes.
+pub const SHORTEST_ANALYSIS_MS: f32 = 40.0;
 const HIGHEST_PARTIAL: usize = 12;
 const FUNDAMENTAL_SPREAD: f64 = 0.03;
 /// How far from its prediction a partial may sit. Ten times the step between neighbouring
@@ -18,11 +22,12 @@ const SEARCH_STEPS_PER_BIN: f64 = 4.0;
 const WEAKEST_POWER_RATIO: f64 = 1e-5;
 const FEWEST_PARTIALS: u32 = 4;
 
-/// Hann weights, built once when the detector is created.
-pub fn hann_window(length: usize) -> Vec<f32> {
-    (0..length)
-        .map(|index| (0.5 - 0.5 * (TAU * index as f64 / (length - 1) as f64).cos()) as f32)
-        .collect()
+/// Writes Hann weights over the whole slice, in place so a new length allocates nothing.
+pub fn fill_hann_window(window: &mut [f32]) {
+    let last_index = (window.len() - 1) as f64;
+    window.iter_mut().enumerate().for_each(|(index, weight)| {
+        *weight = (0.5 - 0.5 * (TAU * index as f64 / last_index).cos()) as f32;
+    });
 }
 
 /// Power of the windowed signal at one frequency, by the Goertzel recurrence.

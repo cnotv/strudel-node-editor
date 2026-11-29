@@ -14,6 +14,11 @@ export interface BassMidiParameters {
   minNoteMs: number
   /** Level rise that counts as a new pluck of a held note, in dB. Default 6. */
   repluckJumpDb: number
+  /**
+   * How long a note is measured, from its pluck, before its inharmonicity is reported for the
+   * string guess, in milliseconds: longer is more precise but later. 40 to 400, default 85.
+   */
+  stringGuessMs: number
 }
 
 export type BassMidiParameterName = keyof BassMidiParameters

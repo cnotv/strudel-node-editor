@@ -452,6 +452,28 @@ fn reports_the_inharmonicity_while_the_note_still_sounds() {
 }
 
 #[test]
+fn measures_for_as_long_as_asked_before_the_string_guess() {
+    let signal = [stiff_string_pluck(45, 4.0e-4, 0.8), silence(0.3)].concat();
+    [(50.0, 0.05), (200.0, 0.2)]
+        .iter()
+        .for_each(|&(analysis_ms, expected_seconds)| {
+            let mut detector = Detector::new(SAMPLE_RATE);
+            detector.set_param(7, analysis_ms);
+            let measured = signal
+                .chunks(RENDER_QUANTUM)
+                .flat_map(|render_quantum| detector.process(render_quantum).to_vec())
+                .find(|event| event.kind == EventKind::Inharmonicity)
+                .expect("the note is measured");
+            assert!(
+                (frame_to_seconds(measured.frame) - expected_seconds).abs() < 0.02,
+                "{analysis_ms} ms measured at {} s",
+                frame_to_seconds(measured.frame)
+            );
+            assert!((measured.inharmonicity / 4.0e-4 - 1.0).abs() < 0.3);
+        });
+}
+
+#[test]
 fn reports_no_inharmonicity_for_a_note_too_short_to_measure() {
     let signal = [stiff_string_pluck(45, 4.0e-4, 0.03), silence(0.3)].concat();
     assert_eq!(measured_inharmonicity(&signal), 0.0);

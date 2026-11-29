@@ -402,6 +402,7 @@ export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
   { id: 'import', label: 'Import' },
   { id: 'export', label: 'Export' },
   { id: 'midi', label: 'MIDI' },
+  { id: 'bass', label: 'Bass' },
   { id: 'sounds', label: 'Sounds' },
   { id: 'instruments', label: 'Instruments' },
   { id: 'compose', label: 'Compose' },
@@ -1604,3 +1605,15 @@ export const SCORE_TEMPO_BAND = {
   digitMaxWidthRatio: 1.4
 }
 export const SCORE_RING_INSET_RATIO = 0.25
+
+/** Most recent bass notes the Bass tab keeps in its log. */
+export const BASS_LOG_LIMIT = 200
+
+export const BASS_INPUT_CHANNEL_OPTIONS = [
+  { value: '0', label: 'Input 1' },
+  { value: '1', label: 'Input 2' }
+]
+
+export const BASS_GATE_DEFAULT_DB = -45
+export const BASS_GATE_MIN_DB = -70
+export const BASS_GATE_MAX_DB = -20

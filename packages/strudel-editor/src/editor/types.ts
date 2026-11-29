@@ -419,6 +419,7 @@ export type StrudelTabId =
   | 'instruments'
   | 'compose'
   | 'flow'
+  | 'bass'
 
 export type StrudelSoundEntry = {
   /** What code plays it by, as in `s("rolandtr909_bd")`. */

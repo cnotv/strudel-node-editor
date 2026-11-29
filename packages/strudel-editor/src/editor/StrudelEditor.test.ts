@@ -231,6 +231,7 @@ describe('StrudelEditor view', () => {
       'Import',
       'Export',
       'MIDI',
+      'Bass',
       'Sounds',
       'Instruments',
       'Compose',

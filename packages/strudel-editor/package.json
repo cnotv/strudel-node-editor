@@ -66,6 +66,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
+    "@webgamekit/bass-midi": "workspace:^",
     "sharp": "^0.34.5",
     "typescript": "^5.0.0",
     "vite": "^5.0.0",

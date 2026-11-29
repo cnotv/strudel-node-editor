@@ -43,7 +43,7 @@ import {
   BASS_GATE_DEFAULT_DB,
   BASS_GATE_MAX_DB,
   BASS_GATE_MIN_DB,
-  BASS_GUESS_STRING_STORAGE_KEY,
+  BASS_SHOW_CALIBRATION_STORAGE_KEY,
   BASS_IN_TUNE_CENTS,
   BASS_INPUT_CHANNEL_OPTIONS,
   BASS_LOG_LIMIT,
@@ -82,11 +82,12 @@ const gateDecibels = ref([BASS_GATE_DEFAULT_DB])
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
-const heardInharmonicity = ref(0)
+/** Null until the sounding note has been measured. */
+const heardInharmonicity = ref<number | null>(null)
 const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
 const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
-const guessString = ref(readStorage(BASS_GUESS_STRING_STORAGE_KEY) === 'true')
+const showCalibration = ref(readStorage(BASS_SHOW_CALIBRATION_STORAGE_KEY) === 'true')
 const stringCalibration = ref<StringMeasurement[]>(readStringCalibration())
 const calibratingStep = ref<FretPosition | null>(null)
 const calibrationMessage = ref('')
@@ -110,9 +111,7 @@ const deviceOptions = computed(() => [
 const stringModel = computed(() => buildStringModel(stringCalibration.value))
 
 const guessOf = (midiNote: number, inharmonicity: number): StringGuess | null =>
-  guessString.value && stringModel.value
-    ? guessStringPosition(midiNote, inharmonicity, stringModel.value)
-    : null
+  stringModel.value ? guessStringPosition(midiNote, inharmonicity, stringModel.value) : null
 
 // Where the note is taken to be played: the calibrated guess, else the lowest string.
 const playedPositionOf = (midiNote: number, inharmonicity: number): FretPosition | null =>
@@ -136,21 +135,28 @@ const guessSuffix = (midiNote: number, inharmonicity: number): string => {
 const labelNote = (midiNote: number, inharmonicity: number): string =>
   formatBassNote(midiNote, positionsOf(midiNote, inharmonicity), showMidi.value)
 
+// Once calibrated, a note shows only when its string has been guessed, so it never jumps.
+const finalHeardMidi = computed(() =>
+  stringModel.value && heardInharmonicity.value === null ? null : heardMidi.value
+)
+
 const markedPositions = computed<FretPosition[]>(() =>
-  heardMidi.value === null ? [] : positionsOf(heardMidi.value, heardInharmonicity.value)
+  finalHeardMidi.value === null
+    ? []
+    : positionsOf(finalHeardMidi.value, heardInharmonicity.value ?? 0)
 )
 
 const heardPlayedPosition = computed(() =>
-  heardMidi.value === null ? null : playedPositionOf(heardMidi.value, heardInharmonicity.value)
+  finalHeardMidi.value === null
+    ? null
+    : playedPositionOf(finalHeardMidi.value, heardInharmonicity.value ?? 0)
 )
 
-// Until the note has been measured there is no guess yet, so no confidence to show.
 const heardLabel = computed(() => {
-  const midiNote = heardMidi.value
+  const midiNote = finalHeardMidi.value
   if (midiNote === null) return '-'
-  const inharmonicity = heardInharmonicity.value
-  const suffix = inharmonicity > 0 ? guessSuffix(midiNote, inharmonicity) : ''
-  return `${labelNote(midiNote, inharmonicity)}${suffix}`
+  const inharmonicity = heardInharmonicity.value ?? 0
+  return `${labelNote(midiNote, inharmonicity)}${guessSuffix(midiNote, inharmonicity)}`
 })
 
 const isSameStep = (first: FretPosition, second: FretPosition): boolean =>
@@ -205,7 +211,7 @@ const tuning = computed(() => {
 
 watch(showAllPositions, (showAll) => writeStorage(BASS_ALL_FRETS_STORAGE_KEY, String(showAll)))
 watch(showMidi, (show) => writeStorage(BASS_SHOW_MIDI_STORAGE_KEY, String(show)))
-watch(guessString, (guess) => writeStorage(BASS_GUESS_STRING_STORAGE_KEY, String(guess)))
+watch(showCalibration, (show) => writeStorage(BASS_SHOW_CALIBRATION_STORAGE_KEY, String(show)))
 
 const createCalibrationTimer = () => {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -295,7 +301,7 @@ const startListening = async (): Promise<void> => {
       params: { gateDb: gateDecibels.value[0] },
       onNoteOn: (note) => {
         heardMidi.value = note.midi
-        heardInharmonicity.value = 0
+        heardInharmonicity.value = null
       },
       onInharmonicity: (event) => {
         if (event.midi === heardMidi.value) heardInharmonicity.value = event.inharmonicity
@@ -454,15 +460,15 @@ onBeforeUnmount(() => {
       >
       <Checkbox id="strudel-bass-show-midi" v-model="showMidi" />
       <label for="strudel-bass-show-midi" title="Show each note's MIDI number">MIDI</label>
-      <Checkbox id="strudel-bass-guess-string" v-model="guessString" />
+      <Checkbox id="strudel-bass-show-calibration" v-model="showCalibration" />
       <label
-        for="strudel-bass-guess-string"
-        title="Guess the string each note is played on from its sound, after a calibration"
+        for="strudel-bass-show-calibration"
+        title="Show the string calibration. Once calibrated, every note's string is guessed from its sound"
         >Calibration</label
       >
     </div>
     <p
-      v-if="guessString && !stringModel && !calibratingStep"
+      v-if="showCalibration && !stringModel && !calibratingStep"
       class="strudel-bass__calibration-hint"
       role="note"
     >
@@ -471,7 +477,7 @@ onBeforeUnmount(() => {
       guess closer. Until then every note shows on the lowest string.
     </p>
     <div
-      v-if="guessString"
+      v-if="showCalibration"
       class="strudel-bass__calibration"
       role="group"
       aria-label="String calibration: pluck one note to measure it"

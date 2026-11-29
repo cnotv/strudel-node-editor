@@ -453,6 +453,6 @@ fn reports_the_inharmonicity_while_the_note_still_sounds() {
 
 #[test]
 fn reports_no_inharmonicity_for_a_note_too_short_to_measure() {
-    let signal = [stiff_string_pluck(45, 4.0e-4, 0.12), silence(0.3)].concat();
+    let signal = [stiff_string_pluck(45, 4.0e-4, 0.03), silence(0.3)].concat();
     assert_eq!(measured_inharmonicity(&signal), 0.0);
 }

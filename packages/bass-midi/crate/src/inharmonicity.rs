@@ -4,8 +4,9 @@
 
 use std::f64::consts::TAU;
 
-/// 171 ms at 12 kHz: long enough to place partial 10 of A2 to a fraction of a hertz.
-pub const ANALYSIS_LENGTH: usize = 2048;
+/// 85 ms at 12 kHz, counted from the pluck: short enough to guess the string while the note
+/// is young, long enough to place partial 10 of A2 to about a hertz.
+pub const ANALYSIS_LENGTH: usize = 1024;
 const HIGHEST_PARTIAL: usize = 12;
 const FUNDAMENTAL_SPREAD: f64 = 0.03;
 /// How far from its prediction a partial may sit. Ten times the step between neighbouring

@@ -5,7 +5,7 @@ import type { BassMidiOptions } from '@webgamekit/bass-midi'
 import {
   BASS_ALL_FRETS_STORAGE_KEY,
   BASS_CALIBRATION_LISTEN_MS,
-  BASS_GUESS_STRING_STORAGE_KEY,
+  BASS_SHOW_CALIBRATION_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
   BASS_STRING_CALIBRATION_STORAGE_KEY
 } from '../config'
@@ -28,7 +28,7 @@ describe('BassTab', () => {
   beforeEach(() => {
     localStorage.removeItem(BASS_ALL_FRETS_STORAGE_KEY)
     localStorage.removeItem(BASS_SHOW_MIDI_STORAGE_KEY)
-    localStorage.removeItem(BASS_GUESS_STRING_STORAGE_KEY)
+    localStorage.removeItem(BASS_SHOW_CALIBRATION_STORAGE_KEY)
     localStorage.removeItem(BASS_STRING_CALIBRATION_STORAGE_KEY)
     vi.mocked(listAudioInputs).mockResolvedValue([])
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
@@ -122,7 +122,7 @@ describe('BassTab', () => {
         }
       })
       const wrapper = mount(BassTab)
-      await wrapper.find('#strudel-bass-guess-string').trigger('click')
+      await wrapper.find('#strudel-bass-show-calibration').trigger('click')
       return wrapper
     }
 
@@ -142,7 +142,7 @@ describe('BassTab', () => {
 
       expect(storedCalibration()).toEqual([{ stringIndex: 1, fret: 12, inharmonicity: 4e-4 }])
       expect(wrapper.find('.strudel-bass__calibration').text()).not.toContain('Pluck')
-      expect(localStorage.getItem(BASS_GUESS_STRING_STORAGE_KEY)).toBe('true')
+      expect(localStorage.getItem(BASS_SHOW_CALIBRATION_STORAGE_KEY)).toBe('true')
     })
 
     it('recalibrates one note without touching the others', async () => {
@@ -195,9 +195,9 @@ describe('BassTab', () => {
 
   it('asks for a calibration the first time the string guess is turned on', async () => {
     const wrapper = mount(BassTab)
-    await wrapper.find('#strudel-bass-guess-string').trigger('click')
+    await wrapper.find('#strudel-bass-show-calibration').trigger('click')
 
-    expect(wrapper.find('label[for="strudel-bass-guess-string"]').text()).toBe('Calibration')
+    expect(wrapper.find('label[for="strudel-bass-show-calibration"]').text()).toBe('Calibration')
     expect(wrapper.find('.strudel-bass__calibration-hint').text()).toContain('Calibrate before')
   })
 
@@ -212,7 +212,7 @@ describe('BassTab', () => {
         }))
       )
     )
-    localStorage.setItem(BASS_GUESS_STRING_STORAGE_KEY, 'true')
+    localStorage.setItem(BASS_SHOW_CALIBRATION_STORAGE_KEY, 'true')
     localStorage.setItem(BASS_ALL_FRETS_STORAGE_KEY, 'true')
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOn?.({ midi: 45, time: 1, velocity: 0.7 })
@@ -235,6 +235,30 @@ describe('BassTab', () => {
     expect(wrapper.findAll('.strudel-fretboard__heard--other')).toHaveLength(3)
   })
 
+  it('shows no note from a calibrated bass until its string has been guessed', async () => {
+    localStorage.setItem(
+      BASS_STRING_CALIBRATION_STORAGE_KEY,
+      JSON.stringify(
+        [0, 1, 2, 3].map((stringIndex) => ({ stringIndex, fret: 0, inharmonicity: 1e-4 }))
+      )
+    )
+    vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
+      options.onNoteOn?.({ midi: 45, time: 1, velocity: 0.7 })
+      return {
+        audioContext: {} as AudioContext,
+        inputChannelCount: 2,
+        setParams: vi.fn(),
+        stop: stopBassMidi
+      }
+    })
+    const wrapper = mount(BassTab)
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.strudel-bass__heard').text()).toBe('-')
+    expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(0)
+  })
+
   it('logs the string a calibrated bass guesses from the sound', async () => {
     const calibration = [28, 33, 38, 43].flatMap((_midi, stringIndex) =>
       [0, 12].map((fret) => ({
@@ -244,7 +268,6 @@ describe('BassTab', () => {
       }))
     )
     localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(calibration))
-    localStorage.setItem(BASS_GUESS_STRING_STORAGE_KEY, 'true')
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOff?.({ midi: 45, time: 1, duration: 1, velocity: 0.7, inharmonicity: 4e-4 })
       return {

@@ -156,7 +156,8 @@ n · f0 · sqrt(1 + B · n²). The inharmonicity B is large on a thick string st
 small on a thin, long one, so A2 at E17 has a B roughly five times that of A12, which has
 about five times that of D7, and so on. The detector measures it:
 
-1. Once a note has sounded for 171 ms after its note on, the Rust code searches for partials
+1. Once 85 ms of a note have been heard, counted from the pluck (the pitch window already
+   holds its start), the Rust code searches for partials
    1 to 12 near where the partials found so far predict them, refines each peak between grid
    points, and fits B by least squares of (f_n / n)² against n². Fewer than four clear
    partials, or a note that ends sooner, gives 0.
@@ -177,14 +178,17 @@ const guess = guessStringPosition(note.midi, note.inharmonicity ?? 0, model!)
 formatBassNote(note.midi, [guess!.position]) // such as "A12 · MIDI 45"
 ```
 
-The Bass tab's **Calibration** option does this for the note shown, the fretboard and the
-log; with **All frets** on, the other places the note could be played are drawn fainter. Its calibration has one button
+The Bass tab does this for the note shown, the fretboard and the log as soon as every open
+string is calibrated, and from then on always. A calibrated note appears only once its string
+has been guessed, so it never jumps from one string to another. With **All frets** on, the
+other places the note could be played are drawn fainter. The **Calibration** option shows the
+calibration, which has one button
 per pluck (E0, E12, A0 and so on): choose one, pluck that note within 3 seconds and it is
 measured and remembered, with its B shown on the button. Click it again to stop early, or later
 to measure that one note again without touching the others.
 
 How well it works: on synthetic stiff strings (partials exactly on the formula, higher ones
-decaying faster, light noise) B comes back within 1 % from 2e-5 to 2e-3, and A2 is put on the
+decaying faster, light noise) B comes back within 5 % from 2e-5 to 2e-3 (15 % for the G string's B with a pitch glide after the pluck), and A2 is put on the
 right string every time. That is the easy case. A real bass still has to show how much its
 partials stray from the formula (the winding, the bridge and nut, the pickup's position, fret
 buzz), how much B scatters between two plucks of the same note, and whether the thin strings'
@@ -208,16 +212,16 @@ formatBassNote(20, [], false) // "MIDI 20", no string reaches it
 **`createBassMidi(options?) → Promise<BassMidiHandle>`** opens the input, asks for microphone
 permission if needed, and starts detecting.
 
-| Option            | Type                                      | Meaning                                                             |
-| ----------------- | ----------------------------------------- | ------------------------------------------------------------------- |
-| `deviceId`        | `string`                                  | An input from `listAudioInputs()`; the default input if not         |
-| `inputChannel`    | `number`                                  | Which input of the interface the bass is on, from 0                 |
-| `params`          | `Partial<BassMidiParameters>`             | Starting calibration, see below                                     |
-| `onNoteOn`        | `(note: BassNoteOnEvent) => void`         | A note was recognised: `{ midi, time, velocity }`                   |
-| `onNoteOff`       | `(note: BassNoteEvent) => void`           | A note ended: `{ midi, time, duration, velocity }`                  |
-| `onInharmonicity` | `(event: BassInharmonicityEvent) => void` | About 171 ms into a sustained note: `{ midi, time, inharmonicity }` |
-| `onLog`           | `(line: string) => void`                  | One readable line per finished note                                 |
-| `onPitch`         | `(frequency: number \| null) => void`     | The pitch in hertz about 50 times a second, null if silent          |
+| Option            | Type                                      | Meaning                                                                      |
+| ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------- |
+| `deviceId`        | `string`                                  | An input from `listAudioInputs()`; the default input if not                  |
+| `inputChannel`    | `number`                                  | Which input of the interface the bass is on, from 0                          |
+| `params`          | `Partial<BassMidiParameters>`             | Starting calibration, see below                                              |
+| `onNoteOn`        | `(note: BassNoteOnEvent) => void`         | A note was recognised: `{ midi, time, velocity }`                            |
+| `onNoteOff`       | `(note: BassNoteEvent) => void`           | A note ended: `{ midi, time, duration, velocity }`                           |
+| `onInharmonicity` | `(event: BassInharmonicityEvent) => void` | About 85 ms after the pluck: `{ midi, time, inharmonicity }`, 0 when unclear |
+| `onLog`           | `(line: string) => void`                  | One readable line per finished note                                          |
+| `onPitch`         | `(frequency: number \| null) => void`     | The pitch in hertz about 50 times a second, null if silent                   |
 
 The handle:
 

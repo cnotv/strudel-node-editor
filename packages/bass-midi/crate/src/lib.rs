@@ -139,29 +139,32 @@ impl Detector {
         let action = self
             .segmenter
             .step(&reading, &self.params, &self.timing, &mut self.events);
-        self.track_sounding_note(first_new_event);
         if action == WindowAction::RestartAtOnset {
             self.valid_length = HOP_LENGTH;
         }
+        self.track_sounding_note(first_new_event);
     }
 
     /// Note offs carry the B measured during their note; note ons start a new measurement.
     fn track_sounding_note(&mut self, first_new_event: usize) {
-        (first_new_event..self.events.len()).for_each(|index| {
-            let event = &mut self.events[index];
-            match event.kind {
-                EventKind::NoteOff => {
-                    event.inharmonicity = self.note_inharmonicity;
-                    self.sounding_midi = None;
-                }
-                EventKind::NoteOn => {
-                    self.sounding_midi = Some(event.midi);
-                    self.note_fill = 0;
-                    self.note_inharmonicity = 0.0;
-                }
-                EventKind::Inharmonicity => {}
+        (first_new_event..self.events.len()).for_each(|index| match self.events[index].kind {
+            EventKind::NoteOff => {
+                self.events[index].inharmonicity = self.note_inharmonicity;
+                self.sounding_midi = None;
             }
+            EventKind::NoteOn => self.start_note_measurement(self.events[index].midi),
+            EventKind::Inharmonicity => {}
         });
+    }
+
+    /// The pitch window already holds the start of this pluck, so the measurement starts with
+    /// it rather than waiting for fresh samples.
+    fn start_note_measurement(&mut self, midi: u8) {
+        let pluck_start = &self.window[WINDOW_LENGTH - self.valid_length..];
+        self.note_samples[..pluck_start.len()].copy_from_slice(pluck_start);
+        self.note_fill = pluck_start.len();
+        self.sounding_midi = Some(midi);
+        self.note_inharmonicity = 0.0;
     }
 
     fn collect_note_sample(&mut self, sample: f32) {
@@ -182,7 +185,7 @@ impl Detector {
                 fundamental_guess,
             )
             .unwrap_or(0.0);
-            if self.note_inharmonicity > 0.0 && self.events.len() < EVENT_CAPACITY {
+            if self.events.len() < EVENT_CAPACITY {
                 self.events.push(NoteEvent {
                     kind: EventKind::Inharmonicity,
                     midi,
@@ -284,7 +287,7 @@ pub unsafe extern "C" fn bass_midi_input_ptr(detector: *mut Detector) -> *mut f3
 
 /// Runs the first `frame_count` input samples and returns how many events they produced.
 /// Each event is five floats at `bass_midi_events_ptr`: kind (1 on, 0 off, 2 the sounding
-/// note's inharmonicity, sent once about 171 ms into a sustained note), MIDI note,
+/// note's inharmonicity, sent once about 85 ms after its pluck, 0 when unclear), MIDI note,
 /// velocity, its frame relative to the first sample of this call (negative when the note
 /// began in an earlier call), and on a note off the string's inharmonicity B measured during
 /// the note (0 when the note was too short or unclear to measure).

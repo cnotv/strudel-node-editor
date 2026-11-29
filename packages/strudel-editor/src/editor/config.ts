@@ -1620,7 +1620,7 @@ export const BASS_GATE_MAX_DB = -20
 
 export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
 export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
-export const BASS_GUESS_STRING_STORAGE_KEY = 'strudel-editor-bass-guess-string'
+export const BASS_SHOW_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-show-calibration'
 export const BASS_STRING_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-string-calibration'
 
 /** How long a chosen calibration note is listened for before calibration stops by itself. */

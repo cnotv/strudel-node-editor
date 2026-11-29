@@ -22,7 +22,7 @@ export type DetectorEventKind = 'on' | 'off' | 'inharmonicity'
 
 /** An event as the Wasm detector reports it, timed in input frames. */
 export interface DetectorEvent {
-  /** `inharmonicity` comes once about 171 ms into a sustained note, before its note off. */
+  /** `inharmonicity` comes once about 85 ms after the pluck, before its note off; 0 when unclear. */
   kind: DetectorEventKind
   midi: number
   velocity: number
@@ -96,7 +96,7 @@ export interface BassMidiOptions {
   params?: Partial<BassMidiParameters>
   onNoteOn?: (event: BassNoteOnEvent) => void
   onNoteOff?: (event: BassNoteEvent) => void
-  /** Receives the sounding note's inharmonicity about 171 ms in, for `guessStringPosition`. */
+  /** Receives the sounding note's inharmonicity about 85 ms after the pluck (0 when unclear), for `guessStringPosition`. */
   onInharmonicity?: (event: BassInharmonicityEvent) => void
   /** Receives one line per finished note. */
   onLog?: (line: string) => void

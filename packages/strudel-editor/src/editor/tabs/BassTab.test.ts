@@ -11,8 +11,8 @@ vi.mock('@webgamekit/bass-midi', async (importOriginal) => {
 
 const stopBassMidi = vi.fn()
 
-const findButton = (wrapper: ReturnType<typeof mount>, text: string) =>
-  wrapper.findAll('button').find((button) => button.text() === text)
+const findButton = (wrapper: ReturnType<typeof mount>, label: string) =>
+  wrapper.findAll('button').find((button) => button.attributes('aria-label') === label)
 
 describe('BassTab', () => {
   beforeEach(() => {
@@ -40,6 +40,7 @@ describe('BassTab', () => {
       expect.objectContaining({ deviceId: undefined, inputChannel: 0, params: { gateDb: -45 } })
     )
     expect(wrapper.find('.strudel-bass__heard').text()).toBe('E1')
+    expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(1)
     expect(wrapper.find('.strudel-bass__log').text()).toContain('E1 (28)')
   })
 
@@ -48,7 +49,7 @@ describe('BassTab', () => {
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
-    await findButton(wrapper, 'Stop')?.trigger('click')
+    await findButton(wrapper, 'Stop listening')?.trigger('click')
     await flushPromises()
 
     expect(stopBassMidi).toHaveBeenCalled()

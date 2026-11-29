@@ -17,3 +17,8 @@ export const FLOATS_PER_EVENT = 4
 export const INPUT_CAPACITY = 4096
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+
+/** Open strings of a 4-string bass in standard tuning, low to high: E1, A1, D2, G2. */
+export const BASS_OPEN_STRING_MIDI = [28, 33, 38, 43]
+
+export const BASS_FRET_COUNT = 24

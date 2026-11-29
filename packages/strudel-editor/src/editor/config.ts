@@ -1617,3 +1617,6 @@ export const BASS_INPUT_CHANNEL_OPTIONS = [
 export const BASS_GATE_DEFAULT_DB = -45
 export const BASS_GATE_MIN_DB = -70
 export const BASS_GATE_MAX_DB = -20
+
+/** Finished notes the Bass tab's fretboard keeps showing, fading out. */
+export const BASS_RECENT_NOTE_LIMIT = 6

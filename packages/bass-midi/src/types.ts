@@ -118,3 +118,9 @@ export type ProcessCallback = (inputs: Float32Array[][]) => boolean
 export interface AudioWorkletProcessorInstance {
   readonly port: MessagePort
 }
+
+/** Where a note can be played: string 0 is the low E. */
+export interface FretPosition {
+  stringIndex: number
+  fret: number
+}

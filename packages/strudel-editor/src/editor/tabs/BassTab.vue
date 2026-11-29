@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { Play, Square } from 'lucide-vue-next'
 import { createBassMidi, listAudioInputs, midiToNoteName } from '@webgamekit/bass-midi'
 import type { BassMidiHandle } from '@webgamekit/bass-midi'
-import Button from '../../components/ui/button/Button.vue'
+import IconButton from '../../components/IconButton.vue'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger
+} from '../../components/ui/accordion'
 import Select from '../../components/ui/select/Select.vue'
 import Slider from '../../components/ui/slider/Slider.vue'
 import {
@@ -10,8 +17,10 @@ import {
   BASS_GATE_MAX_DB,
   BASS_GATE_MIN_DB,
   BASS_INPUT_CHANNEL_OPTIONS,
-  BASS_LOG_LIMIT
+  BASS_LOG_LIMIT,
+  BASS_RECENT_NOTE_LIMIT
 } from '../config'
+import BassFretboard from './BassFretboard.vue'
 
 const DEFAULT_DEVICE_VALUE = 'default'
 
@@ -21,9 +30,12 @@ const selectedChannel = ref(BASS_INPUT_CHANNEL_OPTIONS[0].value)
 const gateDecibels = ref([BASS_GATE_DEFAULT_DB])
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
-const heardNote = ref('')
+const heardMidi = ref<number | null>(null)
+const recentMidis = ref<number[]>([])
 const logLines = ref<string[]>([])
 const bassMidi = shallowRef<BassMidiHandle>()
+
+const isListening = computed(() => listenStatus.value === 'listening')
 
 const deviceOptions = computed(() => [
   { value: DEFAULT_DEVICE_VALUE, label: 'Default input' },
@@ -43,6 +55,11 @@ const appendLogLine = (line: string): void => {
   logLines.value = [line, ...logLines.value].slice(0, BASS_LOG_LIMIT)
 }
 
+const finishNote = (midiNote: number): void => {
+  heardMidi.value = null
+  recentMidis.value = [midiNote, ...recentMidis.value].slice(0, BASS_RECENT_NOTE_LIMIT)
+}
+
 const startListening = async (): Promise<void> => {
   listenStatus.value = 'starting'
   errorMessage.value = ''
@@ -53,11 +70,9 @@ const startListening = async (): Promise<void> => {
       inputChannel: Number(selectedChannel.value),
       params: { gateDb: gateDecibels.value[0] },
       onNoteOn: (note) => {
-        heardNote.value = midiToNoteName(note.midi)
+        heardMidi.value = note.midi
       },
-      onNoteOff: () => {
-        heardNote.value = ''
-      },
+      onNoteOff: (note) => finishNote(note.midi),
       onLog: appendLogLine
     })
     listenStatus.value = 'listening'
@@ -72,9 +87,13 @@ const startListening = async (): Promise<void> => {
 const stopListening = async (): Promise<void> => {
   const running = bassMidi.value
   bassMidi.value = undefined
-  heardNote.value = ''
+  heardMidi.value = null
   listenStatus.value = 'idle'
   await running?.stop()
+}
+
+const toggleListening = (): void => {
+  void (isListening.value ? stopListening() : startListening())
 }
 
 const onGateChange = (value: number[]): void => {
@@ -92,36 +111,42 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="strudel-bass">
-    <p class="strudel-bass__intro">
-      Plug a bass into an audio interface and play: each note is detected live and logged as MIDI.
-      Nothing is played back.
-    </p>
-    <div class="strudel-bass__controls">
-      <Select
-        v-model="selectedDeviceId"
-        :options="deviceOptions"
-        :disabled="listenStatus === 'listening'"
-        aria-label="Audio input device"
-      />
-      <Select
-        v-model="selectedChannel"
-        :options="BASS_INPUT_CHANNEL_OPTIONS"
-        :disabled="listenStatus === 'listening'"
-        aria-label="Input channel"
-      />
-      <Button
-        v-if="listenStatus !== 'listening'"
-        variant="secondary"
-        :disabled="listenStatus === 'starting'"
-        @click="startListening"
-      >
-        Start listening
-      </Button>
-      <Button v-else variant="outline" @click="stopListening">Stop</Button>
-    </div>
+  <Accordion class="strudel-bass" type="multiple" :default-value="['input', 'log']">
+    <AccordionItem value="input">
+      <AccordionTrigger>Input</AccordionTrigger>
+      <AccordionContent>
+        <div class="strudel-bass__input">
+          <p class="strudel-bass__intro">
+            Plug a bass into an audio interface and play: each note is detected live and logged as
+            MIDI. Nothing is played back.
+          </p>
+          <Select
+            v-model="selectedDeviceId"
+            :options="deviceOptions"
+            :disabled="isListening"
+            aria-label="Audio input device"
+          />
+          <Select
+            v-model="selectedChannel"
+            :options="BASS_INPUT_CHANNEL_OPTIONS"
+            :disabled="isListening"
+            aria-label="Input channel"
+          />
+        </div>
+      </AccordionContent>
+    </AccordionItem>
     <div class="strudel-bass__gate">
-      <span class="strudel-bass__label">Gate {{ gateDecibels[0] }} dB</span>
+      <IconButton
+        :title="isListening ? 'Stop listening' : 'Start listening'"
+        :aria-label="isListening ? 'Stop listening' : 'Start listening'"
+        :active="isListening"
+        variant="outline"
+        :disabled="listenStatus === 'starting'"
+        @click="toggleListening"
+      >
+        <Square v-if="isListening" aria-hidden="true" />
+        <Play v-else aria-hidden="true" />
+      </IconButton>
       <Slider
         :model-value="gateDecibels"
         :min="BASS_GATE_MIN_DB"
@@ -130,18 +155,29 @@ onBeforeUnmount(() => {
         label="Gate level in decibels"
         @update:model-value="onGateChange"
       />
+      <span class="strudel-bass__label">Gate {{ gateDecibels[0] }} dB</span>
     </div>
     <p v-if="errorMessage" class="strudel-bass__error" role="alert">{{ errorMessage }}</p>
-    <output class="strudel-bass__heard" aria-live="polite">{{ heardNote || '-' }}</output>
-    <ol
-      v-if="logLines.length > 0"
-      class="strudel-bass__log"
-      aria-label="Detected notes, newest first"
-    >
-      <li v-for="(line, lineIndex) in logLines" :key="logLines.length - lineIndex">{{ line }}</li>
-    </ol>
-    <p v-else class="strudel-bass__intro">Each note you play is logged here, newest first.</p>
-  </section>
+    <output class="strudel-bass__heard" aria-live="polite">
+      {{ heardMidi === null ? '-' : midiToNoteName(heardMidi) }}
+    </output>
+    <BassFretboard :heard-midi="heardMidi" :recent-midis="recentMidis" />
+    <AccordionItem value="log">
+      <AccordionTrigger>Note log</AccordionTrigger>
+      <AccordionContent>
+        <ol
+          v-if="logLines.length > 0"
+          class="strudel-bass__log"
+          aria-label="Detected notes, newest first"
+        >
+          <li v-for="(line, lineIndex) in logLines" :key="logLines.length - lineIndex">
+            {{ line }}
+          </li>
+        </ol>
+        <p v-else class="strudel-bass__intro">Each note you play is logged here, newest first.</p>
+      </AccordionContent>
+    </AccordionItem>
+  </Accordion>
 </template>
 
 <style scoped>
@@ -149,7 +185,14 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
+  box-sizing: border-box;
   padding: var(--spacing-4);
+}
+
+.strudel-bass__input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
 }
 
 .strudel-bass__intro,
@@ -159,17 +202,14 @@ onBeforeUnmount(() => {
   color: var(--color-muted-foreground);
 }
 
-.strudel-bass__controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-2);
-  align-items: center;
+.strudel-bass__label {
+  white-space: nowrap;
 }
 
 .strudel-bass__gate {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
+  align-items: center;
 }
 
 .strudel-bass__error {

@@ -133,9 +133,14 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="errorMessage" class="strudel-bass__error" role="alert">{{ errorMessage }}</p>
     <output class="strudel-bass__heard" aria-live="polite">{{ heardNote || '-' }}</output>
-    <ol class="strudel-bass__log" aria-label="Detected notes, newest first">
+    <ol
+      v-if="logLines.length > 0"
+      class="strudel-bass__log"
+      aria-label="Detected notes, newest first"
+    >
       <li v-for="(line, lineIndex) in logLines" :key="logLines.length - lineIndex">{{ line }}</li>
     </ol>
+    <p v-else class="strudel-bass__intro">Each note you play is logged here, newest first.</p>
   </section>
 </template>
 

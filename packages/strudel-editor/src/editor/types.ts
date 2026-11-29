@@ -64,11 +64,17 @@ export type StrudelPlaybackPosition = {
 export type StrudelLiveSong = {
   readPosition: () => StrudelPlaybackPosition
   stop: () => Promise<void>
+  /** Holds the song at its current position; `resume` carries on from there. */
+  pause: () => void
+  resume: () => Promise<void>
 }
 
 export type StrudelPlayback = {
   evaluateCode: (patternCode: string) => Promise<StrudelEvaluationResult>
   stopPlayback: () => Promise<void>
+  /** Holds the scheduler at its cycle, unlike `stopPlayback`, which rewinds to the start. */
+  pausePlayback: () => void
+  resumePlayback: () => Promise<void>
   readPosition: () => StrudelPlaybackPosition
   /** Plays on from this cycle, or starts there on the next Play when stopped. */
   seekToCycle: (cycle: number) => void

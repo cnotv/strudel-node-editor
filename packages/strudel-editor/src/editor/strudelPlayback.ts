@@ -85,6 +85,16 @@ const readSchedulerPosition = (scheduler: unknown): StrudelPlaybackPosition => {
   }
 }
 
+const callSchedulerMethod = (scheduler: unknown, method: 'pause' | 'start'): unknown =>
+  isRecordModule(scheduler) ? toCallable(scheduler[method])?.call(scheduler) : undefined
+
+const createSchedulerControls = (readScheduler: () => unknown) => ({
+  seekToCycle: (cycle: number): void => seekScheduler(readScheduler(), cycle),
+  pausePlayback: (): void => void callSchedulerMethod(readScheduler(), 'pause'),
+  resumePlayback: async (): Promise<void> =>
+    void (await callSchedulerMethod(readScheduler(), 'start'))
+})
+
 /**
  * Pinned `@strudel/core` 1.2.6 has no `setCycle`. Its Cyclist queries each tick from
  * `lastEnd` and re-anchors its clock to that cycle on the tick after
@@ -495,9 +505,9 @@ export const loadDefaultStrudelPlayback = async (
     stopPlayback: async (): Promise<void> => {
       await stopFunction()
     },
+    ...createSchedulerControls(() => replScheduler),
     readPosition: () => readSchedulerPosition(replScheduler),
     setVolume: volumeControl.setVolume,
-    seekToCycle: (cycle: number) => seekScheduler(replScheduler, cycle),
     measureLoop: (): number | null =>
       latestPattern === null
         ? null
@@ -732,7 +742,12 @@ export const playStrudelSong = (songCode: string): Promise<StrudelLiveSong> =>
       const playback = await loadSilentPlayback()
       const result = await playback.evaluateCode(patternCode)
       if (!result.success) throw new Error(result.errorMessage ?? 'The song did not play.')
-      return { readPosition: playback.readPosition, stop: playback.stopPlayback }
+      return {
+        readPosition: playback.readPosition,
+        stop: playback.stopPlayback,
+        pause: playback.pausePlayback,
+        resume: playback.resumePlayback
+      }
     },
     { urgent: true }
   )

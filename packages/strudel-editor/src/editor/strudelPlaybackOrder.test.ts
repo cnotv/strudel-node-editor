@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const engine = vi.hoisted(() => ({
   calls: [] as string[],
-  holdFirstExport: null as Promise<void> | null
+  holdFirstExport: null as Promise<void> | null,
+  schedulerCalls: [] as string[]
 }))
 
 vi.mock('./instruments/useInstruments', () => ({
@@ -30,7 +31,14 @@ vi.mock('@strudel/webaudio', () => ({
 vi.mock('@strudel/core', () => ({
   evalScope: async () => undefined,
   repl: () => ({
-    scheduler: { cps: 0.5, now: () => 0 },
+    scheduler: {
+      cps: 0.5,
+      now: () => 0,
+      pause: () => engine.schedulerCalls.push('pause'),
+      start: async () => {
+        engine.schedulerCalls.push('start')
+      }
+    },
     stop: async () => undefined,
     evaluate: async (code: string, autostart?: boolean) => {
       const kind = autostart === false ? 'export' : 'live'
@@ -57,6 +65,20 @@ describe('playStrudelSong and renderStrudelCodeToNotes', () => {
   beforeEach(() => {
     engine.calls.length = 0
     engine.holdFirstExport = null
+    engine.schedulerCalls.length = 0
+  })
+
+  it('holds a live song where it is and carries on from there', async () => {
+    // Arrange
+    const { playStrudelSong } = await import('./strudelPlayback')
+    const song = await playStrudelSong('live')
+
+    // Act
+    song.pause()
+    await song.resume()
+
+    // Assert
+    expect(engine.schedulerCalls).toEqual(['pause', 'start'])
   })
 
   it('plays a song before the note renders waiting behind a render that is running', async () => {

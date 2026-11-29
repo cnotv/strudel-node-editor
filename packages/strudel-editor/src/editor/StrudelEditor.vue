@@ -19,6 +19,7 @@ import {
   Code,
   Github,
   Guitar,
+  Mic,
   Music,
   Save,
   Settings,
@@ -72,6 +73,7 @@ import PatternLibrary from './tabs/PatternLibrary.vue'
 import SoundsTab from './tabs/SoundsTab.vue'
 import ImportTab from './tabs/ImportTab.vue'
 import MidiTab from './tabs/MidiTab.vue'
+import BassTab from './tabs/BassTab.vue'
 import StrudelCodeEditor from './StrudelCodeEditor.vue'
 import ExportTab from './tabs/ExportTab.vue'
 import ConsoleTab from './tabs/ConsoleTab.vue'
@@ -479,6 +481,7 @@ const toolbarTools = [
   { id: 'import', label: 'Import', icon: Music },
   { id: 'export', label: 'Export', icon: Save },
   { id: 'midi', label: 'MIDI', icon: Cable },
+  { id: 'bass', label: 'Bass', icon: Mic },
   { id: 'sounds', label: 'Sounds', icon: Volume2, wideOnly: true },
   { id: 'instruments', label: 'Instruments', icon: Guitar },
   { id: 'compose', label: 'Compose', icon: Sparkles },
@@ -746,6 +749,7 @@ onBeforeUnmount(() => {
           @apply="updatePatternCode"
         />
         <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />
+        <BassTab v-else-if="activeTab === 'bass'" />
         <ExportTab
           v-else-if="activeTab === 'export'"
           :status="exportStatus"

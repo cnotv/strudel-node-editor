@@ -1,0 +1,254 @@
+//! Live monophonic bass-to-MIDI detection, compiled to WebAssembly for an AudioWorklet.
+//!
+//! The C ABI at the bottom is the whole Wasm interface: no wasm-bindgen, so the worklet can
+//! instantiate the module synchronously and drive it through one shared input buffer.
+
+mod decimate;
+mod mpm;
+mod segmenter;
+
+pub use segmenter::{EventKind, NoteEvent, Params};
+
+use decimate::Decimator;
+use segmenter::{Reading, Segmenter, Timing, WindowAction};
+
+const ANALYSIS_RATE: f32 = 12_000.0;
+/// 64 ms at 12 kHz: a little over two periods of E1 (41.2 Hz), the lowest open string.
+const WINDOW_LENGTH: usize = 768;
+/// 5.3 ms at 12 kHz.
+const HOP_LENGTH: usize = 64;
+/// 25 ms at 12 kHz: longer than one E1 period, so the level does not ripple with the wave.
+const LEVEL_LENGTH: usize = 300;
+const LOWEST_FREQUENCY_HZ: f32 = 36.0;
+const HIGHEST_FREQUENCY_HZ: f32 = 420.0;
+/// E1, the open low string of a 4-string bass, to G4 at the 24th fret of the G string.
+const LOWEST_MIDI: f32 = 28.0;
+const HIGHEST_MIDI: f32 = 67.0;
+pub const INPUT_CAPACITY: usize = 4096;
+const EVENT_CAPACITY: usize = 64;
+const FLOATS_PER_EVENT: usize = 4;
+
+pub struct Detector {
+    decimator: Decimator,
+    window: Vec<f32>,
+    hop_fill: usize,
+    /// Samples at the end of the window that belong to the current pluck.
+    valid_length: usize,
+    nsdf: Vec<f32>,
+    min_lag: usize,
+    max_lag: usize,
+    frame: u64,
+    /// The latest clear pitch reading, for a tuner; `None` when silent or unclear.
+    frequency: Option<f32>,
+    segmenter: Segmenter,
+    timing: Timing,
+    params: Params,
+    events: Vec<NoteEvent>,
+    input: Vec<f32>,
+    event_floats: Vec<f32>,
+}
+
+/// Fractional MIDI pitch, so the segmenter can average readings before rounding them.
+fn frequency_to_pitch(frequency: f32, a4_hz: f32) -> Option<f32> {
+    let pitch = 69.0 + 12.0 * (frequency / a4_hz).log2();
+    (LOWEST_MIDI..=HIGHEST_MIDI)
+        .contains(&pitch.round())
+        .then_some(pitch)
+}
+
+fn level_db(samples: &[f32]) -> f32 {
+    let mean_square =
+        samples.iter().map(|sample| sample * sample).sum::<f32>() / samples.len() as f32;
+    10.0 * mean_square.max(1e-12).log10()
+}
+
+impl Detector {
+    pub fn new(sample_rate: f32) -> Self {
+        let decimator = Decimator::new(sample_rate, ANALYSIS_RATE);
+        let analysis_rate = decimator.output_rate;
+        let input_frames_per_sample = u64::from(decimator.factor());
+        let max_lag =
+            ((analysis_rate / LOWEST_FREQUENCY_HZ).ceil() as usize).min(WINDOW_LENGTH - 2);
+        Self {
+            min_lag: (analysis_rate / HIGHEST_FREQUENCY_HZ).floor() as usize,
+            max_lag,
+            nsdf: vec![0.0; max_lag + 1],
+            window: vec![0.0; WINDOW_LENGTH],
+            hop_fill: 0,
+            valid_length: 0,
+            frame: 0,
+            frequency: None,
+            segmenter: Segmenter::new(),
+            timing: Timing {
+                sample_rate,
+                release_lag_frames: (LEVEL_LENGTH / 2) as u64 * input_frames_per_sample,
+                onset_lag_frames: (HOP_LENGTH / 2) as u64 * input_frames_per_sample,
+                pitch_lag_frames: (WINDOW_LENGTH / 4) as u64 * input_frames_per_sample,
+            },
+            params: Params::default(),
+            events: Vec::with_capacity(EVENT_CAPACITY),
+            input: vec![0.0; INPUT_CAPACITY],
+            event_floats: vec![0.0; EVENT_CAPACITY * FLOATS_PER_EVENT],
+            decimator,
+        }
+    }
+
+    fn read_frequency(&mut self) -> Option<f32> {
+        let analysed = &self.window[WINDOW_LENGTH - self.valid_length..];
+        // ponytail: right after a pluck only part of the window is new, so low notes wait until two-thirds of a period fits; an adaptive window per register would start them sooner
+        let max_lag = self.max_lag.min(self.valid_length * 2 / 3);
+        mpm::estimate_pitch(
+            analysed,
+            self.decimator.output_rate,
+            self.min_lag,
+            max_lag,
+            &mut self.nsdf,
+        )
+        .filter(|estimate| estimate.clarity >= self.params.clarity)
+        .map(|estimate| estimate.frequency)
+    }
+
+    fn analyse_hop(&mut self) {
+        self.valid_length = (self.valid_length + HOP_LENGTH).min(WINDOW_LENGTH);
+        let level_db = level_db(&self.window[WINDOW_LENGTH - LEVEL_LENGTH..]);
+        self.frequency = self
+            .read_frequency()
+            .filter(|_| level_db >= self.params.release_db);
+        let reading = Reading {
+            frame: self.frame,
+            level_db,
+            pitch: self
+                .frequency
+                .and_then(|frequency| frequency_to_pitch(frequency, self.params.a4_hz)),
+        };
+        let action = self
+            .segmenter
+            .step(&reading, &self.params, &self.timing, &mut self.events);
+        if action == WindowAction::RestartAtOnset {
+            self.valid_length = HOP_LENGTH;
+        }
+    }
+
+    fn push_sample(&mut self, sample: f32) {
+        self.frame += 1;
+        let Some(decimated) = self.decimator.push(sample) else {
+            return;
+        };
+        self.window[WINDOW_LENGTH - HOP_LENGTH + self.hop_fill] = decimated;
+        self.hop_fill += 1;
+        if self.hop_fill == HOP_LENGTH {
+            self.analyse_hop();
+            self.window.copy_within(HOP_LENGTH.., 0);
+            self.hop_fill = 0;
+        }
+    }
+
+    /// The latest clear pitch reading in hertz, or `None` while silent or unclear.
+    pub fn frequency(&self) -> Option<f32> {
+        self.frequency
+    }
+
+    /// Feeds input samples and returns the events they completed. The returned slice is only
+    /// valid until the next call.
+    pub fn process(&mut self, samples: &[f32]) -> &[NoteEvent] {
+        self.events.clear();
+        samples.iter().for_each(|&sample| self.push_sample(sample));
+        &self.events
+    }
+
+    fn process_input_buffer(&mut self, frame_count: usize) -> usize {
+        let call_start_frame = self.frame;
+        let frame_count = frame_count.min(INPUT_CAPACITY);
+        self.events.clear();
+        (0..frame_count).for_each(|index| {
+            let sample = self.input[index];
+            self.push_sample(sample);
+        });
+        self.events.iter().enumerate().for_each(|(index, event)| {
+            let offset = index * FLOATS_PER_EVENT;
+            self.event_floats[offset] = if event.kind == EventKind::NoteOn {
+                1.0
+            } else {
+                0.0
+            };
+            self.event_floats[offset + 1] = f32::from(event.midi);
+            self.event_floats[offset + 2] = event.velocity;
+            self.event_floats[offset + 3] = (event.frame as i64 - call_start_frame as i64) as f32;
+        });
+        self.events.len()
+    }
+
+    fn set_param(&mut self, param_id: u32, value: f32) {
+        let params = &mut self.params;
+        match param_id {
+            0 => params.gate_db = value,
+            1 => params.release_db = value,
+            2 => params.clarity = value,
+            3 => params.stable_hops = value.max(1.0) as u32,
+            4 => params.a4_hz = value,
+            5 => params.min_note_ms = value,
+            6 => params.repluck_jump_db = value,
+            _ => {}
+        }
+    }
+}
+
+/// Creates a detector for `sample_rate` and hands its ownership to the caller.
+#[no_mangle]
+pub extern "C" fn bass_midi_create(sample_rate: f32) -> *mut Detector {
+    Box::into_raw(Box::new(Detector::new(sample_rate)))
+}
+
+/// # Safety
+/// `detector` must come from `bass_midi_create` and not have been destroyed.
+#[no_mangle]
+pub unsafe extern "C" fn bass_midi_destroy(detector: *mut Detector) {
+    drop(Box::from_raw(detector));
+}
+
+/// Where the caller writes up to `INPUT_CAPACITY` samples before `bass_midi_process`.
+///
+/// # Safety
+/// `detector` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn bass_midi_input_ptr(detector: *mut Detector) -> *mut f32 {
+    (*detector).input.as_mut_ptr()
+}
+
+/// Runs the first `frame_count` input samples and returns how many events they produced.
+/// Each event is four floats at `bass_midi_events_ptr`: kind (1 on, 0 off), MIDI note,
+/// velocity, and its frame relative to the first sample of this call (negative when the
+/// note began in an earlier call).
+///
+/// # Safety
+/// `detector` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn bass_midi_process(detector: *mut Detector, frame_count: u32) -> u32 {
+    (*detector).process_input_buffer(frame_count as usize) as u32
+}
+
+/// # Safety
+/// `detector` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn bass_midi_events_ptr(detector: *mut Detector) -> *const f32 {
+    (*detector).event_floats.as_ptr()
+}
+
+/// The latest clear pitch reading in hertz, or 0 while silent or unclear.
+///
+/// # Safety
+/// `detector` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn bass_midi_frequency(detector: *mut Detector) -> f32 {
+    (*detector).frequency.unwrap_or(0.0)
+}
+
+/// Sets a calibration knob: 0 gate dB, 1 release dB, 2 clarity, 3 stable hops, 4 A4 Hz,
+/// 5 minimum note ms, 6 re-pluck jump dB.
+///
+/// # Safety
+/// `detector` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn bass_midi_set_param(detector: *mut Detector, param_id: u32, value: f32) {
+    (*detector).set_param(param_id, value);
+}

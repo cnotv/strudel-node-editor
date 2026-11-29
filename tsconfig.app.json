@@ -5,7 +5,8 @@
     "src/**/*",
     "src/**/*.vue",
     "packages/strudel-editor/src/**/*",
-    "packages/strudel-editor/src/**/*.vue"
+    "packages/strudel-editor/src/**/*.vue",
+    "packages/bass-midi/src/**/*"
   ],
   "exclude": ["src/**/__tests__/*"],
   "compilerOptions": {
@@ -15,6 +16,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@webgamekit/strudel-flow": ["./packages/strudel-flow/src/index.ts"],
+      "@webgamekit/bass-midi": ["./packages/bass-midi/src/index.ts"],
       "@webgamekit/strudel-editor": ["./packages/strudel-editor/src/index.ts"],
       "@webgamekit/strudel-editor/helpers": ["./packages/strudel-editor/src/helpers.ts"]
     }

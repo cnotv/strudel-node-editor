@@ -402,6 +402,7 @@ export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
   { id: 'import', label: 'Import' },
   { id: 'export', label: 'Export' },
   { id: 'midi', label: 'MIDI' },
+  { id: 'bass', label: 'Bass' },
   { id: 'sounds', label: 'Sounds' },
   { id: 'instruments', label: 'Instruments' },
   { id: 'compose', label: 'Compose' },
@@ -1604,3 +1605,35 @@ export const SCORE_TEMPO_BAND = {
   digitMaxWidthRatio: 1.4
 }
 export const SCORE_RING_INSET_RATIO = 0.25
+
+/** Most recent bass notes the Bass tab keeps in its log. */
+export const BASS_LOG_LIMIT = 200
+
+export const BASS_INPUT_CHANNEL_OPTIONS = [
+  { value: '0', label: 'Input 1' },
+  { value: '1', label: 'Input 2' }
+]
+
+export const BASS_GATE_DEFAULT_DB = -45
+export const BASS_GATE_MIN_DB = -70
+export const BASS_GATE_MAX_DB = -20
+
+export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
+export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
+
+/** Tempo written into a downloaded bass take; notes keep their real timing in seconds. */
+export const BASS_EXPORT_BEATS_PER_MINUTE = 120
+
+export const BASS_EXPORT_FILE_NAME = 'bass-take'
+
+/** Cents either side of an open string within which the tuner calls it in tune. */
+export const BASS_IN_TUNE_CENTS = 3
+
+/** Cents from the centre to either end of the tuner's meter. */
+export const BASS_TUNER_METER_CENTS = 50
+
+/** Pitch readings, about 21 ms apart, whose median the tuner shows. */
+export const BASS_TUNER_SMOOTHING_READINGS = 5
+
+/** Silent readings in a row before the tuner lets go of the last pitch: about 300 ms. */
+export const BASS_TUNER_HOLD_READINGS = 15

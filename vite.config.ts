@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue'
 import wasm from 'vite-plugin-wasm'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 
-const packages = ['strudel-flow', 'strudel-editor']
+const packages = ['strudel-flow', 'strudel-editor', 'bass-midi']
 // The leading dot allows cnotv.xyz and every subdomain, since a `vite preview` container
 // rejects any Host header it does not list.
 const allowedHosts = ['.cnotv.xyz']

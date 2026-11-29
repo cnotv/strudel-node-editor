@@ -1,0 +1,44 @@
+{
+  "name": "@webgamekit/bass-midi",
+  "version": "0.1.0",
+  "description": "Live bass guitar to MIDI in the browser: a Rust pitch tracker compiled to WebAssembly, run in an AudioWorklet, with a tuner and fretboard positions.",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "vite build && tsc",
+    "build:wasm": "cd crate && cargo build --release --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/bass_midi.wasm ../src/bass_midi.wasm",
+    "test:rust": "cd crate && cargo test --release"
+  },
+  "keywords": [
+    "bass",
+    "guitar",
+    "midi",
+    "pitch-detection",
+    "tuner",
+    "webassembly",
+    "audioworklet",
+    "web-audio"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cnotv/strudel-node-editor.git",
+    "directory": "packages/bass-midi"
+  },
+  "homepage": "https://cnotv.github.io/strudel-node-editor/guides/bass-midi-library",
+  "license": "AGPL-3.0-or-later"
+}

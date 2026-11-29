@@ -1,0 +1,72 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { createWasmDetector } from './wasmDetector'
+import type { DetectorEvent } from './types'
+
+const SAMPLE_RATE = 48_000
+const RENDER_QUANTUM = 128
+
+const midiToFrequency = (midiNote: number): number => 440 * 2 ** ((midiNote - 69) / 12)
+
+const pluck = (midiNote: number, durationSeconds: number): Float32Array => {
+  const frequency = midiToFrequency(midiNote)
+  return Float32Array.from(
+    { length: Math.round(durationSeconds * SAMPLE_RATE) },
+    (_, frameIndex) => {
+      const time = frameIndex / SAMPLE_RATE
+      const envelope = Math.min(frameIndex / 96, 1) * Math.exp(-time * 2.5)
+      const wave = Array.from({ length: 16 }, (_unused, harmonicIndex) => {
+        const harmonic = harmonicIndex + 1
+        return Math.sin(2 * Math.PI * frequency * harmonic * time) / harmonic
+      }).reduce((sum, partial) => sum + partial, 0)
+      return 0.3 * envelope * wave
+    }
+  )
+}
+
+const silence = (durationSeconds: number): Float32Array =>
+  new Float32Array(Math.round(durationSeconds * SAMPLE_RATE))
+
+const concatenate = (parts: Float32Array[]): Float32Array =>
+  Float32Array.from(parts.flatMap((part) => [...part]))
+
+const runDetector = (signal: Float32Array): DetectorEvent[] => {
+  const wasmModule = new WebAssembly.Module(
+    readFileSync(new URL('./bass_midi.wasm', import.meta.url))
+  )
+  const detector = createWasmDetector(wasmModule, SAMPLE_RATE)
+  const quantumCount = Math.ceil(signal.length / RENDER_QUANTUM)
+  const events = Array.from({ length: quantumCount }, (_, quantumIndex) => {
+    const startFrame = quantumIndex * RENDER_QUANTUM
+    return detector.process(signal.subarray(startFrame, startFrame + RENDER_QUANTUM), startFrame)
+  }).flat()
+  detector.destroy()
+  return events
+}
+
+describe('createWasmDetector with the committed bass_midi.wasm', () => {
+  it('detects a pluck sequence with a same-note re-pluck', () => {
+    const signal = concatenate([
+      silence(0.2),
+      pluck(28, 0.5),
+      pluck(33, 0.4),
+      pluck(33, 0.4),
+      silence(0.3)
+    ])
+    const events = runDetector(signal)
+
+    const noteOns = events.filter((event) => event.kind === 'on')
+    expect(noteOns.map((event) => event.midi)).toEqual([28, 33, 33])
+    noteOns
+      .map((event) => event.frame / SAMPLE_RATE)
+      .forEach((onsetSeconds, noteIndex) => {
+        expect(Math.abs(onsetSeconds - [0.2, 0.7, 1.1][noteIndex])).toBeLessThan(0.025)
+      })
+    expect(events.filter((event) => event.kind === 'off')).toHaveLength(3)
+  })
+
+  it('stays quiet on silence', () => {
+    expect(runDetector(silence(0.5))).toEqual([])
+  })
+})

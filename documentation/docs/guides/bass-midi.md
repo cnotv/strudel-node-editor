@@ -1,0 +1,151 @@
+---
+sidebar_position: 32
+---
+
+# Bass to MIDI
+
+`@webgamekit/bass-midi` listens to a bass plugged into an audio interface and reports each note
+it hears, live, as a MIDI note event. The editor's **Bass** tab
+(`?tab=bass`) is a small front end for it:
+
+- **Play** (beside the gate) starts and stops listening.
+- The note sounding now shows as its tablature position: `E0` for the open low E, `E17` for A2.
+  Pitch alone cannot tell which string was played, so the position is on the lowest string
+  that reaches the note, where the hand stays when working up one string. **All frets** marks
+  every place the note can be played on the 24-fret fretboard and lists them all
+  (`E17, A12, D7, G2`). **MIDI** adds the MIDI number (`E17 · MIDI 45`). Both apply to the log
+  too, and the page remembers them.
+- **Tune** (the gauge) shows the nearest open string and how many cents it is sharp or flat,
+  with a meter; within 3 cents it reads _in tune_. It starts listening if needed.
+- Each finished note goes into the note log. **Download MIDI** saves the take as a `.mid` file
+  and **Copy JSON** copies it as a list of `{ midi, time, duration, velocity }`, both timed from
+  the first note, for a DAW or another library to load. The input settings sit above the log,
+  collapsed.
+
+Nothing is played back.
+
+![The tuner](/img/bass/bass-tuner.png)
+
+![The Bass tab](/img/bass/bass-tab.png)
+
+## Using the library
+
+The tab is built on `@webgamekit/bass-midi`, published on npm. Installing it, how notes map to
+MIDI, how one note sits on several frets, the full API and recipes for recording, practice and
+a rhythm game are in [Using @webgamekit/bass-midi](./bass-midi-library.md).
+
+## How it works
+
+The detection is a Rust crate in `packages/bass-midi/crate`, compiled to WebAssembly and run in
+an AudioWorklet, so it works on the audio thread and never waits on the page.
+
+1. The input is low-passed and decimated to about 12 kHz: a bass's fundamentals stay under
+   400 Hz, so nothing is lost and the next step costs a sixteenth as much.
+2. Every 5 ms, the McLeod pitch method reads the pitch of the last 64 ms. It takes the first
+   strong period rather than the strongest, which keeps the bass's loud harmonics from reading
+   as the wrong octave. [The McLeod pitch method](#the-mcleod-pitch-method) below explains it.
+3. A segmenter turns those readings into notes. A note starts when the level is above the gate
+   and three readings in a row agree; it averages them before rounding to a semitone, so a note
+   played a little sharp does not read as the one above. It ends when the level drops below the
+   release level, a level jump marks a new pluck, or the pitch moves to another note without
+   one (a slide or hammer-on). That move must be at least three quarters of a semitone, so a
+   wobble cannot flicker between neighbours; it must happen while the string is still above
+   the gate; and an exact octave is ignored, because it is the string's second harmonic
+   taking over as the fundamental fades, not a new note.
+
+After a pluck only the samples since that pluck are analysed, so the previous note cannot leak
+into the new one. A high note is recognised within about 20 ms; the low E needs about 50 ms,
+since one and a half periods of it must arrive before its pitch can be read.
+
+## The McLeod pitch method
+
+A plucked string repeats the same wave shape over and over. The time one repeat takes is the
+period, and the pitch is one over the period: the low E repeats every 24.3 ms, which is 41.2 Hz.
+So finding the pitch means finding the period. The McLeod pitch method (MPM), from Philip McLeod
+and Geoff Wyvill's paper _A Smarter Way to Find Pitch_ (2005), does this in three steps.
+
+### 1. Compare the wave with a shifted copy of itself
+
+Slide a copy of the window along by a lag `τ` (tau) and measure how well the copy lines up with
+the original. MPM uses the normalised square difference function (NSDF):
+
+```text
+              2 · Σ x[j] · x[j + τ]
+n(τ) = ───────────────────────────────────
+         Σ ( x[j]² + x[j + τ]² )
+```
+
+The sums run over every sample where the original and the shifted copy overlap. `n(τ)` is
+always between -1 and 1:
+
+- 1 means the copy lines up exactly, so `τ` is a whole number of periods;
+- 0 means no relation;
+- -1 means the copy is upside down, as at half a period of a sine.
+
+The bottom line is what makes this better than plain autocorrelation (the top line alone). It
+divides by the energy of the same overlap, so the result does not depend on how loud the note is,
+and it does not shrink at long lags where fewer samples overlap. A soft low E and a loud high G
+give equally tall peaks.
+
+### 2. Take the first strong peak, not the tallest
+
+A wave that repeats every period also repeats every two periods, three periods, and so on.
+`n(τ)` therefore has a peak at every multiple of the period, and on a real string the later ones
+can be just as tall. Taking the tallest peak would sometimes pick two periods and report the note
+an octave too low.
+
+MPM looks only at the peaks after the curve first goes negative, keeping the highest point of
+each positive lobe (its "key maxima"). It then takes the **first** key maximum that reaches
+90 % of the tallest one. That is the shortest lag at which the wave clearly repeats: one period.
+
+Bass harmonics push the other way. A string's second harmonic repeats every half period, which
+could suggest the octave above. But at half a period the fundamental itself is upside down, so
+`n(τ)` is negative there and that lag never becomes a key maximum.
+
+### 3. Refine the peak between samples
+
+The lag is counted in whole samples, which is too coarse for high notes. At 12 kHz the G4 at the
+24th fret has a period of about 30 samples, and the gap between 30 and 31 samples is 57 cents,
+over half a semitone. A parabola fitted through the peak and its two neighbours finds the true
+top between samples. The pitch is the sample rate divided by that refined lag.
+
+The height of the peak is the **clarity**: close to 1 for a clean, steady note, low for noise,
+string scrape or the moment two notes overlap. A reading counts only if its clarity reaches the
+`clarity` parameter (0.8 by default), so noise never becomes a note.
+
+The code is in `packages/bass-midi/crate/src/mpm.rs`.
+
+## Calibration
+
+Pickups and interfaces differ. Every knob has a default and can change while listening:
+
+| Parameter       | Default | What it does                                                 |
+| --------------- | ------- | ------------------------------------------------------------ |
+| `gateDb`        | -45     | Level a silent string must rise above to start a note        |
+| `releaseDb`     | -55     | Level a sounding note must fall below to end                 |
+| `clarity`       | 0.8     | How periodic the signal must be to count as a pitch (0 to 1) |
+| `stableHops`    | 3       | 5 ms readings a semitone must hold before it becomes a note  |
+| `a4Hz`          | 440     | Tuning reference                                             |
+| `minNoteMs`     | 60      | Shortest note a re-pluck may cut off                         |
+| `repluckJumpDb` | 6       | Level rise that counts as a new pluck of the same note       |
+
+Raise the gate if string noise or hum starts notes; lower it if soft notes are missed.
+
+## Changing the Rust code
+
+The built `src/bass_midi.wasm` is committed, so the site builds without Rust. After changing
+the crate, rebuild it and commit the result:
+
+```sh
+pnpm build:wasm
+```
+
+The `rust` CI job runs `cargo test`, `cargo fmt --check` and `cargo clippy`, rebuilds the
+module, and fails if the committed one differs. The toolchain version is pinned in
+`crate/rust-toolchain.toml`, which keeps the build byte for byte the same on every machine.
+
+## Limits
+
+- One note at a time: chords and double stops are not detected.
+- E1 to G4, a 4-string bass in standard tuning. A 5-string or a drop tuning needs a longer
+  analysis window.

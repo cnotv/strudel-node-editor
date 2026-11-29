@@ -1,0 +1,141 @@
+/** Calibration knobs for the detector. Every one has a default in the Rust crate. */
+export interface BassMidiParameters {
+  /** Level a silent string must rise above before a note can start, in dBFS. Default -45. */
+  gateDb: number
+  /** Level a sounding note must fall below to end, in dBFS. Default -55. */
+  releaseDb: number
+  /** Lowest pitch clarity (0 to 1) a reading needs to count. Default 0.8. */
+  clarity: number
+  /** Consecutive 5 ms hops a semitone must hold before it becomes a note. Default 3. */
+  stableHops: number
+  /** Tuning reference. Default 440. */
+  a4Hz: number
+  /** Shortest note a re-pluck may cut off, in milliseconds. Default 60. */
+  minNoteMs: number
+  /** Level rise that counts as a new pluck of a held note, in dB. Default 6. */
+  repluckJumpDb: number
+}
+
+export type BassMidiParameterName = keyof BassMidiParameters
+
+/** An event as the Wasm detector reports it, timed in input frames. */
+export interface DetectorEvent {
+  kind: 'on' | 'off'
+  midi: number
+  velocity: number
+  frame: number
+}
+
+/** A detector event timed in seconds on the AudioContext clock. */
+export interface TimedDetectorEvent {
+  kind: 'on' | 'off'
+  midi: number
+  velocity: number
+  time: number
+}
+
+export interface BassNoteOnEvent {
+  midi: number
+  /** Onset on the AudioContext clock, in seconds. */
+  time: number
+  /** 0 to 1. */
+  velocity: number
+}
+
+/** A finished note, shaped like the editor's MIDI export note. */
+export interface BassNoteEvent extends BassNoteOnEvent {
+  duration: number
+}
+
+export interface PairedNote {
+  noteOn?: BassNoteOnEvent
+  noteOff?: BassNoteEvent
+}
+
+export interface WasmDetector {
+  /** Feeds samples starting at input frame `startFrame` and returns the events they completed. */
+  process: (samples: Float32Array, startFrame: number) => DetectorEvent[]
+  setParameter: (name: BassMidiParameterName, value: number) => void
+  /** The latest clear pitch reading in hertz, or null while silent or unclear. */
+  readFrequency: () => number | null
+  destroy: () => void
+}
+
+export interface BassMidiExports {
+  memory: WebAssembly.Memory
+  bass_midi_create: (sampleRate: number) => number
+  bass_midi_destroy: (detector: number) => void
+  bass_midi_input_ptr: (detector: number) => number
+  bass_midi_process: (detector: number, frameCount: number) => number
+  bass_midi_events_ptr: (detector: number) => number
+  bass_midi_set_param: (detector: number, parameterId: number, value: number) => void
+  bass_midi_frequency: (detector: number) => number
+}
+
+export interface BassMidiOptions {
+  /** An `audioinput` device id from `listAudioInputs`; the default input when left out. */
+  deviceId?: string
+  /** Which input of the interface the bass is plugged into, from 0. Default 0. */
+  inputChannel?: number
+  params?: Partial<BassMidiParameters>
+  onNoteOn?: (event: BassNoteOnEvent) => void
+  onNoteOff?: (event: BassNoteEvent) => void
+  /** Receives one line per finished note. */
+  onLog?: (line: string) => void
+  /** Receives the pitch in hertz about 50 times a second, or null while silent; for a tuner. */
+  onPitch?: (frequency: number | null) => void
+}
+
+export interface BassMidiHandle {
+  audioContext: AudioContext
+  /** How many input channels the chosen device delivers. */
+  inputChannelCount: number
+  setParams: (params: Partial<BassMidiParameters>) => void
+  stop: () => Promise<void>
+}
+
+export interface BassMidiProcessorOptions {
+  wasmModule: WebAssembly.Module
+  params: Partial<BassMidiParameters>
+}
+
+export type WorkletToMainMessage = { events: TimedDetectorEvent[]; frequency: number | null }
+export type MainToWorkletMessage = { params: Partial<BassMidiParameters> }
+
+/** The globals an AudioWorkletGlobalScope adds, which the DOM library does not type. */
+export interface AudioWorkletScope {
+  sampleRate: number
+  currentFrame: number
+  AudioWorkletProcessor: {
+    prototype: object
+    new (options: unknown): AudioWorkletProcessorInstance
+  }
+  registerProcessor: (name: string, processorConstructor: unknown) => void
+}
+
+/** The part of AudioWorkletNodeOptions the bass processor reads. */
+export interface BassMidiProcessorConstructorOptions {
+  processorOptions: BassMidiProcessorOptions
+}
+
+export type ProcessCallback = (inputs: Float32Array[][]) => boolean
+
+export interface AudioWorkletProcessorInstance {
+  readonly port: MessagePort
+}
+
+/** Where a note can be played: string 0 is the low E. */
+export interface FretPosition {
+  stringIndex: number
+  fret: number
+}
+
+/** How far an open string is from being in tune. */
+export interface StringTuning {
+  /** 0 for the low E. */
+  stringIndex: number
+  /** Such as `E1`. */
+  stringName: string
+  /** Positive when sharp, negative when flat. */
+  cents: number
+}

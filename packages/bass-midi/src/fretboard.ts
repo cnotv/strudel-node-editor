@@ -21,30 +21,27 @@ export const formatFretPosition = ({ stringIndex, fret }: FretPosition): string 
   `${NOTE_NAMES[BASS_OPEN_STRING_MIDI[stringIndex] % NOTE_NAMES.length]}${fret}`
 
 /**
- * The position with the lowest fret, where a player reaching for a note usually plays it.
- * Pitch alone cannot tell which string was really used.
+ * The position on the lowest string that reaches a note, where the hand stays when a player
+ * works up one string. Pitch alone cannot tell which string was really used.
  * @param midiNote MIDI note number.
- * @returns The lowest-fret position, or null when no string reaches the note.
+ * @returns The position on the lowest such string, or null when no string reaches the note.
  */
-export const lowestFretPosition = (midiNote: number): FretPosition | null =>
-  fretPositions(midiNote).reduce<FretPosition | null>(
-    (lowest, position) => (!lowest || position.fret < lowest.fret ? position : lowest),
-    null
-  )
+export const lowestStringPosition = (midiNote: number): FretPosition | null =>
+  fretPositions(midiNote)[0] ?? null
 
 /**
- * How a played note reads on a bass: its tablature position, then optionally its MIDI number.
+ * How a played note reads on a bass: its tablature positions, then optionally its MIDI number.
  * @param midiNote MIDI note number.
- * @param position Where it was played, if known.
+ * @param positions Where it was or could be played, low string first.
  * @param withMidi Whether to add the MIDI number. Default true.
- * @returns A label such as `E9 · MIDI 37` or `E9`, or `MIDI 20` when no string reaches the note.
+ * @returns A label such as `E17 · MIDI 45`, `E17, A12, D7, G2`, or `MIDI 20` with no position.
  */
 export const formatBassNote = (
   midiNote: number,
-  position: FretPosition | null,
+  positions: FretPosition[],
   withMidi = true
 ): string => {
-  if (!position) return `MIDI ${midiNote}`
-  const tablature = formatFretPosition(position)
+  if (positions.length === 0) return `MIDI ${midiNote}`
+  const tablature = positions.map(formatFretPosition).join(', ')
   return withMidi ? `${tablature} · MIDI ${midiNote}` : tablature
 }

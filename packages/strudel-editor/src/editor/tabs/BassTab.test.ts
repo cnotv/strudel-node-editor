@@ -47,7 +47,7 @@ describe('BassTab', () => {
     expect(createBassMidi).toHaveBeenCalledWith(
       expect.objectContaining({ deviceId: undefined, inputChannel: 0, params: { gateDb: -45 } })
     )
-    expect(wrapper.find('.strudel-bass__heard').text()).toBe('A4')
+    expect(wrapper.find('.strudel-bass__heard').text()).toBe('E9')
     expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(1)
     expect(wrapper.find('.strudel-bass__log').text()).toContain('E0  vel')
   })
@@ -61,6 +61,7 @@ describe('BassTab', () => {
     await flushPromises()
 
     expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(2)
+    expect(wrapper.find('.strudel-bass__heard').text()).toBe('E9, A4')
     expect(localStorage.getItem(BASS_ALL_FRETS_STORAGE_KEY)).toBe('true')
   })
 
@@ -72,7 +73,7 @@ describe('BassTab', () => {
     await wrapper.find('#strudel-bass-show-midi').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('.strudel-bass__heard').text()).toBe('A4 · MIDI 37')
+    expect(wrapper.find('.strudel-bass__heard').text()).toBe('E9 · MIDI 37')
     expect(wrapper.find('.strudel-bass__log').text()).toContain('E0 · MIDI 28')
     expect(localStorage.getItem(BASS_SHOW_MIDI_STORAGE_KEY)).toBe('true')
   })

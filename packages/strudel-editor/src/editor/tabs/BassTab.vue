@@ -8,7 +8,7 @@ import {
   formatNoteLog,
   fretPositions,
   listAudioInputs,
-  lowestFretPosition,
+  lowestStringPosition,
   tuneString
 } from '@webgamekit/bass-midi'
 import type { BassMidiHandle, BassNoteEvent, FretPosition } from '@webgamekit/bass-midi'
@@ -50,7 +50,6 @@ const gateDecibels = ref([BASS_GATE_DEFAULT_DB])
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
-const heardPosition = ref<FretPosition | null>(null)
 const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
 const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
@@ -71,14 +70,18 @@ const deviceOptions = computed(() => [
     }))
 ])
 
-const markedPositions = computed<FretPosition[]>(() => {
-  if (heardMidi.value === null) return []
-  if (showAllPositions.value) return fretPositions(heardMidi.value)
-  return heardPosition.value ? [heardPosition.value] : []
-})
+const positionsOf = (midiNote: number): FretPosition[] => {
+  if (showAllPositions.value) return fretPositions(midiNote)
+  const position = lowestStringPosition(midiNote)
+  return position ? [position] : []
+}
+
+const markedPositions = computed<FretPosition[]>(() =>
+  heardMidi.value === null ? [] : positionsOf(heardMidi.value)
+)
 
 const labelNote = (midiNote: number): string =>
-  formatBassNote(midiNote, lowestFretPosition(midiNote), showMidi.value)
+  formatBassNote(midiNote, positionsOf(midiNote), showMidi.value)
 
 const heardLabel = computed(() => (heardMidi.value === null ? '-' : labelNote(heardMidi.value)))
 
@@ -141,7 +144,6 @@ const startListening = async (): Promise<void> => {
       params: { gateDb: gateDecibels.value[0] },
       onNoteOn: (note) => {
         heardMidi.value = note.midi
-        heardPosition.value = lowestFretPosition(note.midi)
       },
       onNoteOff: (note) => {
         recordedNotes.value = [...recordedNotes.value, note]

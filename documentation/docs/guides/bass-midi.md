@@ -9,11 +9,12 @@ it hears, live, as a MIDI note event. The editor's **Bass** tab
 (`?tab=bass`) is a small front end for it:
 
 - **Play** (beside the gate) starts and stops listening.
-- The note sounding now shows as its tablature position: `E0` for the open low E, `A4` for the
-  fourth fret of the A string. Pitch alone cannot tell which string was played, so the position
-  is always the lowest fret that gives the note. **MIDI** adds the MIDI number (`A4 · MIDI 37`)
-  there and in the log. The position is marked on a 24-fret fretboard, and **All frets** marks
-  every other place the same note can be played. The page remembers both choices.
+- The note sounding now shows as its tablature position: `E0` for the open low E, `E17` for A2.
+  Pitch alone cannot tell which string was played, so the position is on the lowest string
+  that reaches the note, where the hand stays when working up one string. **All frets** marks
+  every place the note can be played on the 24-fret fretboard and lists them all
+  (`E17, A12, D7, G2`). **MIDI** adds the MIDI number (`E17 · MIDI 45`). Both apply to the log
+  too, and the page remembers them.
 - **Tune** (the gauge) shows the nearest open string and how many cents it is sharp or flat,
   with a meter; within 3 cents it reads _in tune_. It starts listening if needed.
 - Each finished note goes into the note log. **Download MIDI** saves the take as a `.mid` file
@@ -46,8 +47,8 @@ fretPositions(33) // [{ stringIndex: 0, fret: 5 }, { stringIndex: 1, fret: 0 }]
 await bassMidi.stop()
 ```
 
-`lowestFretPosition(midi)` gives the lowest-fret position of a note, `formatBassNote(midi,
-position)` its `A4 · MIDI 37` label, `alignNotesToStart(notes)` a take timed from its first
+`lowestStringPosition(midi)` gives a note's position on the lowest string that reaches it,
+`formatBassNote(midi, positions)` its `E17 · MIDI 45` label, `alignNotesToStart(notes)` a take timed from its first
 note, and `tuneString(frequency)` the nearest open string and its offset in cents, for the
 readings `onPitch` delivers about fifty times a second.
 

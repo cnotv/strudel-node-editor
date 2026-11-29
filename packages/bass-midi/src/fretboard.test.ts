@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatBassNote, formatFretPosition, fretPositions, lowestFretPosition } from './fretboard'
+import {
+  formatBassNote,
+  formatFretPosition,
+  fretPositions,
+  lowestStringPosition
+} from './fretboard'
 
 describe('fretPositions', () => {
   it.each([
@@ -30,31 +35,33 @@ describe('formatFretPosition', () => {
   })
 })
 
-describe('lowestFretPosition', () => {
+describe('lowestStringPosition', () => {
   it.each([
     ['the open low E', 28, { stringIndex: 0, fret: 0 }],
-    ['C#2 on the A string', 37, { stringIndex: 1, fret: 4 }],
-    ['A2 on the G string', 45, { stringIndex: 3, fret: 2 }],
-    ['G4 at the top of the G string', 67, { stringIndex: 3, fret: 24 }],
+    ['A2 on the E string', 45, { stringIndex: 0, fret: 17 }],
+    ['the top of the E string', 52, { stringIndex: 0, fret: 24 }],
+    ['F2 above the E string on the A string', 53, { stringIndex: 1, fret: 20 }],
     ['nothing below the low E', 20, null]
   ])('puts %s', (_description, midiNote, expected) => {
-    expect(lowestFretPosition(midiNote)).toEqual(expected)
+    expect(lowestStringPosition(midiNote)).toEqual(expected)
   })
 })
 
 describe('formatBassNote', () => {
-  it.each([
-    [28, { stringIndex: 0, fret: 0 }, 'E0 · MIDI 28'],
-    [37, { stringIndex: 0, fret: 9 }, 'E9 · MIDI 37'],
-    [20, null, 'MIDI 20']
-  ])('shows MIDI %i at %o as %s', (midiNote, position, expected) => {
-    expect(formatBassNote(midiNote, position)).toBe(expected)
-  })
+  const a2Positions = [
+    { stringIndex: 0, fret: 17 },
+    { stringIndex: 1, fret: 12 },
+    { stringIndex: 2, fret: 7 },
+    { stringIndex: 3, fret: 2 }
+  ]
 
   it.each([
-    [37, { stringIndex: 0, fret: 9 }, 'E9'],
-    [20, null, 'MIDI 20']
-  ])('leaves out the MIDI number of %i at %o when asked: %s', (midiNote, position, expected) => {
-    expect(formatBassNote(midiNote, position, false)).toBe(expected)
+    [28, [{ stringIndex: 0, fret: 0 }], true, 'E0 · MIDI 28'],
+    [45, [{ stringIndex: 0, fret: 17 }], false, 'E17'],
+    [45, a2Positions, false, 'E17, A12, D7, G2'],
+    [45, a2Positions, true, 'E17, A12, D7, G2 · MIDI 45'],
+    [20, [], false, 'MIDI 20']
+  ])('labels MIDI %i at %o, with MIDI %s, as %s', (midiNote, positions, withMidi, expected) => {
+    expect(formatBassNote(midiNote, positions, withMidi)).toBe(expected)
   })
 })

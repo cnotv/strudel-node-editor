@@ -87,7 +87,8 @@ describe('createWasmDetector with the committed bass_midi.wasm', () => {
 
   it('reports the inharmonicity of a sustained note on its note off', () => {
     const events = runDetector(concatenate([stiffStringPluck(45, 4e-4, 0.8), silence(0.3)]))
-    expect(events.find((event) => event.kind === 'on')?.inharmonicity).toBe(0)
+    expect(events.map((event) => event.kind)).toEqual(['on', 'inharmonicity', 'off'])
+    expect(events[1].inharmonicity).toBe(events[2].inharmonicity)
     const measured = events.find((event) => event.kind === 'off')?.inharmonicity ?? 0
     expect(Math.abs(measured / 4e-4 - 1)).toBeLessThan(0.15)
   })

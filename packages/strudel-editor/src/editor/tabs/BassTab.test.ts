@@ -69,6 +69,7 @@ describe('BassTab', () => {
     await flushPromises()
 
     expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(2)
+    expect(wrapper.findAll('.strudel-fretboard__heard--other')).toHaveLength(1)
     expect(wrapper.find('.strudel-bass__heard').text()).toBe('E9, A4')
     expect(localStorage.getItem(BASS_ALL_FRETS_STORAGE_KEY)).toBe('true')
   })
@@ -190,6 +191,48 @@ describe('BassTab', () => {
       expect(wrapper.find('.strudel-bass__calibration').text()).toContain('No G0 heard')
       expect(storedCalibration()).toEqual([])
     })
+  })
+
+  it('asks for a calibration the first time the string guess is turned on', async () => {
+    const wrapper = mount(BassTab)
+    await wrapper.find('#strudel-bass-guess-string').trigger('click')
+
+    expect(wrapper.find('label[for="strudel-bass-guess-string"]').text()).toBe('Calibration')
+    expect(wrapper.find('.strudel-bass__calibration-hint').text()).toContain('Calibrate before')
+  })
+
+  it('shows the guessed string live, once the note has been measured', async () => {
+    localStorage.setItem(
+      BASS_STRING_CALIBRATION_STORAGE_KEY,
+      JSON.stringify(
+        [0, 1, 2, 3].map((stringIndex) => ({
+          stringIndex,
+          fret: 0,
+          inharmonicity: 2.5e-4 * 0.4 ** stringIndex
+        }))
+      )
+    )
+    localStorage.setItem(BASS_GUESS_STRING_STORAGE_KEY, 'true')
+    localStorage.setItem(BASS_ALL_FRETS_STORAGE_KEY, 'true')
+    vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
+      options.onNoteOn?.({ midi: 45, time: 1, velocity: 0.7 })
+      options.onInharmonicity?.({ midi: 45, time: 1.2, inharmonicity: 4e-4 })
+      return {
+        audioContext: {} as AudioContext,
+        inputChannelCount: 2,
+        setParams: vi.fn(),
+        stop: stopBassMidi
+      }
+    })
+    const wrapper = mount(BassTab)
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.strudel-bass__heard').text()).toMatch(
+      /E17, A12, D7, G2 \(string A12 \d+%\)/
+    )
+    expect(wrapper.find('.strudel-fretboard').attributes('aria-label')).toContain('played at A12')
+    expect(wrapper.findAll('.strudel-fretboard__heard--other')).toHaveLength(3)
   })
 
   it('logs the string a calibrated bass guesses from the sound', async () => {

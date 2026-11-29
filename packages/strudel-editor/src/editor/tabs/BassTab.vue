@@ -20,6 +20,7 @@ import type {
   BassMidiHandle,
   BassNoteEvent,
   FretPosition,
+  StringGuess,
   StringMeasurement
 } from '@webgamekit/bass-midi'
 import Button from '../../components/ui/button/Button.vue'
@@ -81,6 +82,7 @@ const gateDecibels = ref([BASS_GATE_DEFAULT_DB])
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
+const heardInharmonicity = ref(0)
 const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
 const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
@@ -105,22 +107,51 @@ const deviceOptions = computed(() => [
     }))
 ])
 
-const positionsOf = (midiNote: number): FretPosition[] => {
+const stringModel = computed(() => buildStringModel(stringCalibration.value))
+
+const guessOf = (midiNote: number, inharmonicity: number): StringGuess | null =>
+  guessString.value && stringModel.value
+    ? guessStringPosition(midiNote, inharmonicity, stringModel.value)
+    : null
+
+// Where the note is taken to be played: the calibrated guess, else the lowest string.
+const playedPositionOf = (midiNote: number, inharmonicity: number): FretPosition | null =>
+  guessOf(midiNote, inharmonicity)?.position ?? lowestStringPosition(midiNote)
+
+const positionsOf = (midiNote: number, inharmonicity: number): FretPosition[] => {
   if (showAllPositions.value) return fretPositions(midiNote)
-  const position = lowestStringPosition(midiNote)
+  const position = playedPositionOf(midiNote, inharmonicity)
   return position ? [position] : []
 }
 
+const guessSuffix = (midiNote: number, inharmonicity: number): string => {
+  const guess = guessOf(midiNote, inharmonicity)
+  if (!guess) return ''
+  const confidenceLabel =
+    guess.confidence > 0 ? `${Math.round(guess.confidence * 100)}%` : 'unclear'
+  const where = showAllPositions.value ? `${formatFretPosition(guess.position)} ` : ''
+  return ` (string ${where}${confidenceLabel})`
+}
+
+const labelNote = (midiNote: number, inharmonicity: number): string =>
+  formatBassNote(midiNote, positionsOf(midiNote, inharmonicity), showMidi.value)
+
 const markedPositions = computed<FretPosition[]>(() =>
-  heardMidi.value === null ? [] : positionsOf(heardMidi.value)
+  heardMidi.value === null ? [] : positionsOf(heardMidi.value, heardInharmonicity.value)
 )
 
-const labelNote = (midiNote: number): string =>
-  formatBassNote(midiNote, positionsOf(midiNote), showMidi.value)
+const heardPlayedPosition = computed(() =>
+  heardMidi.value === null ? null : playedPositionOf(heardMidi.value, heardInharmonicity.value)
+)
 
-const heardLabel = computed(() => (heardMidi.value === null ? '-' : labelNote(heardMidi.value)))
-
-const stringModel = computed(() => buildStringModel(stringCalibration.value))
+// Until the note has been measured there is no guess yet, so no confidence to show.
+const heardLabel = computed(() => {
+  const midiNote = heardMidi.value
+  if (midiNote === null) return '-'
+  const inharmonicity = heardInharmonicity.value
+  const suffix = inharmonicity > 0 ? guessSuffix(midiNote, inharmonicity) : ''
+  return `${labelNote(midiNote, inharmonicity)}${suffix}`
+})
 
 const isSameStep = (first: FretPosition, second: FretPosition): boolean =>
   first.stringIndex === second.stringIndex && first.fret === second.fret
@@ -146,17 +177,8 @@ const calibrationStatus = computed(() => {
   return stringModel.value ? 'Calibrated' : 'Not calibrated: every open string is needed'
 })
 
-const labelLoggedNote = (note: BassNoteEvent): string => {
-  const model = stringModel.value
-  const guess =
-    guessString.value && model && !showAllPositions.value
-      ? guessStringPosition(note.midi, note.inharmonicity ?? 0, model)
-      : null
-  if (!guess) return labelNote(note.midi)
-  const confidenceLabel =
-    guess.confidence > 0 ? `${Math.round(guess.confidence * 100)}%` : 'unclear'
-  return `${formatBassNote(note.midi, [guess.position], showMidi.value)} (string ${confidenceLabel})`
-}
+const labelLoggedNote = ({ midi, inharmonicity = 0 }: BassNoteEvent): string =>
+  `${labelNote(midi, inharmonicity)}${guessSuffix(midi, inharmonicity)}`
 
 const logLines = computed(() =>
   recordedNotes.value
@@ -273,6 +295,10 @@ const startListening = async (): Promise<void> => {
       params: { gateDb: gateDecibels.value[0] },
       onNoteOn: (note) => {
         heardMidi.value = note.midi
+        heardInharmonicity.value = 0
+      },
+      onInharmonicity: (event) => {
+        if (event.midi === heardMidi.value) heardInharmonicity.value = event.inharmonicity
       },
       onNoteOff: (note) => {
         recordCalibrationPluck(note)
@@ -420,7 +446,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
     <output v-else class="strudel-bass__heard" aria-live="polite">{{ heardLabel }}</output>
-    <BassFretboard :positions="markedPositions" />
+    <BassFretboard :positions="markedPositions" :played-position="heardPlayedPosition" />
     <div class="strudel-bass__option">
       <Checkbox id="strudel-bass-all-positions" v-model="showAllPositions" />
       <label for="strudel-bass-all-positions" title="Mark every place the note can be played"
@@ -431,10 +457,19 @@ onBeforeUnmount(() => {
       <Checkbox id="strudel-bass-guess-string" v-model="guessString" />
       <label
         for="strudel-bass-guess-string"
-        title="Guess the string each logged note was played on from its sound, after a calibration"
-        >String</label
+        title="Guess the string each note is played on from its sound, after a calibration"
+        >Calibration</label
       >
     </div>
+    <p
+      v-if="guessString && !stringModel && !calibratingStep"
+      class="strudel-bass__calibration-hint"
+      role="note"
+    >
+      Calibrate before the first use: click E0, A0, D0 and G0 below one at a time and pluck that
+      open string within {{ BASS_CALIBRATION_LISTEN_MS / 1000 }} seconds. The 12th frets make the
+      guess closer. Until then every note shows on the lowest string.
+    </p>
     <div
       v-if="guessString"
       class="strudel-bass__calibration"
@@ -565,6 +600,15 @@ onBeforeUnmount(() => {
 
 .strudel-bass__option label:not(:last-child) {
   margin-right: var(--spacing-2);
+}
+
+.strudel-bass__calibration-hint {
+  margin: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-foreground);
 }
 
 .strudel-bass__error {

@@ -39,6 +39,7 @@ export const alignNotesToStart = (notes: BassNoteEvent[]): BassNoteEvent[] => {
 export const createNotePairer = (): ((event: TimedDetectorEvent) => PairedNote) => {
   let openNote: TimedDetectorEvent | undefined
   return (event) => {
+    if (event.kind === 'inharmonicity') return {}
     if (event.kind === 'on') {
       openNote = event
       return { noteOn: { midi: event.midi, velocity: event.velocity, time: event.time } }

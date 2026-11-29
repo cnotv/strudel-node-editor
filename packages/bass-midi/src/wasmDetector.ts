@@ -1,5 +1,8 @@
 import { BASS_MIDI_PARAMETER_IDS, FLOATS_PER_EVENT, INPUT_CAPACITY } from './config'
-import type { BassMidiExports, DetectorEvent, WasmDetector } from './types'
+import type { BassMidiExports, DetectorEvent, DetectorEventKind, WasmDetector } from './types'
+
+/** Indexed by the kind float of crate/src/lib.rs. */
+const DETECTOR_EVENT_KINDS: DetectorEventKind[] = ['off', 'on', 'inharmonicity']
 
 const REQUIRED_FUNCTIONS = [
   'bass_midi_create',
@@ -53,7 +56,7 @@ export const createWasmDetector = (
     return Array.from({ length: eventCount }, (_, eventIndex) => {
       const offset = eventIndex * FLOATS_PER_EVENT
       return {
-        kind: floats[offset] === 1 ? 'on' : 'off',
+        kind: DETECTOR_EVENT_KINDS[floats[offset]] ?? 'off',
         midi: floats[offset + 1],
         velocity: floats[offset + 2],
         frame: startFrame + floats[offset + 3],

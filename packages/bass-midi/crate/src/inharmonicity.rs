@@ -27,15 +27,16 @@ pub fn hann_window(length: usize) -> Vec<f32> {
 /// Power of the windowed signal at one frequency, by the Goertzel recurrence.
 fn power_at(samples: &[f32], window: &[f32], sample_rate: f64, frequency: f64) -> f64 {
     let coefficient = 2.0 * (TAU * frequency / sample_rate).cos();
-    let (latest, previous) = samples
-        .iter()
-        .zip(window)
-        .fold((0.0, 0.0), |(latest, previous), (&sample, &weight)| {
-            (
-                f64::from(sample * weight) + coefficient * latest - previous,
-                latest,
-            )
-        });
+    let (latest, previous) =
+        samples
+            .iter()
+            .zip(window)
+            .fold((0.0, 0.0), |(latest, previous), (&sample, &weight)| {
+                (
+                    f64::from(sample * weight) + coefficient * latest - previous,
+                    latest,
+                )
+            });
     latest * latest + previous * previous - coefficient * latest * previous
 }
 
@@ -63,8 +64,12 @@ fn find_peak(
     if best_offset.abs() == half_width || best_power <= 0.0 {
         return None;
     }
-    let below = power_at_step(f64::from(best_offset - 1)).max(f64::MIN_POSITIVE).ln();
-    let above = power_at_step(f64::from(best_offset + 1)).max(f64::MIN_POSITIVE).ln();
+    let below = power_at_step(f64::from(best_offset - 1))
+        .max(f64::MIN_POSITIVE)
+        .ln();
+    let above = power_at_step(f64::from(best_offset + 1))
+        .max(f64::MIN_POSITIVE)
+        .ln();
     let middle = best_power.ln();
     let curvature = below - 2.0 * middle + above;
     let refinement = if curvature < 0.0 {

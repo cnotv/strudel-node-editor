@@ -48,6 +48,18 @@ describe('createNotePairer', () => {
     })
   })
 
+  it('leaves the open note alone on an inharmonicity event', () => {
+    const pairNote = createNotePairer()
+    pairNote({ kind: 'on', midi: 40, velocity: 0.5, time: 1, inharmonicity: 0 })
+    expect(
+      pairNote({ kind: 'inharmonicity', midi: 40, velocity: 0, time: 1.2, inharmonicity: 1e-4 })
+    ).toEqual({})
+    expect(
+      pairNote({ kind: 'off', midi: 40, velocity: 0, time: 2, inharmonicity: 1e-4 }).noteOff
+        ?.duration
+    ).toBe(1)
+  })
+
   it('ignores a note off with no open note', () => {
     expect(
       createNotePairer()({ kind: 'off', midi: 40, velocity: 0, time: 2, inharmonicity: 0 })

@@ -174,7 +174,11 @@ fn every_note_on_is_closed_by_a_note_off() {
     ]
     .concat();
     let events = run_detector(&signal);
-    let kinds: Vec<EventKind> = events.iter().map(|event| event.kind).collect();
+    let kinds: Vec<EventKind> = events
+        .iter()
+        .map(|event| event.kind)
+        .filter(|kind| *kind != EventKind::Inharmonicity)
+        .collect();
     assert_eq!(
         kinds,
         vec![
@@ -344,7 +348,8 @@ fn stiff_string_pluck(midi_note: u8, inharmonicity: f32, duration_seconds: f32) 
     let partials: Vec<(f32, f32, f32)> = (1..=16)
         .map(|partial| {
             let partial = partial as f32;
-            let frequency = partial * fundamental * (1.0 + inharmonicity * partial * partial).sqrt();
+            let frequency =
+                partial * fundamental * (1.0 + inharmonicity * partial * partial).sqrt();
             (frequency, 1.0 / partial, 1.5 + 0.8 * partial)
         })
         .filter(|(frequency, _, _)| *frequency < SAMPLE_RATE * 0.45)
@@ -384,12 +389,8 @@ fn with_noise(signal: Vec<f32>, amplitude: f32) -> Vec<f32> {
 
 /// A2 (MIDI 45) on each string, low first: E17, A12, D7, G2. The open-string values are
 /// plausible for a roundwound set, and B grows as 2^(fret / 6) as the string is stopped shorter.
-const A2_CANDIDATE_INHARMONICITY: [f32; 4] = [
-    2.5e-4 * 7.127,
-    1.0e-4 * 4.0,
-    4.0e-5 * 2.245,
-    1.6e-5 * 1.26,
-];
+const A2_CANDIDATE_INHARMONICITY: [f32; 4] =
+    [2.5e-4 * 7.127, 1.0e-4 * 4.0, 4.0e-5 * 2.245, 1.6e-5 * 1.26];
 
 fn closest_candidate(measured: f32) -> usize {
     A2_CANDIDATE_INHARMONICITY
@@ -403,14 +404,16 @@ fn closest_candidate(measured: f32) -> usize {
 
 #[test]
 fn measures_the_inharmonicity_of_a_sustained_stiff_string() {
-    A2_CANDIDATE_INHARMONICITY.iter().for_each(|&inharmonicity| {
-        let signal = [stiff_string_pluck(45, inharmonicity, 0.8), silence(0.3)].concat();
-        let measured = measured_inharmonicity(&signal);
-        assert!(
-            (measured / inharmonicity - 1.0).abs() < 0.15,
-            "B {inharmonicity:e} measured as {measured:e}"
-        );
-    });
+    A2_CANDIDATE_INHARMONICITY
+        .iter()
+        .for_each(|&inharmonicity| {
+            let signal = [stiff_string_pluck(45, inharmonicity, 0.8), silence(0.3)].concat();
+            let measured = measured_inharmonicity(&signal);
+            assert!(
+                (measured / inharmonicity - 1.0).abs() < 0.15,
+                "B {inharmonicity:e} measured as {measured:e}"
+            );
+        });
 }
 
 #[test]
@@ -429,6 +432,23 @@ fn tells_the_string_of_one_pitch_apart_by_its_inharmonicity() {
                 "string {string_index}"
             );
         });
+}
+
+#[test]
+fn reports_the_inharmonicity_while_the_note_still_sounds() {
+    let events = run_detector(&[stiff_string_pluck(45, 4.0e-4, 0.8), silence(0.3)].concat());
+    let kinds: Vec<EventKind> = events.iter().map(|event| event.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            EventKind::NoteOn,
+            EventKind::Inharmonicity,
+            EventKind::NoteOff
+        ]
+    );
+    assert_eq!(events[1].midi, 45);
+    assert_eq!(events[1].inharmonicity, events[2].inharmonicity);
+    assert!(frame_to_seconds(events[1].frame) < 0.3);
 }
 
 #[test]

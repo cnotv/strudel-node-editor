@@ -12,6 +12,8 @@ const SEMITONES_PER_OCTAVE: u8 = 12;
 pub enum EventKind {
     NoteOn,
     NoteOff,
+    /// The sounding note's inharmonicity, once enough of it has been heard to measure.
+    Inharmonicity,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

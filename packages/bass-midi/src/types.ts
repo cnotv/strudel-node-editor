@@ -18,9 +18,12 @@ export interface BassMidiParameters {
 
 export type BassMidiParameterName = keyof BassMidiParameters
 
+export type DetectorEventKind = 'on' | 'off' | 'inharmonicity'
+
 /** An event as the Wasm detector reports it, timed in input frames. */
 export interface DetectorEvent {
-  kind: 'on' | 'off'
+  /** `inharmonicity` comes once about 171 ms into a sustained note, before its note off. */
+  kind: DetectorEventKind
   midi: number
   velocity: number
   frame: number
@@ -30,7 +33,7 @@ export interface DetectorEvent {
 
 /** A detector event timed in seconds on the AudioContext clock. */
 export interface TimedDetectorEvent {
-  kind: 'on' | 'off'
+  kind: DetectorEventKind
   midi: number
   velocity: number
   time: number
@@ -50,6 +53,14 @@ export interface BassNoteEvent extends BassNoteOnEvent {
   duration: number
   /** The string's inharmonicity B, for `guessStringPosition`; 0 when the note was too short. */
   inharmonicity?: number
+}
+
+/** The sounding note's inharmonicity, measured while it still rings. */
+export interface BassInharmonicityEvent {
+  midi: number
+  /** When it was measured, on the AudioContext clock, in seconds. */
+  time: number
+  inharmonicity: number
 }
 
 export interface PairedNote {
@@ -85,6 +96,8 @@ export interface BassMidiOptions {
   params?: Partial<BassMidiParameters>
   onNoteOn?: (event: BassNoteOnEvent) => void
   onNoteOff?: (event: BassNoteEvent) => void
+  /** Receives the sounding note's inharmonicity about 171 ms in, for `guessStringPosition`. */
+  onInharmonicity?: (event: BassInharmonicityEvent) => void
   /** Receives one line per finished note. */
   onLog?: (line: string) => void
   /** Receives the pitch in hertz about 50 times a second, or null while silent; for a tuner. */

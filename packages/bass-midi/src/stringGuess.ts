@@ -46,7 +46,7 @@ export const buildStringModel = (measurements: StringMeasurement[]): StringModel
   const strings = BASS_OPEN_STRING_MIDI.map((_openStringMidi, stringIndex) =>
     fitString(valid.filter((measurement) => measurement.stringIndex === stringIndex))
   )
-  return strings.every((string) => string !== null) ? strings : null
+  return strings.every((string): string is StringInharmonicity => string !== null) ? strings : null
 }
 
 /**

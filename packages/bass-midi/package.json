@@ -1,0 +1,13 @@
+{
+  "name": "@webgamekit/bass-midi",
+  "version": "0.1.0",
+  "description": "Live bass guitar to MIDI note detection in the browser: a Rust pitch tracker compiled to WebAssembly, run in an AudioWorklet.",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build:wasm": "cd crate && cargo build --release --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/bass_midi.wasm ../src/bass_midi.wasm",
+    "test:rust": "cd crate && cargo test --release"
+  }
+}

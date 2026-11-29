@@ -149,9 +149,44 @@ lowest string that reaches the note (E17 for A2). It matches a player working up
 and is the same answer every time, which a game or a lesson can rely on. Show
 `fretPositions(midi)` when you want every option, as the Bass tab's **All frets** does.
 
-Telling the strings apart from the sound is possible in principle: a stiff, thick string
-stretched short (E17) has its overtones pulled further sharp than a thin, long one (G2). That
-measurement, called inharmonicity, is being tried separately and is not part of this version.
+### Guessing the string from the sound (prototype)
+
+A stiff string's overtones sit sharp of exact multiples of its pitch: partial n rings at
+n · f0 · sqrt(1 + B · n²). The inharmonicity B is large on a thick string stopped short and
+small on a thin, long one, so A2 at E17 has a B roughly five times that of A12, which has
+about five times that of D7, and so on. The detector measures it:
+
+1. Once a note has sounded for 171 ms after its note on, the Rust code searches for partials
+   1 to 12 near where the partials found so far predict them, refines each peak between grid
+   points, and fits B by least squares of (f_n / n)² against n². Fewer than four clear
+   partials, or a note that ends sooner, gives 0.
+2. The note off carries that B as `inharmonicity` on the `BassNoteEvent`.
+3. A calibration fixes B along the neck: the player plucks each open string and its 12th fret
+   (`stringCalibrationSteps()`), and `buildStringModel(measurements)` fits, per string,
+   B(fret) = B(open) · e^(growth · fret). With only the open strings it assumes the ideal
+   growth, fourfold over 12 frets.
+4. `guessStringPosition(midi, inharmonicity, model)` picks the position whose predicted B is
+   closest on a log scale, with a confidence from 0 to 1. It falls back to
+   `lowestStringPosition` with confidence 0 when the note was too short or the value sits
+   between two strings.
+
+```ts
+const model = buildStringModel(measurements) // after the eight calibration plucks
+const guess = guessStringPosition(note.midi, note.inharmonicity ?? 0, model!)
+formatBassNote(note.midi, [guess!.position]) // such as "A12 · MIDI 45"
+```
+
+The Bass tab's **String** option does this for the note log, with a **Calibrate strings**
+button that walks through the plucks and remembers the result.
+
+How well it works: on synthetic stiff strings (partials exactly on the formula, higher ones
+decaying faster, light noise) B comes back within 1 % from 2e-5 to 2e-3, and A2 is put on the
+right string every time. That is the easy case. A real bass still has to show how much its
+partials stray from the formula (the winding, the bridge and nut, the pickup's position, fret
+buzz), how much B scatters between two plucks of the same note, and whether the thin strings'
+small B (around 2e-5 on the G) stands clear of that scatter. Until it is checked on a real
+instrument, treat a guess as a hint, and expect the low frets of the D and G strings to be the
+first to blur. The guess arrives with the note off, not the note on.
 
 `formatFretPosition({ stringIndex: 0, fret: 17 })` gives `E17`, and
 `formatBassNote(midi, positions, withMidi)` the label the Bass tab shows:
@@ -212,6 +247,9 @@ Raise the gate if string noise or hum starts notes; lower it if soft notes are m
 | `midiToNoteName(midi)`                       | `"C#2"`                                                          |
 | `fretPositions(midi)`                        | Every `FretPosition` for the note, low string first              |
 | `lowestStringPosition(midi)`                 | The position on the lowest string that reaches it, or `null`     |
+| `stringCalibrationSteps()`                   | The eight calibration plucks: each open string and its 12th fret |
+| `buildStringModel(measurements)`             | B along the neck per string, or `null` until every open string   |
+| `guessStringPosition(midi, b, model)`        | `{ position, confidence }` from a note's measured inharmonicity  |
 | `formatFretPosition(position)`               | `"E17"`                                                          |
 | `formatBassNote(midi, positions, withMidi?)` | `"E17 · MIDI 45"`, `"E17, A12, D7, G2"` or `"MIDI 20"`           |
 | `tuneString(frequency, a4Hz?)`               | `{ stringIndex, stringName, cents }` for the nearest open string |
@@ -377,4 +415,5 @@ any string when scoring, as above, because the player may choose another positio
 - One note at a time.
 - A 4-string bass in standard tuning, E1 to G4. A 5-string or a drop tuning needs a longer
   analysis window and other open strings.
-- The string a note was played on is a choice, not a measurement, as explained above.
+- The string a note was played on is a choice, not a measurement, unless the string guessing
+  prototype is calibrated; even then it is untested on a real bass, as explained above.

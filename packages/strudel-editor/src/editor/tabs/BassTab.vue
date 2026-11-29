@@ -3,15 +3,25 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { Gauge, Play, Square } from 'lucide-vue-next'
 import {
   alignNotesToStart,
+  BASS_OPEN_STRING_MIDI,
+  buildStringModel,
   createBassMidi,
   formatBassNote,
+  formatFretPosition,
   formatNoteLog,
   fretPositions,
+  guessStringPosition,
   listAudioInputs,
   lowestStringPosition,
+  stringCalibrationSteps,
   tuneString
 } from '@webgamekit/bass-midi'
-import type { BassMidiHandle, BassNoteEvent, FretPosition } from '@webgamekit/bass-midi'
+import type {
+  BassMidiHandle,
+  BassNoteEvent,
+  FretPosition,
+  StringMeasurement
+} from '@webgamekit/bass-midi'
 import Button from '../../components/ui/button/Button.vue'
 import { readStorage, writeStorage } from '../../utils/storage'
 import IconButton from '../../components/IconButton.vue'
@@ -31,10 +41,12 @@ import {
   BASS_GATE_DEFAULT_DB,
   BASS_GATE_MAX_DB,
   BASS_GATE_MIN_DB,
+  BASS_GUESS_STRING_STORAGE_KEY,
   BASS_IN_TUNE_CENTS,
   BASS_INPUT_CHANNEL_OPTIONS,
   BASS_LOG_LIMIT,
   BASS_SHOW_MIDI_STORAGE_KEY,
+  BASS_STRING_CALIBRATION_STORAGE_KEY,
   BASS_TUNER_HOLD_READINGS,
   BASS_TUNER_METER_CENTS,
   BASS_TUNER_SMOOTHING_READINGS
@@ -42,6 +54,24 @@ import {
 import BassFretboard from './BassFretboard.vue'
 
 const DEFAULT_DEVICE_VALUE = 'default'
+
+const isStringMeasurement = (value: unknown): value is StringMeasurement =>
+  typeof value === 'object' &&
+  value !== null &&
+  ['stringIndex', 'fret', 'inharmonicity'].every(
+    (key) => typeof Reflect.get(value, key) === 'number'
+  )
+
+const readStringCalibration = (): StringMeasurement[] => {
+  try {
+    const stored: unknown = JSON.parse(readStorage(BASS_STRING_CALIBRATION_STORAGE_KEY) ?? '[]')
+    return Array.isArray(stored) ? stored.filter(isStringMeasurement) : []
+  } catch {
+    return []
+  }
+}
+
+const calibrationSteps = stringCalibrationSteps()
 
 const inputDevices = ref<MediaDeviceInfo[]>([])
 const selectedDeviceId = ref(DEFAULT_DEVICE_VALUE)
@@ -53,6 +83,9 @@ const heardMidi = ref<number | null>(null)
 const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
 const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
+const guessString = ref(readStorage(BASS_GUESS_STRING_STORAGE_KEY) === 'true')
+const stringCalibration = ref<StringMeasurement[]>(readStringCalibration())
+const isCalibrating = ref(false)
 const recentFrequencies = ref<number[]>([])
 const recordedNotes = ref<BassNoteEvent[]>([])
 const copyStatus = ref('')
@@ -85,11 +118,36 @@ const labelNote = (midiNote: number): string =>
 
 const heardLabel = computed(() => (heardMidi.value === null ? '-' : labelNote(heardMidi.value)))
 
+const stringModel = computed(() => buildStringModel(stringCalibration.value))
+
+const nextCalibrationStep = computed(() =>
+  isCalibrating.value ? (calibrationSteps[stringCalibration.value.length] ?? null) : null
+)
+
+const calibrationStatus = computed(() => {
+  const step = nextCalibrationStep.value
+  if (step)
+    return `Pluck ${formatFretPosition(step)} and let it ring (${stringCalibration.value.length + 1} of ${calibrationSteps.length})`
+  return stringModel.value ? 'Calibrated' : 'Not calibrated'
+})
+
+const labelLoggedNote = (note: BassNoteEvent): string => {
+  const model = stringModel.value
+  const guess =
+    guessString.value && model && !showAllPositions.value
+      ? guessStringPosition(note.midi, note.inharmonicity ?? 0, model)
+      : null
+  if (!guess) return labelNote(note.midi)
+  const confidenceLabel =
+    guess.confidence > 0 ? `${Math.round(guess.confidence * 100)}%` : 'unclear'
+  return `${formatBassNote(note.midi, [guess.position], showMidi.value)} (string ${confidenceLabel})`
+}
+
 const logLines = computed(() =>
   recordedNotes.value
     .slice(-BASS_LOG_LIMIT)
     .toReversed()
-    .map((note) => formatNoteLog(note, labelNote(note.midi)))
+    .map((note) => formatNoteLog(note, labelLoggedNote(note)))
 )
 
 const tuning = computed(() => {
@@ -110,6 +168,18 @@ const tuning = computed(() => {
 
 watch(showAllPositions, (showAll) => writeStorage(BASS_ALL_FRETS_STORAGE_KEY, String(showAll)))
 watch(showMidi, (show) => writeStorage(BASS_SHOW_MIDI_STORAGE_KEY, String(show)))
+watch(guessString, (guess) => writeStorage(BASS_GUESS_STRING_STORAGE_KEY, String(guess)))
+
+const recordCalibrationPluck = (note: BassNoteEvent): void => {
+  const step = nextCalibrationStep.value
+  const inharmonicity = note.inharmonicity ?? 0
+  if (!step || note.midi !== BASS_OPEN_STRING_MIDI[step.stringIndex] + step.fret) return
+  if (inharmonicity <= 0) return
+  stringCalibration.value = [...stringCalibration.value, { ...step, inharmonicity }]
+  if (stringCalibration.value.length < calibrationSteps.length) return
+  isCalibrating.value = false
+  writeStorage(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(stringCalibration.value))
+}
 
 const refreshDevices = async (): Promise<void> => {
   inputDevices.value = await listAudioInputs()
@@ -146,6 +216,7 @@ const startListening = async (): Promise<void> => {
         heardMidi.value = note.midi
       },
       onNoteOff: (note) => {
+        recordCalibrationPluck(note)
         recordedNotes.value = [...recordedNotes.value, note]
         heardMidi.value = null
       },
@@ -166,6 +237,7 @@ const stopListening = async (): Promise<void> => {
   heardMidi.value = null
   recentFrequencies.value = []
   isTuning.value = false
+  isCalibrating.value = false
   listenStatus.value = 'idle'
   await running?.stop()
 }
@@ -177,6 +249,12 @@ const toggleListening = (): void => {
 const toggleTuning = (): void => {
   isTuning.value = !isTuning.value
   if (isTuning.value && !isListening.value) void startListening()
+}
+
+const startCalibration = (): void => {
+  stringCalibration.value = []
+  isCalibrating.value = true
+  if (!isListening.value) void startListening()
 }
 
 const downloadMidi = async (): Promise<void> => {
@@ -286,6 +364,18 @@ onBeforeUnmount(() => {
       >
       <Checkbox id="strudel-bass-show-midi" v-model="showMidi" />
       <label for="strudel-bass-show-midi" title="Show each note's MIDI number">MIDI</label>
+      <Checkbox id="strudel-bass-guess-string" v-model="guessString" />
+      <label
+        for="strudel-bass-guess-string"
+        title="Guess the string each logged note was played on from its sound, after a calibration"
+        >String</label
+      >
+    </div>
+    <div v-if="guessString" class="strudel-bass__calibration">
+      <Button size="sm" variant="outline" :disabled="isCalibrating" @click="startCalibration">
+        Calibrate strings
+      </Button>
+      <span class="strudel-bass__label" role="status">{{ calibrationStatus }}</span>
     </div>
     <AccordionItem value="input">
       <AccordionTrigger>Input</AccordionTrigger>
@@ -376,6 +466,7 @@ onBeforeUnmount(() => {
 
 .strudel-bass__gate,
 .strudel-bass__option,
+.strudel-bass__calibration,
 .strudel-bass__export {
   display: flex;
   gap: var(--spacing-3);

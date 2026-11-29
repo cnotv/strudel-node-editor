@@ -6,15 +6,17 @@ sidebar_position: 32
 
 `@webgamekit/bass-midi` listens to a bass plugged into an audio interface and reports each note
 it hears, live, as a MIDI note event. The editor's **Bass** tab (`?tab=bass`) is a small
-front end for it: pick the input and the interface channel, start listening, and each note
-appears in a log. Nothing is played back.
+front end for it: pick the input and the interface channel, then start listening with the play
+button beside the gate. The note sounding now is marked everywhere it can be played on a
+24-fret fretboard, the last few notes fade out behind it, and each finished note appears in a
+log. The input settings and the log collapse. Nothing is played back.
 
 ![The Bass tab](/img/bass/bass-tab.png)
 
 ## Using the library
 
 ```ts
-import { createBassMidi, listAudioInputs } from '@webgamekit/bass-midi'
+import { createBassMidi, fretPositions, listAudioInputs } from '@webgamekit/bass-midi'
 
 const bassMidi = await createBassMidi({
   deviceId: (await listAudioInputs())[0]?.deviceId,
@@ -25,6 +27,7 @@ const bassMidi = await createBassMidi({
 })
 
 bassMidi.setParams({ gateDb: -50 })
+fretPositions(33) // [{ stringIndex: 0, fret: 5 }, { stringIndex: 1, fret: 0 }]
 await bassMidi.stop()
 ```
 

@@ -41,7 +41,7 @@ an AudioWorklet, so it works on the audio thread and never waits on the page.
    400 Hz, so nothing is lost and the next step costs a sixteenth as much.
 2. Every 5 ms, the McLeod pitch method reads the pitch of the last 64 ms. It takes the first
    strong period rather than the strongest, which keeps the bass's loud harmonics from reading
-   as the wrong octave.
+   as the wrong octave. [The McLeod pitch method](#the-mcleod-pitch-method) below explains it.
 3. A segmenter turns those readings into notes: a note starts when the level is above the gate
    and the same semitone holds for three readings, and ends when the level drops below the
    release level, the pitch moves to another semitone, or a level jump marks a new pluck.
@@ -49,6 +49,64 @@ an AudioWorklet, so it works on the audio thread and never waits on the page.
 After a pluck only the samples since that pluck are analysed, so the previous note cannot leak
 into the new one. A high note is recognised within about 20 ms; the low E needs about 50 ms,
 since one and a half periods of it must arrive before its pitch can be read.
+
+## The McLeod pitch method
+
+A plucked string repeats the same wave shape over and over. The time one repeat takes is the
+period, and the pitch is one over the period: the low E repeats every 24.3 ms, which is 41.2 Hz.
+So finding the pitch means finding the period. The McLeod pitch method (MPM), from Philip McLeod
+and Geoff Wyvill's paper _A Smarter Way to Find Pitch_ (2005), does this in three steps.
+
+### 1. Compare the wave with a shifted copy of itself
+
+Slide a copy of the window along by a lag `τ` (tau) and measure how well the copy lines up with
+the original. MPM uses the normalised square difference function (NSDF):
+
+```text
+              2 · Σ x[j] · x[j + τ]
+n(τ) = ───────────────────────────────────
+         Σ ( x[j]² + x[j + τ]² )
+```
+
+The sums run over every sample where the original and the shifted copy overlap. `n(τ)` is
+always between -1 and 1:
+
+- 1 means the copy lines up exactly, so `τ` is a whole number of periods;
+- 0 means no relation;
+- -1 means the copy is upside down, as at half a period of a sine.
+
+The bottom line is what makes this better than plain autocorrelation (the top line alone). It
+divides by the energy of the same overlap, so the result does not depend on how loud the note is,
+and it does not shrink at long lags where fewer samples overlap. A soft low E and a loud high G
+give equally tall peaks.
+
+### 2. Take the first strong peak, not the tallest
+
+A wave that repeats every period also repeats every two periods, three periods, and so on.
+`n(τ)` therefore has a peak at every multiple of the period, and on a real string the later ones
+can be just as tall. Taking the tallest peak would sometimes pick two periods and report the note
+an octave too low.
+
+MPM looks only at the peaks after the curve first goes negative, keeping the highest point of
+each positive lobe (its "key maxima"). It then takes the **first** key maximum that reaches
+90 % of the tallest one. That is the shortest lag at which the wave clearly repeats: one period.
+
+Bass harmonics push the other way. A string's second harmonic repeats every half period, which
+could suggest the octave above. But at half a period the fundamental itself is upside down, so
+`n(τ)` is negative there and that lag never becomes a key maximum.
+
+### 3. Refine the peak between samples
+
+The lag is counted in whole samples, which is too coarse for high notes. At 12 kHz the G4 at the
+24th fret has a period of about 30 samples, and the gap between 30 and 31 samples is 57 cents,
+over half a semitone. A parabola fitted through the peak and its two neighbours finds the true
+top between samples. The pitch is the sample rate divided by that refined lag.
+
+The height of the peak is the **clarity**: close to 1 for a clean, steady note, low for noise,
+string scrape or the moment two notes overlap. A reading counts only if its clarity reaches the
+`clarity` parameter (0.8 by default), so noise never becomes a note.
+
+The code is in `packages/bass-midi/crate/src/mpm.rs`.
 
 ## Calibration
 

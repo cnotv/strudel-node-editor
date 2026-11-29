@@ -7,7 +7,8 @@ const REQUIRED_FUNCTIONS = [
   'bass_midi_input_ptr',
   'bass_midi_process',
   'bass_midi_events_ptr',
-  'bass_midi_set_param'
+  'bass_midi_set_param',
+  'bass_midi_frequency'
 ]
 
 const readExports = (exports: WebAssembly.Exports): BassMidiExports => {
@@ -64,6 +65,7 @@ export const createWasmDetector = (
     process,
     setParameter: (name, value) =>
       exports.bass_midi_set_param(detector, BASS_MIDI_PARAMETER_IDS[name], value),
+    readFrequency: () => exports.bass_midi_frequency(detector) || null,
     destroy: () => exports.bass_midi_destroy(detector)
   }
 }

@@ -56,6 +56,8 @@ export interface WasmDetector {
   /** Feeds samples starting at input frame `startFrame` and returns the events they completed. */
   process: (samples: Float32Array, startFrame: number) => DetectorEvent[]
   setParameter: (name: BassMidiParameterName, value: number) => void
+  /** The latest clear pitch reading in hertz, or null while silent or unclear. */
+  readFrequency: () => number | null
   destroy: () => void
 }
 
@@ -67,6 +69,7 @@ export interface BassMidiExports {
   bass_midi_process: (detector: number, frameCount: number) => number
   bass_midi_events_ptr: (detector: number) => number
   bass_midi_set_param: (detector: number, parameterId: number, value: number) => void
+  bass_midi_frequency: (detector: number) => number
 }
 
 export interface BassMidiOptions {
@@ -79,6 +82,8 @@ export interface BassMidiOptions {
   onNoteOff?: (event: BassNoteEvent) => void
   /** Receives one line per finished note. */
   onLog?: (line: string) => void
+  /** Receives the pitch in hertz about 50 times a second, or null while silent; for a tuner. */
+  onPitch?: (frequency: number | null) => void
 }
 
 export interface BassMidiHandle {
@@ -94,7 +99,7 @@ export interface BassMidiProcessorOptions {
   params: Partial<BassMidiParameters>
 }
 
-export type WorkletToMainMessage = { events: TimedDetectorEvent[] }
+export type WorkletToMainMessage = { events: TimedDetectorEvent[]; frequency: number | null }
 export type MainToWorkletMessage = { params: Partial<BassMidiParameters> }
 
 /** The globals an AudioWorkletGlobalScope adds, which the DOM library does not type. */
@@ -123,4 +128,14 @@ export interface AudioWorkletProcessorInstance {
 export interface FretPosition {
   stringIndex: number
   fret: number
+}
+
+/** How far an open string is from being in tune. */
+export interface StringTuning {
+  /** 0 for the low E. */
+  stringIndex: number
+  /** Such as `E1`. */
+  stringName: string
+  /** Positive when sharp, negative when flat. */
+  cents: number
 }

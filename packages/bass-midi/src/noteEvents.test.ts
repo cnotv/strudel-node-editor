@@ -17,6 +17,12 @@ describe('formatNoteLog', () => {
       '12.345s  E1 (28)  vel 0.72  dur 0.410s'
     )
   })
+
+  it('names the note with the label given', () => {
+    expect(formatNoteLog({ midi: 37, time: 1, duration: 0.5, velocity: 0.5 }, 'E9 - C#2')).toBe(
+      '1.000s  E9 - C#2 (37)  vel 0.50  dur 0.500s'
+    )
+  })
 })
 
 describe('createNotePairer', () => {

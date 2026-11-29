@@ -3,15 +3,14 @@ import { computed } from 'vue'
 import {
   BASS_FRET_COUNT,
   BASS_OPEN_STRING_MIDI,
-  fretPositions,
+  formatFretPosition,
   midiToNoteName
 } from '@webgamekit/bass-midi'
+import type { FretPosition } from '@webgamekit/bass-midi'
 
 const props = defineProps<{
-  /** The note sounding now, or null between notes. */
-  heardMidi: number | null
-  /** Notes that just finished, newest first. */
-  recentMidis: number[]
+  /** Where to mark the note sounding now; empty between notes. */
+  positions: FretPosition[]
 }>()
 
 const NUT_X = 30
@@ -28,8 +27,6 @@ const FRET_NUMBER_Y = BOARD_BOTTOM + 16
 const VIEW_BOX = `0 0 ${BOARD_RIGHT + 4} ${FRET_NUMBER_Y + 4}`
 const INLAY_FRETS = [3, 5, 7, 9, 15, 17, 19, 21]
 const DOUBLE_INLAY_FRETS = [12, 24]
-const RECENT_OPACITY_START = 0.55
-const RECENT_OPACITY_STEP = 0.08
 
 /**
  * Vertical position of a string, with the low E at the bottom as in tablature.
@@ -68,29 +65,18 @@ const fretNumbers = [...INLAY_FRETS, ...DOUBLE_INLAY_FRETS].map((fret) => ({
   x: noteX(fret)
 }))
 
-const toDots = (midiNote: number) =>
-  fretPositions(midiNote).map(({ stringIndex, fret }) => ({
+const heardDots = computed(() =>
+  props.positions.map(({ stringIndex, fret }) => ({
     key: `${stringIndex}-${fret}`,
     x: noteX(fret),
     y: stringY(stringIndex)
   }))
-
-const heardDots = computed(() => (props.heardMidi === null ? [] : toDots(props.heardMidi)))
-
-const recentDots = computed(() =>
-  props.recentMidis.flatMap((midiNote, recency) =>
-    toDots(midiNote).map((dot) => ({
-      ...dot,
-      key: `${recency}-${dot.key}`,
-      opacity: Math.max(RECENT_OPACITY_START - recency * RECENT_OPACITY_STEP, 0)
-    }))
-  )
 )
 
 const description = computed(() =>
-  props.heardMidi === null
+  props.positions.length === 0
     ? 'Bass fretboard, no note sounding'
-    : `Bass fretboard showing where ${midiToNoteName(props.heardMidi)} is played`
+    : `Bass fretboard marking ${props.positions.map(formatFretPosition).join(', ')}`
 )
 </script>
 
@@ -137,15 +123,6 @@ const description = computed(() =>
       {{ number.fret }}
     </text>
     <circle
-      v-for="dot in recentDots"
-      :key="dot.key"
-      class="strudel-fretboard__recent"
-      :cx="dot.x"
-      :cy="dot.y"
-      :r="DOT_RADIUS"
-      :fill-opacity="dot.opacity"
-    />
-    <circle
       v-for="dot in heardDots"
       :key="dot.key"
       class="strudel-fretboard__heard"
@@ -183,10 +160,6 @@ const description = computed(() =>
   fill: var(--color-muted-foreground);
   font-family: var(--font-mono);
   font-size: 10px;
-}
-
-.strudel-fretboard__recent {
-  fill: var(--color-muted-foreground);
 }
 
 .strudel-fretboard__heard {

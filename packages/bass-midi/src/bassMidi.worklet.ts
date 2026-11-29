@@ -1,4 +1,4 @@
-import { BASS_MIDI_PROCESSOR_NAME } from './config'
+import { BASS_MIDI_PROCESSOR_NAME, PITCH_REPORT_QUANTA } from './config'
 import { createWasmDetector } from './wasmDetector'
 import type {
   AudioWorkletProcessorInstance,
@@ -32,16 +32,20 @@ const startProcessing = (
   )
   processor.port.start()
 
+  let quantaSinceReport = 0
   return (inputs) => {
     const samples = inputs[0]?.[0]
     if (!samples) return true
     const events = detector.process(samples, workletScope.currentFrame)
-    if (events.length > 0) {
+    quantaSinceReport += 1
+    if (events.length > 0 || quantaSinceReport >= PITCH_REPORT_QUANTA) {
+      quantaSinceReport = 0
       const message: WorkletToMainMessage = {
         events: events.map(({ frame, ...event }) => ({
           ...event,
           time: frame / workletScope.sampleRate
-        }))
+        })),
+        frequency: detector.readFrequency()
       }
       processor.port.postMessage(message)
     }

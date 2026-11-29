@@ -12,10 +12,11 @@ export const midiToNoteName = (midiNote: number): string =>
 /**
  * One log line for a finished note.
  * @param note The note to describe.
- * @returns A line such as `12.345s  E1 (28)  vel 0.72  dur 0.410s`.
+ * @param noteLabel How to name the note, such as `E9 - C#2`; the plain note name by default.
+ * @returns A line such as `12.345s  E9 - C#2 (37)  vel 0.72  dur 0.410s`.
  */
-export const formatNoteLog = (note: BassNoteEvent): string =>
-  `${note.time.toFixed(3)}s  ${midiToNoteName(note.midi)} (${note.midi})  vel ${note.velocity.toFixed(2)}  dur ${note.duration.toFixed(3)}s`
+export const formatNoteLog = (note: BassNoteEvent, noteLabel = midiToNoteName(note.midi)): string =>
+  `${note.time.toFixed(3)}s  ${noteLabel} (${note.midi})  vel ${note.velocity.toFixed(2)}  dur ${note.duration.toFixed(3)}s`
 
 /**
  * Pairs each note off with the note on that opened it. The detector is monophonic, so at

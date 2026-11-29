@@ -234,3 +234,39 @@ fn follows_a_legato_pitch_change_without_a_new_pluck() {
         "legato change off by {error_seconds}s"
     );
 }
+
+fn cents_between(frequency: f32, reference: f32) -> f32 {
+    1200.0 * (frequency / reference).log2()
+}
+
+#[test]
+fn reads_a_slightly_flat_open_string_to_within_two_cents() {
+    let flat_e_hz = midi_to_frequency(28) * 2f32.powf(-15.0 / 1200.0);
+    let frame_count = seconds_to_frames(0.6);
+    let signal: Vec<f32> = (0..frame_count)
+        .map(|frame_index| {
+            let time = frame_index as f32 / SAMPLE_RATE;
+            (1..=8)
+                .map(|harmonic| {
+                    0.2 * (TAU * flat_e_hz * harmonic as f32 * time).sin() / harmonic as f32
+                })
+                .sum()
+        })
+        .collect();
+    let mut detector = Detector::new(SAMPLE_RATE);
+    signal.chunks(RENDER_QUANTUM).for_each(|render_quantum| {
+        detector.process(render_quantum);
+    });
+    let frequency = detector.frequency().expect("a pitch reading");
+    assert!(
+        cents_between(frequency, flat_e_hz).abs() < 2.0,
+        "read {frequency} Hz for {flat_e_hz} Hz"
+    );
+}
+
+#[test]
+fn has_no_pitch_reading_in_silence() {
+    let mut detector = Detector::new(SAMPLE_RATE);
+    detector.process(&silence(0.3));
+    assert_eq!(detector.frequency(), None);
+}

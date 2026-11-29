@@ -5,11 +5,20 @@ sidebar_position: 32
 # Bass to MIDI
 
 `@webgamekit/bass-midi` listens to a bass plugged into an audio interface and reports each note
-it hears, live, as a MIDI note event. The editor's **Bass** tab (`?tab=bass`) is a small
-front end for it: pick the input and the interface channel, then start listening with the play
-button beside the gate. The note sounding now is marked everywhere it can be played on a
-24-fret fretboard, the last few notes fade out behind it, and each finished note appears in a
-log. The input settings and the log collapse. Nothing is played back.
+it hears, live, as a MIDI note event. The editor's **Bass** tab
+(`?tab=bass`) is a small front end for it:
+
+- **Play** (beside the gate) starts and stops listening.
+- The note sounding now is named the way a bass player reads it, then as a note: `E1` for the
+  open low E, `E9 - C#2` for the ninth fret of the E string. It is marked on a 24-fret
+  fretboard, and **All frets** marks every other place the same note can be played.
+- **Tune** (the gauge) shows the nearest open string and how many cents it is sharp or flat,
+  with a meter; within 3 cents it reads _in tune_. It starts listening if needed.
+- Each finished note goes into the note log. The input settings and the log collapse.
+
+Nothing is played back.
+
+![The tuner](/img/bass/bass-tuner.png)
 
 ![The Bass tab](/img/bass/bass-tab.png)
 
@@ -23,13 +32,20 @@ const bassMidi = await createBassMidi({
   inputChannel: 0,
   onNoteOn: (note) => {}, // { midi, time, velocity }, as soon as the note is recognised
   onNoteOff: (note) => {}, // { midi, time, duration, velocity }, once it ends
-  onLog: (line) => {} // "12.345s  E1 (28)  vel 0.72  dur 0.410s"
+  onLog: (line) => {}, // "12.345s  E1 (28)  vel 0.72  dur 0.410s"
+  onPitch: (frequency) => {} // hertz, or null while silent
 })
 
 bassMidi.setParams({ gateDb: -50 })
 fretPositions(33) // [{ stringIndex: 0, fret: 5 }, { stringIndex: 1, fret: 0 }]
 await bassMidi.stop()
 ```
+
+Pitch alone cannot tell which string a note was played on, so `createPositionPicker()` guesses
+one: an open string when one gives the note, else the string of the last note when it reaches,
+else the position closest in frets to the last one. `formatBassNote(midi, position)` gives the
+`E9 - C#2` label, and `tuneString(frequency)` the nearest open string and its offset in cents,
+for the readings `onPitch` delivers about fifty times a second.
 
 Times are seconds on `bassMidi.audioContext`'s clock and mark when the note was played, not
 when it was recognised, so a game can score timing against them. A finished note has the same

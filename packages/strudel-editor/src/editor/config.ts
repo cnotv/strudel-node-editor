@@ -1618,5 +1618,14 @@ export const BASS_GATE_DEFAULT_DB = -45
 export const BASS_GATE_MIN_DB = -70
 export const BASS_GATE_MAX_DB = -20
 
-/** Finished notes the Bass tab's fretboard keeps showing, fading out. */
-export const BASS_RECENT_NOTE_LIMIT = 6
+/** Cents either side of an open string within which the tuner calls it in tune. */
+export const BASS_IN_TUNE_CENTS = 3
+
+/** Cents from the centre to either end of the tuner's meter. */
+export const BASS_TUNER_METER_CENTS = 50
+
+/** Pitch readings, about 21 ms apart, whose median the tuner shows. */
+export const BASS_TUNER_SMOOTHING_READINGS = 5
+
+/** Silent readings in a row before the tuner lets go of the last pitch: about 300 ms. */
+export const BASS_TUNER_HOLD_READINGS = 15

@@ -37,7 +37,7 @@ const openBassInput = (deviceId: string | undefined): Promise<MediaStream> =>
  * @returns A handle to retune the detector or stop listening.
  */
 export const createBassMidi = async (options: BassMidiOptions = {}): Promise<BassMidiHandle> => {
-  const { deviceId, inputChannel = 0, params = {}, onNoteOn, onNoteOff, onLog } = options
+  const { deviceId, inputChannel = 0, params = {}, onNoteOn, onNoteOff, onLog, onPitch } = options
   const stream = await openBassInput(deviceId)
   const audioContext = new AudioContext({ latencyHint: 'interactive' })
   const [wasmModule] = await Promise.all([
@@ -58,7 +58,7 @@ export const createBassMidi = async (options: BassMidiOptions = {}): Promise<Bas
   detectorNode.connect(audioContext.destination)
 
   const pairNote = createNotePairer()
-  detectorNode.port.addEventListener('message', ({ data }: MessageEvent<WorkletToMainMessage>) =>
+  detectorNode.port.addEventListener('message', ({ data }: MessageEvent<WorkletToMainMessage>) => {
     data.events.map(pairNote).forEach(({ noteOn, noteOff }) => {
       if (noteOn) onNoteOn?.(noteOn)
       if (noteOff) {
@@ -66,7 +66,8 @@ export const createBassMidi = async (options: BassMidiOptions = {}): Promise<Bas
         onLog?.(formatNoteLog(noteOff))
       }
     })
-  )
+    onPitch?.(data.frequency)
+  })
   detectorNode.port.start()
 
   return {

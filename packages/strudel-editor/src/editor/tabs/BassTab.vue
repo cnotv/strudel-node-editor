@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { Play, Square } from 'lucide-vue-next'
-import { createBassMidi, listAudioInputs, midiToNoteName } from '@webgamekit/bass-midi'
-import type { BassMidiHandle } from '@webgamekit/bass-midi'
+import { Gauge, Play, Square } from 'lucide-vue-next'
+import {
+  createBassMidi,
+  createPositionPicker,
+  formatBassNote,
+  formatNoteLog,
+  fretPositions,
+  listAudioInputs,
+  tuneString
+} from '@webgamekit/bass-midi'
+import type { BassMidiHandle, FretPosition } from '@webgamekit/bass-midi'
 import IconButton from '../../components/IconButton.vue'
 import {
   Accordion,
@@ -10,15 +18,19 @@ import {
   AccordionItem,
   AccordionTrigger
 } from '../../components/ui/accordion'
+import Checkbox from '../../components/ui/checkbox/Checkbox.vue'
 import Select from '../../components/ui/select/Select.vue'
 import Slider from '../../components/ui/slider/Slider.vue'
 import {
   BASS_GATE_DEFAULT_DB,
   BASS_GATE_MAX_DB,
   BASS_GATE_MIN_DB,
+  BASS_IN_TUNE_CENTS,
   BASS_INPUT_CHANNEL_OPTIONS,
   BASS_LOG_LIMIT,
-  BASS_RECENT_NOTE_LIMIT
+  BASS_TUNER_HOLD_READINGS,
+  BASS_TUNER_METER_CENTS,
+  BASS_TUNER_SMOOTHING_READINGS
 } from '../config'
 import BassFretboard from './BassFretboard.vue'
 
@@ -31,7 +43,10 @@ const gateDecibels = ref([BASS_GATE_DEFAULT_DB])
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
-const recentMidis = ref<number[]>([])
+const heardPosition = ref<FretPosition | null>(null)
+const showAllPositions = ref(false)
+const isTuning = ref(false)
+const recentFrequencies = ref<number[]>([])
 const logLines = ref<string[]>([])
 const bassMidi = shallowRef<BassMidiHandle>()
 
@@ -47,6 +62,32 @@ const deviceOptions = computed(() => [
     }))
 ])
 
+const markedPositions = computed<FretPosition[]>(() => {
+  if (heardMidi.value === null) return []
+  if (showAllPositions.value) return fretPositions(heardMidi.value)
+  return heardPosition.value ? [heardPosition.value] : []
+})
+
+const heardLabel = computed(() =>
+  heardMidi.value === null ? '-' : formatBassNote(heardMidi.value, heardPosition.value)
+)
+
+const tuning = computed(() => {
+  const readings = [...recentFrequencies.value].sort((first, second) => first - second)
+  if (readings.length === 0) return null
+  const stringTuning = tuneString(readings[Math.floor(readings.length / 2)])
+  return {
+    ...stringTuning,
+    roundedCents: Math.round(stringTuning.cents),
+    isInTune: Math.abs(stringTuning.cents) <= BASS_IN_TUNE_CENTS,
+    needlePercent:
+      50 +
+      (Math.max(-BASS_TUNER_METER_CENTS, Math.min(BASS_TUNER_METER_CENTS, stringTuning.cents)) /
+        BASS_TUNER_METER_CENTS) *
+        50
+  }
+})
+
 const refreshDevices = async (): Promise<void> => {
   inputDevices.value = await listAudioInputs()
 }
@@ -55,14 +96,26 @@ const appendLogLine = (line: string): void => {
   logLines.value = [line, ...logLines.value].slice(0, BASS_LOG_LIMIT)
 }
 
-const finishNote = (midiNote: number): void => {
-  heardMidi.value = null
-  recentMidis.value = [midiNote, ...recentMidis.value].slice(0, BASS_RECENT_NOTE_LIMIT)
+const createPitchTracker = (): ((frequency: number | null) => void) => {
+  let silentReadings = 0
+  return (frequency) => {
+    if (frequency === null) {
+      silentReadings += 1
+      if (silentReadings >= BASS_TUNER_HOLD_READINGS) recentFrequencies.value = []
+      return
+    }
+    silentReadings = 0
+    recentFrequencies.value = [frequency, ...recentFrequencies.value].slice(
+      0,
+      BASS_TUNER_SMOOTHING_READINGS
+    )
+  }
 }
 
 const startListening = async (): Promise<void> => {
   listenStatus.value = 'starting'
   errorMessage.value = ''
+  const pickPosition = createPositionPicker()
   try {
     bassMidi.value = await createBassMidi({
       deviceId:
@@ -71,9 +124,13 @@ const startListening = async (): Promise<void> => {
       params: { gateDb: gateDecibels.value[0] },
       onNoteOn: (note) => {
         heardMidi.value = note.midi
+        heardPosition.value = pickPosition(note.midi)
       },
-      onNoteOff: (note) => finishNote(note.midi),
-      onLog: appendLogLine
+      onNoteOff: (note) => {
+        appendLogLine(formatNoteLog(note, formatBassNote(note.midi, heardPosition.value)))
+        heardMidi.value = null
+      },
+      onPitch: createPitchTracker()
     })
     listenStatus.value = 'listening'
     // Device names only appear once the page has microphone permission.
@@ -88,12 +145,19 @@ const stopListening = async (): Promise<void> => {
   const running = bassMidi.value
   bassMidi.value = undefined
   heardMidi.value = null
+  recentFrequencies.value = []
+  isTuning.value = false
   listenStatus.value = 'idle'
   await running?.stop()
 }
 
 const toggleListening = (): void => {
   void (isListening.value ? stopListening() : startListening())
+}
+
+const toggleTuning = (): void => {
+  isTuning.value = !isTuning.value
+  if (isTuning.value && !isListening.value) void startListening()
 }
 
 const onGateChange = (value: number[]): void => {
@@ -147,6 +211,17 @@ onBeforeUnmount(() => {
         <Square v-if="isListening" aria-hidden="true" />
         <Play v-else aria-hidden="true" />
       </IconButton>
+      <IconButton
+        :title="isTuning ? 'Stop tuning' : 'Tune the bass'"
+        :aria-label="isTuning ? 'Stop tuning' : 'Tune the bass'"
+        :aria-pressed="isTuning"
+        :active="isTuning"
+        variant="outline"
+        :disabled="listenStatus === 'starting'"
+        @click="toggleTuning"
+      >
+        <Gauge aria-hidden="true" />
+      </IconButton>
       <Slider
         :model-value="gateDecibels"
         :min="BASS_GATE_MIN_DB"
@@ -158,10 +233,35 @@ onBeforeUnmount(() => {
       <span class="strudel-bass__label">Gate {{ gateDecibels[0] }} dB</span>
     </div>
     <p v-if="errorMessage" class="strudel-bass__error" role="alert">{{ errorMessage }}</p>
-    <output class="strudel-bass__heard" aria-live="polite">
-      {{ heardMidi === null ? '-' : midiToNoteName(heardMidi) }}
-    </output>
-    <BassFretboard :heard-midi="heardMidi" :recent-midis="recentMidis" />
+    <section v-if="isTuning" class="strudel-bass__tuner" aria-label="Tuner">
+      <output class="strudel-bass__heard" aria-live="polite">
+        <template v-if="tuning">
+          {{ tuning.stringName }}
+          {{
+            tuning.isInTune
+              ? 'in tune'
+              : `${tuning.roundedCents > 0 ? '+' : ''}${tuning.roundedCents} cents`
+          }}
+        </template>
+        <template v-else>Play an open string</template>
+      </output>
+      <div class="strudel-bass__meter" aria-hidden="true">
+        <span
+          v-if="tuning"
+          class="strudel-bass__needle"
+          :class="{ 'strudel-bass__needle--in-tune': tuning.isInTune }"
+          :style="{ left: `${tuning.needlePercent}%` }"
+        />
+      </div>
+    </section>
+    <output v-else class="strudel-bass__heard" aria-live="polite">{{ heardLabel }}</output>
+    <BassFretboard :positions="markedPositions" />
+    <div class="strudel-bass__option">
+      <Checkbox id="strudel-bass-all-positions" v-model="showAllPositions" />
+      <label for="strudel-bass-all-positions" title="Mark every place the note can be played"
+        >All frets</label
+      >
+    </div>
     <AccordionItem value="log">
       <AccordionTrigger>Note log</AccordionTrigger>
       <AccordionContent>
@@ -196,7 +296,8 @@ onBeforeUnmount(() => {
 }
 
 .strudel-bass__intro,
-.strudel-bass__label {
+.strudel-bass__label,
+.strudel-bass__option {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-muted-foreground);
@@ -206,10 +307,15 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-.strudel-bass__gate {
+.strudel-bass__gate,
+.strudel-bass__option {
   display: flex;
   gap: var(--spacing-3);
   align-items: center;
+}
+
+.strudel-bass__option {
+  gap: var(--spacing-2);
 }
 
 .strudel-bass__error {
@@ -223,6 +329,40 @@ onBeforeUnmount(() => {
   font-size: var(--font-size-xl);
   font-weight: 600;
   color: var(--color-foreground);
+}
+
+.strudel-bass__tuner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.strudel-bass__meter {
+  position: relative;
+  height: var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    to right,
+    transparent calc(50% - var(--spacing-px)),
+    var(--color-muted-foreground) calc(50% - var(--spacing-px)),
+    var(--color-muted-foreground) calc(50% + var(--spacing-px)),
+    transparent calc(50% + var(--spacing-px))
+  );
+}
+
+.strudel-bass__needle {
+  position: absolute;
+  top: calc(var(--spacing-1) * -1);
+  bottom: calc(var(--spacing-1) * -1);
+  width: var(--spacing-1);
+  border-radius: var(--radius-md);
+  background: var(--color-destructive);
+  transform: translateX(-50%);
+}
+
+.strudel-bass__needle--in-tune {
+  background: var(--color-primary);
 }
 
 .strudel-bass__log {

@@ -22,3 +22,6 @@ export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A',
 export const BASS_OPEN_STRING_MIDI = [28, 33, 38, 43]
 
 export const BASS_FRET_COUNT = 24
+
+/** Render quanta of 128 frames between pitch reports to the page: about 21 ms at 48 kHz. */
+export const PITCH_REPORT_QUANTA = 8

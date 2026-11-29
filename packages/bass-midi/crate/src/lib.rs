@@ -38,6 +38,8 @@ pub struct Detector {
     min_lag: usize,
     max_lag: usize,
     frame: u64,
+    /// The latest clear pitch reading, for a tuner; `None` when silent or unclear.
+    frequency: Option<f32>,
     segmenter: Segmenter,
     timing: Timing,
     params: Params,
@@ -74,6 +76,7 @@ impl Detector {
             hop_fill: 0,
             valid_length: 0,
             frame: 0,
+            frequency: None,
             segmenter: Segmenter::new(),
             timing: Timing {
                 sample_rate,
@@ -89,7 +92,7 @@ impl Detector {
         }
     }
 
-    fn read_pitch(&mut self) -> Option<u8> {
+    fn read_frequency(&mut self) -> Option<f32> {
         let analysed = &self.window[WINDOW_LENGTH - self.valid_length..];
         // ponytail: right after a pluck only part of the window is new, so low notes wait until two-thirds of a period fits; an adaptive window per register would start them sooner
         let max_lag = self.max_lag.min(self.valid_length * 2 / 3);
@@ -101,15 +104,21 @@ impl Detector {
             &mut self.nsdf,
         )
         .filter(|estimate| estimate.clarity >= self.params.clarity)
-        .and_then(|estimate| frequency_to_midi(estimate.frequency, self.params.a4_hz))
+        .map(|estimate| estimate.frequency)
     }
 
     fn analyse_hop(&mut self) {
         self.valid_length = (self.valid_length + HOP_LENGTH).min(WINDOW_LENGTH);
+        let level_db = level_db(&self.window[WINDOW_LENGTH - LEVEL_LENGTH..]);
+        self.frequency = self
+            .read_frequency()
+            .filter(|_| level_db >= self.params.release_db);
         let reading = Reading {
             frame: self.frame,
-            level_db: level_db(&self.window[WINDOW_LENGTH - LEVEL_LENGTH..]),
-            midi: self.read_pitch(),
+            level_db,
+            midi: self
+                .frequency
+                .and_then(|frequency| frequency_to_midi(frequency, self.params.a4_hz)),
         };
         let action = self
             .segmenter
@@ -131,6 +140,11 @@ impl Detector {
             self.window.copy_within(HOP_LENGTH.., 0);
             self.hop_fill = 0;
         }
+    }
+
+    /// The latest clear pitch reading in hertz, or `None` while silent or unclear.
+    pub fn frequency(&self) -> Option<f32> {
+        self.frequency
     }
 
     /// Feeds input samples and returns the events they completed. The returned slice is only
@@ -217,6 +231,15 @@ pub unsafe extern "C" fn bass_midi_process(detector: *mut Detector, frame_count:
 #[no_mangle]
 pub unsafe extern "C" fn bass_midi_events_ptr(detector: *mut Detector) -> *const f32 {
     (*detector).event_floats.as_ptr()
+}
+
+/// The latest clear pitch reading in hertz, or 0 while silent or unclear.
+///
+/// # Safety
+/// `detector` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn bass_midi_frequency(detector: *mut Detector) -> f32 {
+    (*detector).frequency.unwrap_or(0.0)
 }
 
 /// Sets a calibration knob: 0 gate dB, 1 release dB, 2 clarity, 3 stable hops, 4 A4 Hz,

@@ -337,3 +337,102 @@ fn does_not_jump_an_octave_as_the_fundamental_fades() {
         "events: {events:?}"
     );
 }
+
+/// A stiff string: partial n sits at n f0 sqrt(1 + B n^2), and higher partials die faster.
+fn stiff_string_pluck(midi_note: u8, inharmonicity: f32, duration_seconds: f32) -> Vec<f32> {
+    let fundamental = midi_to_frequency(midi_note);
+    let partials: Vec<(f32, f32, f32)> = (1..=16)
+        .map(|partial| {
+            let partial = partial as f32;
+            let frequency = partial * fundamental * (1.0 + inharmonicity * partial * partial).sqrt();
+            (frequency, 1.0 / partial, 1.5 + 0.8 * partial)
+        })
+        .filter(|(frequency, _, _)| *frequency < SAMPLE_RATE * 0.45)
+        .collect();
+    let attack_frames = seconds_to_frames(0.002) as f32;
+    (0..seconds_to_frames(duration_seconds))
+        .map(|frame_index| {
+            let time = frame_index as f32 / SAMPLE_RATE;
+            let attack = (frame_index as f32 / attack_frames).min(1.0);
+            let wave: f32 = partials
+                .iter()
+                .map(|(frequency, amplitude, decay)| {
+                    amplitude * (-decay * time).exp() * (TAU * frequency * time).sin()
+                })
+                .sum();
+            0.4 * attack * wave
+        })
+        .collect()
+}
+
+fn measured_inharmonicity(signal: &[f32]) -> f32 {
+    run_detector(signal)
+        .iter()
+        .find(|event| event.kind == EventKind::NoteOff)
+        .map(|event| event.inharmonicity)
+        .expect("the note ends")
+}
+
+fn with_noise(signal: Vec<f32>, amplitude: f32) -> Vec<f32> {
+    let duration_seconds = signal.len() as f32 / SAMPLE_RATE;
+    signal
+        .iter()
+        .zip(noise(duration_seconds, amplitude))
+        .map(|(sample, noise_sample)| sample + noise_sample)
+        .collect()
+}
+
+/// A2 (MIDI 45) on each string, low first: E17, A12, D7, G2. The open-string values are
+/// plausible for a roundwound set, and B grows as 2^(fret / 6) as the string is stopped shorter.
+const A2_CANDIDATE_INHARMONICITY: [f32; 4] = [
+    2.5e-4 * 7.127,
+    1.0e-4 * 4.0,
+    4.0e-5 * 2.245,
+    1.6e-5 * 1.26,
+];
+
+fn closest_candidate(measured: f32) -> usize {
+    A2_CANDIDATE_INHARMONICITY
+        .iter()
+        .map(|candidate| (measured / candidate).ln().abs())
+        .enumerate()
+        .min_by(|left, right| left.1.total_cmp(&right.1))
+        .map(|(index, _)| index)
+        .expect("four candidates")
+}
+
+#[test]
+fn measures_the_inharmonicity_of_a_sustained_stiff_string() {
+    A2_CANDIDATE_INHARMONICITY.iter().for_each(|&inharmonicity| {
+        let signal = [stiff_string_pluck(45, inharmonicity, 0.8), silence(0.3)].concat();
+        let measured = measured_inharmonicity(&signal);
+        assert!(
+            (measured / inharmonicity - 1.0).abs() < 0.15,
+            "B {inharmonicity:e} measured as {measured:e}"
+        );
+    });
+}
+
+#[test]
+fn tells_the_string_of_one_pitch_apart_by_its_inharmonicity() {
+    A2_CANDIDATE_INHARMONICITY
+        .iter()
+        .enumerate()
+        .for_each(|(string_index, &inharmonicity)| {
+            let signal = with_noise(
+                [stiff_string_pluck(45, inharmonicity, 0.8), silence(0.3)].concat(),
+                0.003,
+            );
+            assert_eq!(
+                closest_candidate(measured_inharmonicity(&signal)),
+                string_index,
+                "string {string_index}"
+            );
+        });
+}
+
+#[test]
+fn reports_no_inharmonicity_for_a_note_too_short_to_measure() {
+    let signal = [stiff_string_pluck(45, 4.0e-4, 0.12), silence(0.3)].concat();
+    assert_eq!(measured_inharmonicity(&signal), 0.0);
+}

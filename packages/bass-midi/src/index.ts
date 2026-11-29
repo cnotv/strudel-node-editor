@@ -7,6 +7,12 @@ export {
   fretPositions,
   lowestStringPosition
 } from './fretboard'
+export {
+  buildStringModel,
+  guessStringPosition,
+  predictInharmonicity,
+  stringCalibrationSteps
+} from './stringGuess'
 export { tuneString } from './tuner'
 export { BASS_FRET_COUNT, BASS_OPEN_STRING_MIDI } from './config'
 export type * from './types'

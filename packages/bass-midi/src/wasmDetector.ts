@@ -56,7 +56,8 @@ export const createWasmDetector = (
         kind: floats[offset] === 1 ? 'on' : 'off',
         midi: floats[offset + 1],
         velocity: floats[offset + 2],
-        frame: startFrame + floats[offset + 3]
+        frame: startFrame + floats[offset + 3],
+        inharmonicity: floats[offset + 4]
       }
     })
   }

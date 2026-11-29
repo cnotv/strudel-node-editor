@@ -4,12 +4,14 @@
 //! instantiate the module synchronously and drive it through one shared input buffer.
 
 mod decimate;
+mod inharmonicity;
 mod mpm;
 mod segmenter;
 
 pub use segmenter::{EventKind, NoteEvent, Params};
 
 use decimate::Decimator;
+use inharmonicity::{estimate_inharmonicity, hann_window, ANALYSIS_LENGTH};
 use segmenter::{Reading, Segmenter, Timing, WindowAction};
 
 const ANALYSIS_RATE: f32 = 12_000.0;
@@ -26,7 +28,7 @@ const LOWEST_MIDI: f32 = 28.0;
 const HIGHEST_MIDI: f32 = 67.0;
 pub const INPUT_CAPACITY: usize = 4096;
 const EVENT_CAPACITY: usize = 64;
-const FLOATS_PER_EVENT: usize = 4;
+const FLOATS_PER_EVENT: usize = 5;
 
 pub struct Detector {
     decimator: Decimator,
@@ -46,6 +48,13 @@ pub struct Detector {
     events: Vec<NoteEvent>,
     input: Vec<f32>,
     event_floats: Vec<f32>,
+    /// Decimated samples of the sounding note, from its note on, for the inharmonicity.
+    note_samples: Vec<f32>,
+    note_fill: usize,
+    sounding_midi: Option<u8>,
+    /// B of the sounding note once measured, 0 until then.
+    note_inharmonicity: f32,
+    hann: Vec<f32>,
 }
 
 /// Fractional MIDI pitch, so the segmenter can average readings before rounding them.
@@ -89,6 +98,11 @@ impl Detector {
             events: Vec::with_capacity(EVENT_CAPACITY),
             input: vec![0.0; INPUT_CAPACITY],
             event_floats: vec![0.0; EVENT_CAPACITY * FLOATS_PER_EVENT],
+            note_samples: vec![0.0; ANALYSIS_LENGTH],
+            note_fill: 0,
+            sounding_midi: None,
+            note_inharmonicity: 0.0,
+            hann: hann_window(ANALYSIS_LENGTH),
             decimator,
         }
     }
@@ -121,11 +135,50 @@ impl Detector {
                 .frequency
                 .and_then(|frequency| frequency_to_pitch(frequency, self.params.a4_hz)),
         };
+        let first_new_event = self.events.len();
         let action = self
             .segmenter
             .step(&reading, &self.params, &self.timing, &mut self.events);
+        self.track_sounding_note(first_new_event);
         if action == WindowAction::RestartAtOnset {
             self.valid_length = HOP_LENGTH;
+        }
+    }
+
+    /// Note offs carry the B measured during their note; note ons start a new measurement.
+    fn track_sounding_note(&mut self, first_new_event: usize) {
+        (first_new_event..self.events.len()).for_each(|index| {
+            let event = &mut self.events[index];
+            match event.kind {
+                EventKind::NoteOff => {
+                    event.inharmonicity = self.note_inharmonicity;
+                    self.sounding_midi = None;
+                }
+                EventKind::NoteOn => {
+                    self.sounding_midi = Some(event.midi);
+                    self.note_fill = 0;
+                    self.note_inharmonicity = 0.0;
+                }
+            }
+        });
+    }
+
+    fn collect_note_sample(&mut self, sample: f32) {
+        let Some(midi) = self.sounding_midi.filter(|_| self.note_fill < ANALYSIS_LENGTH) else {
+            return;
+        };
+        self.note_samples[self.note_fill] = sample;
+        self.note_fill += 1;
+        if self.note_fill == ANALYSIS_LENGTH {
+            let fundamental_guess =
+                self.params.a4_hz * 2f32.powf((f32::from(midi) - 69.0) / 12.0);
+            self.note_inharmonicity = estimate_inharmonicity(
+                &self.note_samples,
+                &self.hann,
+                self.decimator.output_rate,
+                fundamental_guess,
+            )
+            .unwrap_or(0.0);
         }
     }
 
@@ -134,6 +187,7 @@ impl Detector {
         let Some(decimated) = self.decimator.push(sample) else {
             return;
         };
+        self.collect_note_sample(decimated);
         self.window[WINDOW_LENGTH - HOP_LENGTH + self.hop_fill] = decimated;
         self.hop_fill += 1;
         if self.hop_fill == HOP_LENGTH {
@@ -174,6 +228,7 @@ impl Detector {
             self.event_floats[offset + 1] = f32::from(event.midi);
             self.event_floats[offset + 2] = event.velocity;
             self.event_floats[offset + 3] = (event.frame as i64 - call_start_frame as i64) as f32;
+            self.event_floats[offset + 4] = event.inharmonicity;
         });
         self.events.len()
     }
@@ -216,9 +271,10 @@ pub unsafe extern "C" fn bass_midi_input_ptr(detector: *mut Detector) -> *mut f3
 }
 
 /// Runs the first `frame_count` input samples and returns how many events they produced.
-/// Each event is four floats at `bass_midi_events_ptr`: kind (1 on, 0 off), MIDI note,
-/// velocity, and its frame relative to the first sample of this call (negative when the
-/// note began in an earlier call).
+/// Each event is five floats at `bass_midi_events_ptr`: kind (1 on, 0 off), MIDI note,
+/// velocity, its frame relative to the first sample of this call (negative when the note
+/// began in an earlier call), and on a note off the string's inharmonicity B measured during
+/// the note (0 when the note was too short or unclear to measure).
 ///
 /// # Safety
 /// `detector` must be live.

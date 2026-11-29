@@ -38,15 +38,19 @@ describe('alignNotesToStart', () => {
 describe('createNotePairer', () => {
   it('closes a note on with the matching note off', () => {
     const pairNote = createNotePairer()
-    expect(pairNote({ kind: 'on', midi: 33, velocity: 0.5, time: 1 })).toEqual({
+    expect(pairNote({ kind: 'on', midi: 33, velocity: 0.5, time: 1, inharmonicity: 0 })).toEqual({
       noteOn: { midi: 33, velocity: 0.5, time: 1 }
     })
-    expect(pairNote({ kind: 'off', midi: 33, velocity: 0, time: 1.25 })).toEqual({
-      noteOff: { midi: 33, velocity: 0.5, time: 1, duration: 0.25 }
+    expect(
+      pairNote({ kind: 'off', midi: 33, velocity: 0, time: 1.25, inharmonicity: 4e-4 })
+    ).toEqual({
+      noteOff: { midi: 33, velocity: 0.5, time: 1, duration: 0.25, inharmonicity: 4e-4 }
     })
   })
 
   it('ignores a note off with no open note', () => {
-    expect(createNotePairer()({ kind: 'off', midi: 40, velocity: 0, time: 2 })).toEqual({})
+    expect(
+      createNotePairer()({ kind: 'off', midi: 40, velocity: 0, time: 2, inharmonicity: 0 })
+    ).toEqual({})
   })
 })

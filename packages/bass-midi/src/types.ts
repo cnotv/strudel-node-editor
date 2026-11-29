@@ -24,6 +24,8 @@ export interface DetectorEvent {
   midi: number
   velocity: number
   frame: number
+  /** On a note off, the string's inharmonicity B measured while it sounded; 0 when unmeasured. */
+  inharmonicity: number
 }
 
 /** A detector event timed in seconds on the AudioContext clock. */
@@ -32,6 +34,7 @@ export interface TimedDetectorEvent {
   midi: number
   velocity: number
   time: number
+  inharmonicity: number
 }
 
 export interface BassNoteOnEvent {
@@ -45,6 +48,8 @@ export interface BassNoteOnEvent {
 /** A finished note, shaped like the editor's MIDI export note. */
 export interface BassNoteEvent extends BassNoteOnEvent {
   duration: number
+  /** The string's inharmonicity B, for `guessStringPosition`; 0 when the note was too short. */
+  inharmonicity?: number
 }
 
 export interface PairedNote {
@@ -138,4 +143,24 @@ export interface StringTuning {
   stringName: string
   /** Positive when sharp, negative when flat. */
   cents: number
+}
+
+/** One calibration pluck and the inharmonicity its note off reported. */
+export interface StringMeasurement extends FretPosition {
+  inharmonicity: number
+}
+
+/** A string's inharmonicity along the neck: B at the open string times e^(growth * fret). */
+export interface StringInharmonicity {
+  openInharmonicity: number
+  growthPerFret: number
+}
+
+/** One curve per string, low E first. */
+export type StringModel = StringInharmonicity[]
+
+export interface StringGuess {
+  position: FretPosition
+  /** 0 to 1; 0 when the guess fell back to the lowest string. */
+  confidence: number
 }

@@ -48,7 +48,8 @@ export const createNotePairer = (): ((event: TimedDetectorEvent) => PairedNote) 
       midi: openNote.midi,
       velocity: openNote.velocity,
       time: openNote.time,
-      duration: event.time - openNote.time
+      duration: event.time - openNote.time,
+      inharmonicity: event.inharmonicity
     }
     openNote = undefined
     return { noteOff }

@@ -25,6 +25,25 @@ const pluck = (midiNote: number, durationSeconds: number): Float32Array => {
   )
 }
 
+const stiffStringPluck = (midiNote: number, inharmonicity: number, durationSeconds: number) => {
+  const fundamental = midiToFrequency(midiNote)
+  return Float32Array.from(
+    { length: Math.round(durationSeconds * SAMPLE_RATE) },
+    (_, frameIndex) => {
+      const time = frameIndex / SAMPLE_RATE
+      const wave = Array.from({ length: 16 }, (_unused, partialIndex) => {
+        const partial = partialIndex + 1
+        const frequency = partial * fundamental * Math.sqrt(1 + inharmonicity * partial ** 2)
+        return (
+          (Math.exp(-(1.5 + 0.8 * partial) * time) * Math.sin(2 * Math.PI * frequency * time)) /
+          partial
+        )
+      }).reduce((sum, partialSample) => sum + partialSample, 0)
+      return 0.3 * Math.min(frameIndex / 96, 1) * wave
+    }
+  )
+}
+
 const silence = (durationSeconds: number): Float32Array =>
   new Float32Array(Math.round(durationSeconds * SAMPLE_RATE))
 
@@ -64,6 +83,13 @@ describe('createWasmDetector with the committed bass_midi.wasm', () => {
         expect(Math.abs(onsetSeconds - [0.2, 0.7, 1.1][noteIndex])).toBeLessThan(0.025)
       })
     expect(events.filter((event) => event.kind === 'off')).toHaveLength(3)
+  })
+
+  it('reports the inharmonicity of a sustained note on its note off', () => {
+    const events = runDetector(concatenate([stiffStringPluck(45, 4e-4, 0.8), silence(0.3)]))
+    expect(events.find((event) => event.kind === 'on')?.inharmonicity).toBe(0)
+    const measured = events.find((event) => event.kind === 'off')?.inharmonicity ?? 0
+    expect(Math.abs(measured / 4e-4 - 1)).toBeLessThan(0.15)
   })
 
   it('stays quiet on silence', () => {

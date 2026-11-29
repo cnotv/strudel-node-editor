@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBassMidi, listAudioInputs } from '@webgamekit/bass-midi'
 import type { BassMidiOptions } from '@webgamekit/bass-midi'
-import { BASS_ALL_FRETS_STORAGE_KEY } from '../config'
+import { BASS_ALL_FRETS_STORAGE_KEY, BASS_SHOW_MIDI_STORAGE_KEY } from '../config'
 import BassTab from './BassTab.vue'
 
 vi.mock('@webgamekit/bass-midi', async (importOriginal) => {
@@ -21,6 +21,7 @@ const findButton = (wrapper: ReturnType<typeof mount>, label: string) =>
 describe('BassTab', () => {
   beforeEach(() => {
     localStorage.removeItem(BASS_ALL_FRETS_STORAGE_KEY)
+    localStorage.removeItem(BASS_SHOW_MIDI_STORAGE_KEY)
     vi.mocked(listAudioInputs).mockResolvedValue([])
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOn?.({ midi: 28, time: 1, velocity: 0.7 })
@@ -46,9 +47,9 @@ describe('BassTab', () => {
     expect(createBassMidi).toHaveBeenCalledWith(
       expect.objectContaining({ deviceId: undefined, inputChannel: 0, params: { gateDb: -45 } })
     )
-    expect(wrapper.find('.strudel-bass__heard').text()).toBe('A4 · MIDI 37')
+    expect(wrapper.find('.strudel-bass__heard').text()).toBe('A4')
     expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(1)
-    expect(wrapper.find('.strudel-bass__log').text()).toContain('E0 · MIDI 28')
+    expect(wrapper.find('.strudel-bass__log').text()).toContain('E0  vel')
   })
 
   it('marks every place the note can be played when asked, and remembers it', async () => {
@@ -61,6 +62,19 @@ describe('BassTab', () => {
 
     expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(2)
     expect(localStorage.getItem(BASS_ALL_FRETS_STORAGE_KEY)).toBe('true')
+  })
+
+  it('adds MIDI numbers when asked, and remembers it', async () => {
+    const wrapper = mount(BassTab)
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    await wrapper.find('#strudel-bass-show-midi').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.strudel-bass__heard').text()).toBe('A4 · MIDI 37')
+    expect(wrapper.find('.strudel-bass__log').text()).toContain('E0 · MIDI 28')
+    expect(localStorage.getItem(BASS_SHOW_MIDI_STORAGE_KEY)).toBe('true')
   })
 
   it('copies the take as JSON timed from its first note', async () => {

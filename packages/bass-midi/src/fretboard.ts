@@ -33,10 +33,18 @@ export const lowestFretPosition = (midiNote: number): FretPosition | null =>
   )
 
 /**
- * How a played note reads on a bass: its tablature position, then its MIDI number.
+ * How a played note reads on a bass: its tablature position, then optionally its MIDI number.
  * @param midiNote MIDI note number.
  * @param position Where it was played, if known.
- * @returns A label such as `E9 · MIDI 37`, or `MIDI 20` when no string reaches the note.
+ * @param withMidi Whether to add the MIDI number. Default true.
+ * @returns A label such as `E9 · MIDI 37` or `E9`, or `MIDI 20` when no string reaches the note.
  */
-export const formatBassNote = (midiNote: number, position: FretPosition | null): string =>
-  position ? `${formatFretPosition(position)} · MIDI ${midiNote}` : `MIDI ${midiNote}`
+export const formatBassNote = (
+  midiNote: number,
+  position: FretPosition | null,
+  withMidi = true
+): string => {
+  if (!position) return `MIDI ${midiNote}`
+  const tablature = formatFretPosition(position)
+  return withMidi ? `${tablature} · MIDI ${midiNote}` : tablature
+}

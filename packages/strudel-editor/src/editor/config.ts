@@ -1619,6 +1619,7 @@ export const BASS_GATE_MIN_DB = -70
 export const BASS_GATE_MAX_DB = -20
 
 export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
+export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
 
 /** Tempo written into a downloaded bass take; notes keep their real timing in seconds. */
 export const BASS_EXPORT_BEATS_PER_MINUTE = 120

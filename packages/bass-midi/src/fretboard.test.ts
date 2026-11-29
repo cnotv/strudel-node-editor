@@ -50,4 +50,11 @@ describe('formatBassNote', () => {
   ])('shows MIDI %i at %o as %s', (midiNote, position, expected) => {
     expect(formatBassNote(midiNote, position)).toBe(expected)
   })
+
+  it.each([
+    [37, { stringIndex: 0, fret: 9 }, 'E9'],
+    [20, null, 'MIDI 20']
+  ])('leaves out the MIDI number of %i at %o when asked: %s', (midiNote, position, expected) => {
+    expect(formatBassNote(midiNote, position, false)).toBe(expected)
+  })
 })

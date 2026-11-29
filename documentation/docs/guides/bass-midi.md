@@ -9,11 +9,11 @@ it hears, live, as a MIDI note event. The editor's **Bass** tab
 (`?tab=bass`) is a small front end for it:
 
 - **Play** (beside the gate) starts and stops listening.
-- The note sounding now shows as its tablature position and its MIDI number: `E0 · MIDI 28`
-  for the open low E, `A4 · MIDI 37` for the fourth fret of the A string. Pitch alone cannot
-  tell which string was played, so the position is always the lowest fret that gives the note.
-  It is marked on a 24-fret fretboard; **All frets** marks every other place the same note can
-  be played, and the page remembers that choice.
+- The note sounding now shows as its tablature position: `E0` for the open low E, `A4` for the
+  fourth fret of the A string. Pitch alone cannot tell which string was played, so the position
+  is always the lowest fret that gives the note. **MIDI** adds the MIDI number (`A4 · MIDI 37`)
+  there and in the log. The position is marked on a 24-fret fretboard, and **All frets** marks
+  every other place the same note can be played. The page remembers both choices.
 - **Tune** (the gauge) shows the nearest open string and how many cents it is sharp or flat,
   with a meter; within 3 cents it reads _in tune_. It starts listening if needed.
 - Each finished note goes into the note log. **Download MIDI** saves the take as a `.mid` file

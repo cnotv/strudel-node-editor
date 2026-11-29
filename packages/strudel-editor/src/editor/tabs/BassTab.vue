@@ -34,6 +34,7 @@ import {
   BASS_IN_TUNE_CENTS,
   BASS_INPUT_CHANNEL_OPTIONS,
   BASS_LOG_LIMIT,
+  BASS_SHOW_MIDI_STORAGE_KEY,
   BASS_TUNER_HOLD_READINGS,
   BASS_TUNER_METER_CENTS,
   BASS_TUNER_SMOOTHING_READINGS
@@ -51,9 +52,9 @@ const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
 const heardPosition = ref<FretPosition | null>(null)
 const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
+const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
 const recentFrequencies = ref<number[]>([])
-const logLines = ref<string[]>([])
 const recordedNotes = ref<BassNoteEvent[]>([])
 const copyStatus = ref('')
 const bassMidi = shallowRef<BassMidiHandle>()
@@ -76,8 +77,16 @@ const markedPositions = computed<FretPosition[]>(() => {
   return heardPosition.value ? [heardPosition.value] : []
 })
 
-const heardLabel = computed(() =>
-  heardMidi.value === null ? '-' : formatBassNote(heardMidi.value, heardPosition.value)
+const labelNote = (midiNote: number): string =>
+  formatBassNote(midiNote, lowestFretPosition(midiNote), showMidi.value)
+
+const heardLabel = computed(() => (heardMidi.value === null ? '-' : labelNote(heardMidi.value)))
+
+const logLines = computed(() =>
+  recordedNotes.value
+    .slice(-BASS_LOG_LIMIT)
+    .toReversed()
+    .map((note) => formatNoteLog(note, labelNote(note.midi)))
 )
 
 const tuning = computed(() => {
@@ -97,13 +106,10 @@ const tuning = computed(() => {
 })
 
 watch(showAllPositions, (showAll) => writeStorage(BASS_ALL_FRETS_STORAGE_KEY, String(showAll)))
+watch(showMidi, (show) => writeStorage(BASS_SHOW_MIDI_STORAGE_KEY, String(show)))
 
 const refreshDevices = async (): Promise<void> => {
   inputDevices.value = await listAudioInputs()
-}
-
-const appendLogLine = (line: string): void => {
-  logLines.value = [line, ...logLines.value].slice(0, BASS_LOG_LIMIT)
 }
 
 const createPitchTracker = (): ((frequency: number | null) => void) => {
@@ -138,7 +144,6 @@ const startListening = async (): Promise<void> => {
         heardPosition.value = lowestFretPosition(note.midi)
       },
       onNoteOff: (note) => {
-        appendLogLine(formatNoteLog(note, formatBassNote(note.midi, heardPosition.value)))
         recordedNotes.value = [...recordedNotes.value, note]
         heardMidi.value = null
       },
@@ -277,6 +282,8 @@ onBeforeUnmount(() => {
       <label for="strudel-bass-all-positions" title="Mark every place the note can be played"
         >All frets</label
       >
+      <Checkbox id="strudel-bass-show-midi" v-model="showMidi" />
+      <label for="strudel-bass-show-midi" title="Show each note's MIDI number">MIDI</label>
     </div>
     <AccordionItem value="input">
       <AccordionTrigger>Input</AccordionTrigger>
@@ -375,6 +382,10 @@ onBeforeUnmount(() => {
 
 .strudel-bass__option {
   gap: var(--spacing-2);
+}
+
+.strudel-bass__option label:not(:last-child) {
+  margin-right: var(--spacing-2);
 }
 
 .strudel-bass__error {

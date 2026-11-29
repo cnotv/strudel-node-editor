@@ -9,12 +9,17 @@ it hears, live, as a MIDI note event. The editor's **Bass** tab
 (`?tab=bass`) is a small front end for it:
 
 - **Play** (beside the gate) starts and stops listening.
-- The note sounding now is named the way a bass player reads it, then as a note: `E1` for the
-  open low E, `E9 - C#2` for the ninth fret of the E string. It is marked on a 24-fret
-  fretboard, and **All frets** marks every other place the same note can be played.
+- The note sounding now shows as its tablature position and its MIDI number: `E0 · MIDI 28`
+  for the open low E, `A4 · MIDI 37` for the fourth fret of the A string. Pitch alone cannot
+  tell which string was played, so the position is always the lowest fret that gives the note.
+  It is marked on a 24-fret fretboard; **All frets** marks every other place the same note can
+  be played, and the page remembers that choice.
 - **Tune** (the gauge) shows the nearest open string and how many cents it is sharp or flat,
   with a meter; within 3 cents it reads _in tune_. It starts listening if needed.
-- Each finished note goes into the note log. The input settings and the log collapse.
+- Each finished note goes into the note log. **Download MIDI** saves the take as a `.mid` file
+  and **Copy JSON** copies it as a list of `{ midi, time, duration, velocity }`, both timed from
+  the first note, for a DAW or another library to load. The input settings sit above the log,
+  collapsed.
 
 Nothing is played back.
 
@@ -41,11 +46,10 @@ fretPositions(33) // [{ stringIndex: 0, fret: 5 }, { stringIndex: 1, fret: 0 }]
 await bassMidi.stop()
 ```
 
-Pitch alone cannot tell which string a note was played on, so `createPositionPicker()` guesses
-one: an open string when one gives the note, else the string of the last note when it reaches,
-else the position closest in frets to the last one. `formatBassNote(midi, position)` gives the
-`E9 - C#2` label, and `tuneString(frequency)` the nearest open string and its offset in cents,
-for the readings `onPitch` delivers about fifty times a second.
+`lowestFretPosition(midi)` gives the lowest-fret position of a note, `formatBassNote(midi,
+position)` its `A4 · MIDI 37` label, `alignNotesToStart(notes)` a take timed from its first
+note, and `tuneString(frequency)` the nearest open string and its offset in cents, for the
+readings `onPitch` delivers about fifty times a second.
 
 Times are seconds on `bassMidi.audioContext`'s clock and mark when the note was played, not
 when it was recognised, so a game can score timing against them. A finished note has the same

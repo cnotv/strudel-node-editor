@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Midi } from '@tonejs/midi'
-import { buildPatternMidi } from './patternMidi'
+import { buildNotesMidi, buildPatternMidi } from './patternMidi'
 
 const parse = (bytes: Uint8Array): Midi => new Midi(bytes)
 
@@ -51,5 +51,19 @@ describe('buildPatternMidi', () => {
 
     expect(midi.tracks[0].notes[0].midi).toBe(69)
     expect(midi.tracks[0].notes[0].time).toBe(0)
+  })
+})
+
+describe('buildNotesMidi', () => {
+  it('writes notes timed in seconds onto a named track', () => {
+    const file = new Midi(
+      buildNotesMidi(
+        [{ trackName: 'bass', midi: 37, time: 0.5, duration: 0.25, velocity: 0.8 }],
+        120
+      )
+    )
+
+    expect(file.tracks[0].name).toBe('bass')
+    expect(file.tracks[0].notes[0]).toMatchObject({ midi: 37, time: 0.5, duration: 0.25 })
   })
 })

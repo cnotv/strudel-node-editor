@@ -408,6 +408,16 @@ export type StrudelAddress = {
   modeName?: string
 }
 
+/** A note as a standard MIDI file stores it, timed in seconds from the start of the file. */
+export type MidiFileNote = {
+  trackName: string
+  midi: number
+  time: number
+  duration: number
+  /** 0 to 1. */
+  velocity: number
+}
+
 export type StrudelTabId =
   | 'hints'
   | 'import'

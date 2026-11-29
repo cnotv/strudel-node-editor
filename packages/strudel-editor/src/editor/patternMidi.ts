@@ -7,15 +7,7 @@ import {
   STRUDEL_DRUM_MIDI_NOTES,
   STRUDEL_EXPORT_DEFAULT_VELOCITY
 } from './config'
-import type { StrudelScheduledHap } from './types'
-
-type MidiNote = {
-  trackName: string
-  midi: number
-  time: number
-  duration: number
-  velocity: number
-}
+import type { MidiFileNote, StrudelScheduledHap } from './types'
 
 const DRUM_TRACK_NAME = 'drums'
 const SECONDS_PER_MINUTE = 60
@@ -54,9 +46,9 @@ const toVelocity = (value: Record<string, unknown>): number => {
   return Math.min(Math.max(velocity * gain, 0), 1)
 }
 
-const toMidiNote =
+const toMidiFileNote =
   (beginCycle: number, cyclesPerSecond: number) =>
-  (event: StrudelScheduledHap): MidiNote[] => {
+  (event: StrudelScheduledHap): MidiFileNote[] => {
     const value = isRecord(event.value) ? event.value : undefined
     const key = value === undefined ? undefined : resolveKey(value)
     return key === undefined || value === undefined
@@ -71,11 +63,41 @@ const toMidiNote =
         ]
   }
 
-const groupByTrack = (notes: MidiNote[]): Map<string, MidiNote[]> =>
+const groupByTrack = (notes: MidiFileNote[]): Map<string, MidiFileNote[]> =>
   notes.reduce(
     (tracks, note) => tracks.set(note.trackName, [...(tracks.get(note.trackName) ?? []), note]),
-    new Map<string, MidiNote[]>()
+    new Map<string, MidiFileNote[]>()
   )
+
+/**
+ * A standard MIDI file of notes: one track per track name, drums on the General MIDI
+ * percussion channel and every other track on its own channel.
+ * @param notes - the notes, timed in seconds from the start of the file
+ * @param beatsPerMinute - the file's tempo, which notes use to turn seconds into ticks
+ * @returns the file's bytes
+ */
+export const buildNotesMidi = (notes: MidiFileNote[], beatsPerMinute: number): Uint8Array => {
+  const midi = new Midi()
+  // Before any note is added: notes convert their seconds to ticks at this tempo.
+  midi.header.setTempo(beatsPerMinute)
+  const pitchedChannels = Array.from(
+    { length: MIDI_CHANNEL_COUNT },
+    (_, channel) => channel
+  ).filter((channel) => channel !== MIDI_DRUM_CHANNEL)
+  const trackEntries = [...groupByTrack(notes).entries()]
+  trackEntries.forEach(([trackName, trackNotes], trackIndex) => {
+    const track = midi.addTrack()
+    track.name = trackName
+    track.channel =
+      trackName === DRUM_TRACK_NAME
+        ? MIDI_DRUM_CHANNEL
+        : pitchedChannels[trackIndex % pitchedChannels.length]
+    trackNotes.forEach(({ midi: key, time, duration, velocity }) =>
+      track.addNote({ midi: key, time, duration, velocity })
+    )
+  })
+  return midi.toArray()
+}
 
 /**
  * A standard MIDI file of a pattern's notes: one track per sound, drums on the General MIDI
@@ -89,26 +111,8 @@ const groupByTrack = (notes: MidiNote[]): Map<string, MidiNote[]> =>
 export const buildPatternMidi = (
   events: StrudelScheduledHap[],
   timing: { beginCycle: number; cyclesPerSecond: number }
-): Uint8Array => {
-  const midi = new Midi()
-  // Before any note is added: notes convert their seconds to ticks at this tempo.
-  midi.header.setTempo(timing.cyclesPerSecond * SECONDS_PER_MINUTE * STRUDEL_BEATS_PER_CYCLE)
-  const tracks = groupByTrack(events.flatMap(toMidiNote(timing.beginCycle, timing.cyclesPerSecond)))
-  const pitchedChannels = Array.from(
-    { length: MIDI_CHANNEL_COUNT },
-    (_, channel) => channel
-  ).filter((channel) => channel !== MIDI_DRUM_CHANNEL)
-  const trackEntries = [...tracks.entries()]
-  trackEntries.forEach(([trackName, notes], trackIndex) => {
-    const track = midi.addTrack()
-    track.name = trackName
-    track.channel =
-      trackName === DRUM_TRACK_NAME
-        ? MIDI_DRUM_CHANNEL
-        : pitchedChannels[trackIndex % pitchedChannels.length]
-    notes.forEach(({ midi: key, time, duration, velocity }) =>
-      track.addNote({ midi: key, time, duration, velocity })
-    )
-  })
-  return midi.toArray()
-}
+): Uint8Array =>
+  buildNotesMidi(
+    events.flatMap(toMidiFileNote(timing.beginCycle, timing.cyclesPerSecond)),
+    timing.cyclesPerSecond * SECONDS_PER_MINUTE * STRUDEL_BEATS_PER_CYCLE
+  )

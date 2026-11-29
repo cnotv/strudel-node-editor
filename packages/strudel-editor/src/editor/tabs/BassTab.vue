@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Gauge, Play, Square } from 'lucide-vue-next'
 import {
+  alignNotesToStart,
   createBassMidi,
-  createPositionPicker,
   formatBassNote,
   formatNoteLog,
   fretPositions,
   listAudioInputs,
+  lowestFretPosition,
   tuneString
 } from '@webgamekit/bass-midi'
-import type { BassMidiHandle, FretPosition } from '@webgamekit/bass-midi'
+import type { BassMidiHandle, BassNoteEvent, FretPosition } from '@webgamekit/bass-midi'
+import Button from '../../components/ui/button/Button.vue'
+import { readStorage, writeStorage } from '../../utils/storage'
 import IconButton from '../../components/IconButton.vue'
 import {
   Accordion,
@@ -22,6 +25,9 @@ import Checkbox from '../../components/ui/checkbox/Checkbox.vue'
 import Select from '../../components/ui/select/Select.vue'
 import Slider from '../../components/ui/slider/Slider.vue'
 import {
+  BASS_ALL_FRETS_STORAGE_KEY,
+  BASS_EXPORT_BEATS_PER_MINUTE,
+  BASS_EXPORT_FILE_NAME,
   BASS_GATE_DEFAULT_DB,
   BASS_GATE_MAX_DB,
   BASS_GATE_MIN_DB,
@@ -44,10 +50,12 @@ const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
 const heardPosition = ref<FretPosition | null>(null)
-const showAllPositions = ref(false)
+const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
 const recentFrequencies = ref<number[]>([])
 const logLines = ref<string[]>([])
+const recordedNotes = ref<BassNoteEvent[]>([])
+const copyStatus = ref('')
 const bassMidi = shallowRef<BassMidiHandle>()
 
 const isListening = computed(() => listenStatus.value === 'listening')
@@ -88,6 +96,8 @@ const tuning = computed(() => {
   }
 })
 
+watch(showAllPositions, (showAll) => writeStorage(BASS_ALL_FRETS_STORAGE_KEY, String(showAll)))
+
 const refreshDevices = async (): Promise<void> => {
   inputDevices.value = await listAudioInputs()
 }
@@ -115,7 +125,8 @@ const createPitchTracker = (): ((frequency: number | null) => void) => {
 const startListening = async (): Promise<void> => {
   listenStatus.value = 'starting'
   errorMessage.value = ''
-  const pickPosition = createPositionPicker()
+  recordedNotes.value = []
+  copyStatus.value = ''
   try {
     bassMidi.value = await createBassMidi({
       deviceId:
@@ -124,10 +135,11 @@ const startListening = async (): Promise<void> => {
       params: { gateDb: gateDecibels.value[0] },
       onNoteOn: (note) => {
         heardMidi.value = note.midi
-        heardPosition.value = pickPosition(note.midi)
+        heardPosition.value = lowestFretPosition(note.midi)
       },
       onNoteOff: (note) => {
         appendLogLine(formatNoteLog(note, formatBassNote(note.midi, heardPosition.value)))
+        recordedNotes.value = [...recordedNotes.value, note]
         heardMidi.value = null
       },
       onPitch: createPitchTracker()
@@ -160,6 +172,33 @@ const toggleTuning = (): void => {
   if (isTuning.value && !isListening.value) void startListening()
 }
 
+const downloadMidi = async (): Promise<void> => {
+  const [{ buildNotesMidi }, { downloadExportFile }] = await Promise.all([
+    import('../patternMidi'),
+    import('../strudelOfflineRender')
+  ])
+  const notes = alignNotesToStart(recordedNotes.value).map((note) => ({
+    ...note,
+    trackName: 'bass'
+  }))
+  downloadExportFile(
+    buildNotesMidi(notes, BASS_EXPORT_BEATS_PER_MINUTE),
+    BASS_EXPORT_FILE_NAME,
+    'midi'
+  )
+}
+
+const copyJson = async (): Promise<void> => {
+  try {
+    await navigator.clipboard.writeText(
+      JSON.stringify(alignNotesToStart(recordedNotes.value), null, 2)
+    )
+    copyStatus.value = 'Copied'
+  } catch {
+    copyStatus.value = 'Copy failed'
+  }
+}
+
 const onGateChange = (value: number[]): void => {
   gateDecibels.value = value
   bassMidi.value?.setParams({ gateDb: value[0] })
@@ -175,30 +214,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Accordion class="strudel-bass" type="multiple" :default-value="['input', 'log']">
-    <AccordionItem value="input">
-      <AccordionTrigger>Input</AccordionTrigger>
-      <AccordionContent>
-        <div class="strudel-bass__input">
-          <p class="strudel-bass__intro">
-            Plug a bass into an audio interface and play: each note is detected live and logged as
-            MIDI. Nothing is played back.
-          </p>
-          <Select
-            v-model="selectedDeviceId"
-            :options="deviceOptions"
-            :disabled="isListening"
-            aria-label="Audio input device"
-          />
-          <Select
-            v-model="selectedChannel"
-            :options="BASS_INPUT_CHANNEL_OPTIONS"
-            :disabled="isListening"
-            aria-label="Input channel"
-          />
-        </div>
-      </AccordionContent>
-    </AccordionItem>
+  <Accordion class="strudel-bass" type="multiple" :default-value="['log']">
     <div class="strudel-bass__gate">
       <IconButton
         :title="isListening ? 'Stop listening' : 'Start listening'"
@@ -262,6 +278,29 @@ onBeforeUnmount(() => {
         >All frets</label
       >
     </div>
+    <AccordionItem value="input">
+      <AccordionTrigger>Input</AccordionTrigger>
+      <AccordionContent>
+        <div class="strudel-bass__input">
+          <p class="strudel-bass__intro">
+            Plug a bass into an audio interface and play: each note is detected live and logged as
+            MIDI. Nothing is played back.
+          </p>
+          <Select
+            v-model="selectedDeviceId"
+            :options="deviceOptions"
+            :disabled="isListening"
+            aria-label="Audio input device"
+          />
+          <Select
+            v-model="selectedChannel"
+            :options="BASS_INPUT_CHANNEL_OPTIONS"
+            :disabled="isListening"
+            aria-label="Input channel"
+          />
+        </div>
+      </AccordionContent>
+    </AccordionItem>
     <AccordionItem value="log">
       <AccordionTrigger>Note log</AccordionTrigger>
       <AccordionContent>
@@ -275,6 +314,25 @@ onBeforeUnmount(() => {
           </li>
         </ol>
         <p v-else class="strudel-bass__intro">Each note you play is logged here, newest first.</p>
+        <div class="strudel-bass__export">
+          <Button
+            size="sm"
+            variant="outline"
+            :disabled="recordedNotes.length === 0"
+            @click="downloadMidi"
+          >
+            Download MIDI
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            :disabled="recordedNotes.length === 0"
+            @click="copyJson"
+          >
+            Copy JSON
+          </Button>
+          <span class="strudel-bass__label" role="status">{{ copyStatus }}</span>
+        </div>
       </AccordionContent>
     </AccordionItem>
   </Accordion>
@@ -308,7 +366,8 @@ onBeforeUnmount(() => {
 }
 
 .strudel-bass__gate,
-.strudel-bass__option {
+.strudel-bass__option,
+.strudel-bass__export {
   display: flex;
   gap: var(--spacing-3);
   align-items: center;

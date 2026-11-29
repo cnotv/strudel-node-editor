@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createNotePairer, formatNoteLog, midiToNoteName } from './noteEvents'
+import { alignNotesToStart, createNotePairer, formatNoteLog, midiToNoteName } from './noteEvents'
 
 describe('midiToNoteName', () => {
   it('names the open strings of a 4-string bass', () => {
@@ -19,9 +19,19 @@ describe('formatNoteLog', () => {
   })
 
   it('names the note with the label given', () => {
-    expect(formatNoteLog({ midi: 37, time: 1, duration: 0.5, velocity: 0.5 }, 'E9 - C#2')).toBe(
-      '1.000s  E9 - C#2 (37)  vel 0.50  dur 0.500s'
+    expect(formatNoteLog({ midi: 37, time: 1, duration: 0.5, velocity: 0.5 }, 'E9 · MIDI 37')).toBe(
+      '1.000s  E9 · MIDI 37  vel 0.50  dur 0.500s'
     )
+  })
+})
+
+describe('alignNotesToStart', () => {
+  it('times a take from its first note', () => {
+    const take = [
+      { midi: 28, time: 12.5, duration: 0.4, velocity: 0.7 },
+      { midi: 33, time: 13, duration: 0.3, velocity: 0.6 }
+    ]
+    expect(alignNotesToStart(take).map((note) => note.time)).toEqual([0, 0.5])
   })
 })
 

@@ -1618,6 +1618,13 @@ export const BASS_GATE_DEFAULT_DB = -45
 export const BASS_GATE_MIN_DB = -70
 export const BASS_GATE_MAX_DB = -20
 
+export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
+
+/** Tempo written into a downloaded bass take; notes keep their real timing in seconds. */
+export const BASS_EXPORT_BEATS_PER_MINUTE = 120
+
+export const BASS_EXPORT_FILE_NAME = 'bass-take'
+
 /** Cents either side of an open string within which the tuner calls it in tune. */
 export const BASS_IN_TUNE_CENTS = 3
 

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  createPositionPicker,
-  formatBassNote,
-  formatFretPosition,
-  fretPositions
-} from './fretboard'
+import { formatBassNote, formatFretPosition, fretPositions, lowestFretPosition } from './fretboard'
 
 describe('fretPositions', () => {
   it.each([
@@ -35,50 +30,23 @@ describe('formatFretPosition', () => {
   })
 })
 
-describe('createPositionPicker', () => {
-  it('starts at the lowest fret', () => {
-    expect(createPositionPicker()(37)).toEqual({ stringIndex: 1, fret: 4 })
-  })
-
-  it('prefers an open string', () => {
-    const pickPosition = createPositionPicker()
-    pickPosition(37)
-    expect(pickPosition(38)).toEqual({ stringIndex: 2, fret: 0 })
-  })
-
-  it('stays on the string of the last note', () => {
-    const pickPosition = createPositionPicker()
-    pickPosition(28)
-    expect(pickPosition(37)).toEqual({ stringIndex: 0, fret: 9 })
-  })
-
-  it('keeps the hand where it was playing', () => {
-    const pickPosition = createPositionPicker()
-    pickPosition(37)
-    expect(pickPosition(37)).toEqual({ stringIndex: 1, fret: 4 })
-    expect(createPositionPicker()(40)).toEqual({ stringIndex: 2, fret: 2 })
-    const highUp = createPositionPicker()
-    highUp(36)
-    highUp(45)
-    expect(highUp(37)).toEqual({ stringIndex: 1, fret: 4 })
-  })
-
-  it('moves along the neck to follow a high run', () => {
-    const pickPosition = createPositionPicker()
-    pickPosition(52)
-    expect(pickPosition(49)).toEqual({ stringIndex: 3, fret: 6 })
-  })
-
-  it('returns null for a note no string reaches', () => {
-    expect(createPositionPicker()(20)).toBeNull()
+describe('lowestFretPosition', () => {
+  it.each([
+    ['the open low E', 28, { stringIndex: 0, fret: 0 }],
+    ['C#2 on the A string', 37, { stringIndex: 1, fret: 4 }],
+    ['A2 on the G string', 45, { stringIndex: 3, fret: 2 }],
+    ['G4 at the top of the G string', 67, { stringIndex: 3, fret: 24 }],
+    ['nothing below the low E', 20, null]
+  ])('puts %s', (_description, midiNote, expected) => {
+    expect(lowestFretPosition(midiNote)).toEqual(expected)
   })
 })
 
 describe('formatBassNote', () => {
   it.each([
-    [28, { stringIndex: 0, fret: 0 }, 'E1'],
-    [37, { stringIndex: 0, fret: 9 }, 'E9 - C#2'],
-    [37, null, 'C#2']
+    [28, { stringIndex: 0, fret: 0 }, 'E0 · MIDI 28'],
+    [37, { stringIndex: 0, fret: 9 }, 'E9 · MIDI 37'],
+    [20, null, 'MIDI 20']
   ])('shows MIDI %i at %o as %s', (midiNote, position, expected) => {
     expect(formatBassNote(midiNote, position)).toBe(expected)
   })

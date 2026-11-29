@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBassMidi, listAudioInputs } from '@webgamekit/bass-midi'
 import type { BassMidiOptions } from '@webgamekit/bass-midi'
+import { BASS_ALL_FRETS_STORAGE_KEY } from '../config'
 import BassTab from './BassTab.vue'
 
 vi.mock('@webgamekit/bass-midi', async (importOriginal) => {
@@ -11,11 +12,15 @@ vi.mock('@webgamekit/bass-midi', async (importOriginal) => {
 
 const stopBassMidi = vi.fn()
 
+const findTextButton = (wrapper: ReturnType<typeof mount>, text: string) =>
+  wrapper.findAll('button').find((button) => button.text() === text)
+
 const findButton = (wrapper: ReturnType<typeof mount>, label: string) =>
   wrapper.findAll('button').find((button) => button.attributes('aria-label') === label)
 
 describe('BassTab', () => {
   beforeEach(() => {
+    localStorage.removeItem(BASS_ALL_FRETS_STORAGE_KEY)
     vi.mocked(listAudioInputs).mockResolvedValue([])
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOn?.({ midi: 28, time: 1, velocity: 0.7 })
@@ -41,19 +46,38 @@ describe('BassTab', () => {
     expect(createBassMidi).toHaveBeenCalledWith(
       expect.objectContaining({ deviceId: undefined, inputChannel: 0, params: { gateDb: -45 } })
     )
-    expect(wrapper.find('.strudel-bass__heard').text()).toBe('E9 - C#2')
+    expect(wrapper.find('.strudel-bass__heard').text()).toBe('A4 · MIDI 37')
     expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(1)
-    expect(wrapper.find('.strudel-bass__log').text()).toContain('E1 (28)')
+    expect(wrapper.find('.strudel-bass__log').text()).toContain('E0 · MIDI 28')
   })
 
-  it('marks every place the note can be played when asked', async () => {
+  it('marks every place the note can be played when asked, and remembers it', async () => {
     const wrapper = mount(BassTab)
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
     await wrapper.find('#strudel-bass-all-positions').trigger('click')
+    await flushPromises()
 
     expect(wrapper.findAll('.strudel-fretboard__heard')).toHaveLength(2)
+    expect(localStorage.getItem(BASS_ALL_FRETS_STORAGE_KEY)).toBe('true')
+  })
+
+  it('copies the take as JSON timed from its first note', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const wrapper = mount(BassTab)
+    await flushPromises()
+    expect(findTextButton(wrapper, 'Copy JSON')?.attributes('disabled')).toBeDefined()
+
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+    await findTextButton(wrapper, 'Copy JSON')?.trigger('click')
+    await flushPromises()
+
+    expect(JSON.parse(writeText.mock.calls[0][0])).toEqual([
+      { midi: 28, time: 0, duration: 0.4, velocity: 0.7 }
+    ])
   })
 
   it('starts listening and shows the nearest string when tuning', async () => {

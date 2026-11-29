@@ -30,31 +30,9 @@ Nothing is played back.
 
 ## Using the library
 
-```ts
-import { createBassMidi, fretPositions, listAudioInputs } from '@webgamekit/bass-midi'
-
-const bassMidi = await createBassMidi({
-  deviceId: (await listAudioInputs())[0]?.deviceId,
-  inputChannel: 0,
-  onNoteOn: (note) => {}, // { midi, time, velocity }, as soon as the note is recognised
-  onNoteOff: (note) => {}, // { midi, time, duration, velocity }, once it ends
-  onLog: (line) => {}, // "12.345s  E1 (28)  vel 0.72  dur 0.410s"
-  onPitch: (frequency) => {} // hertz, or null while silent
-})
-
-bassMidi.setParams({ gateDb: -50 })
-fretPositions(33) // [{ stringIndex: 0, fret: 5 }, { stringIndex: 1, fret: 0 }]
-await bassMidi.stop()
-```
-
-`lowestStringPosition(midi)` gives a note's position on the lowest string that reaches it,
-`formatBassNote(midi, positions)` its `E17 · MIDI 45` label, `alignNotesToStart(notes)` a take timed from its first
-note, and `tuneString(frequency)` the nearest open string and its offset in cents, for the
-readings `onPitch` delivers about fifty times a second.
-
-Times are seconds on `bassMidi.audioContext`'s clock and mark when the note was played, not
-when it was recognised, so a game can score timing against them. A finished note has the same
-fields as a note from the editor's MIDI export.
+The tab is built on `@webgamekit/bass-midi`, published on npm. Installing it, how notes map to
+MIDI, how one note sits on several frets, the full API and recipes for recording, practice and
+a rhythm game are in [Using @webgamekit/bass-midi](./bass-midi-library.md).
 
 ## How it works
 

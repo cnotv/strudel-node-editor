@@ -51,19 +51,23 @@ import {
   BASS_IN_TUNE_CENTS,
   BASS_INPUT_CHANNEL_OPTIONS,
   BASS_LOG_LIMIT,
+  BASS_MONITOR_VOLUME_STORAGE_KEY,
   BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY,
   BASS_SHOW_LOG_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
   BASS_STRING_CALIBRATION_STORAGE_KEY,
+  BASS_SYNTH_VOLUME_STORAGE_KEY,
   BASS_TUNER_HOLD_READINGS,
   BASS_TUNER_METER_CENTS,
-  BASS_TUNER_SMOOTHING_READINGS
+  BASS_TUNER_SMOOTHING_READINGS,
+  BASS_VOLUME_MAX_PERCENT
 } from '../config'
 import BassFretboard from './BassFretboard.vue'
 import type { StrudelBassTabUi } from '../types'
 import {
   measurementsFrom,
   parseJson,
+  readBassVolumePercent,
   readStringCalibration,
   validStringGuessMs
 } from '../bassStringSetup'
@@ -101,6 +105,8 @@ const stringGuessMs = ref([
   validStringGuessMs(Number(readStorage(BASS_STRING_GUESS_MS_STORAGE_KEY))) ??
     BASS_STRING_GUESS_DEFAULT_MS
 ])
+const monitorPercent = ref([readBassVolumePercent(BASS_MONITOR_VOLUME_STORAGE_KEY)])
+const synthPercent = ref([readBassVolumePercent(BASS_SYNTH_VOLUME_STORAGE_KEY)])
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
@@ -327,6 +333,10 @@ const startListening = async (): Promise<void> => {
         selectedDeviceId.value === DEFAULT_DEVICE_VALUE ? undefined : selectedDeviceId.value,
       inputChannel: Number(selectedChannel.value),
       params: { gateDb: gateDecibels.value[0], stringGuessMs: stringGuessMs.value[0] },
+      output: {
+        monitorVolume: monitorPercent.value[0] / BASS_VOLUME_MAX_PERCENT,
+        synthVolume: synthPercent.value[0] / BASS_VOLUME_MAX_PERCENT
+      },
       onNoteOn: (note) => {
         heardMidi.value = note.midi
         heardInharmonicity.value = null
@@ -428,6 +438,18 @@ const onStringGuessMsChange = (value: number[]): void => {
   writeStorage(BASS_STRING_GUESS_MS_STORAGE_KEY, String(value[0]))
 }
 
+const onMonitorChange = (value: number[]): void => {
+  monitorPercent.value = value
+  bassMidi.value?.setOutput({ monitorVolume: value[0] / BASS_VOLUME_MAX_PERCENT })
+  writeStorage(BASS_MONITOR_VOLUME_STORAGE_KEY, String(value[0]))
+}
+
+const onSynthChange = (value: number[]): void => {
+  synthPercent.value = value
+  bassMidi.value?.setOutput({ synthVolume: value[0] / BASS_VOLUME_MAX_PERCENT })
+  writeStorage(BASS_SYNTH_VOLUME_STORAGE_KEY, String(value[0]))
+}
+
 const calibrationFileInput = ref<HTMLInputElement>()
 
 const exportCalibration = (): void =>
@@ -506,6 +528,30 @@ onBeforeUnmount(() => {
         @update:model-value="onGateChange"
       />
       <span class="strudel-bass__label">Gate {{ gateDecibels[0] }} dB</span>
+    </div>
+    <div class="strudel-bass__output" title="Play the raw bass through the speakers">
+      <component
+        :is="ui.Slider"
+        :model-value="monitorPercent"
+        :min="0"
+        :max="BASS_VOLUME_MAX_PERCENT"
+        :step="1"
+        label="Monitor volume in percent"
+        @update:model-value="onMonitorChange"
+      />
+      <span class="strudel-bass__label">Monitor {{ monitorPercent[0] }}%</span>
+    </div>
+    <div class="strudel-bass__output" title="Play each detected note with a synth bass">
+      <component
+        :is="ui.Slider"
+        :model-value="synthPercent"
+        :min="0"
+        :max="BASS_VOLUME_MAX_PERCENT"
+        :step="1"
+        label="Synth volume in percent"
+        @update:model-value="onSynthChange"
+      />
+      <span class="strudel-bass__label">Synth {{ synthPercent[0] }}%</span>
     </div>
     <p v-if="errorMessage" class="strudel-bass__error" role="alert">{{ errorMessage }}</p>
     <section v-if="isTuning" class="strudel-bass__tuner" aria-label="Tuner">
@@ -646,7 +692,7 @@ onBeforeUnmount(() => {
         <div class="strudel-bass__input">
           <p class="strudel-bass__intro">
             Plug a bass into an audio interface and play: each note is detected live and logged as
-            MIDI. Nothing is played back.
+            MIDI. Raise Monitor or Synth to hear it.
           </p>
           <component
             :is="ui.Select"
@@ -732,6 +778,7 @@ onBeforeUnmount(() => {
 }
 
 .strudel-bass__gate,
+.strudel-bass__output,
 .strudel-bass__delay,
 .strudel-bass__option,
 .strudel-bass__calibration-note,

@@ -1620,6 +1620,11 @@ export const BASS_GATE_DEFAULT_DB = -45
 export const BASS_GATE_MIN_DB = -70
 export const BASS_GATE_MAX_DB = -20
 
+/** Playback volumes, in percent, of the raw bass and of the synth playing its notes; silent by default. */
+export const BASS_MONITOR_VOLUME_STORAGE_KEY = 'strudel-editor-bass-monitor-volume'
+export const BASS_SYNTH_VOLUME_STORAGE_KEY = 'strudel-editor-bass-synth-volume'
+export const BASS_VOLUME_MAX_PERCENT = 100
+
 export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
 export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
 export const BASS_STRING_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-string-calibration'

@@ -107,6 +107,21 @@ export interface BassMidiOptions {
   onLog?: (line: string) => void
   /** Receives the pitch in hertz about 50 times a second, or null while silent; for a tuner. */
   onPitch?: (frequency: number | null) => void
+  /** What is played back to the default output; silent unless set. */
+  output?: Partial<BassMidiOutput>
+}
+
+/** Volumes, from 0 to 1, of what is played back to the default output. */
+export interface BassMidiOutput {
+  /** The raw bass input, passed through. */
+  monitorVolume: number
+  /** A synth voice playing each detected note. */
+  synthVolume: number
+}
+
+export interface BassSynth {
+  noteOn: (midiNote: number, velocity: number) => void
+  noteOff: () => void
 }
 
 export interface BassMidiHandle {
@@ -114,6 +129,7 @@ export interface BassMidiHandle {
   /** How many input channels the chosen device delivers. */
   inputChannelCount: number
   setParams: (params: Partial<BassMidiParameters>) => void
+  setOutput: (output: Partial<BassMidiOutput>) => void
   stop: () => Promise<void>
 }
 

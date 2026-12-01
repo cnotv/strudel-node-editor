@@ -6,12 +6,15 @@ import type { BassMidiOptions } from '@webgamekit/bass-midi'
 import {
   BASS_ALL_FRETS_STORAGE_KEY,
   BASS_CALIBRATION_LISTEN_MS,
+  BASS_MONITOR_VOLUME_STORAGE_KEY,
   BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY,
   BASS_SHOW_LOG_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
   BASS_STRING_CALIBRATION_STORAGE_KEY,
-  BASS_STRING_GUESS_MS_STORAGE_KEY
+  BASS_STRING_GUESS_MS_STORAGE_KEY,
+  BASS_SYNTH_VOLUME_STORAGE_KEY
 } from '../config'
+import Slider from '../../components/ui/slider/Slider.vue'
 import BassTab from './BassTab.vue'
 
 vi.mock('@webgamekit/bass-midi', async (importOriginal) => {
@@ -20,6 +23,10 @@ vi.mock('@webgamekit/bass-midi', async (importOriginal) => {
 })
 
 const stopBassMidi = vi.fn()
+const setBassOutput = vi.fn()
+
+const findSlider = (wrapper: ReturnType<typeof mount>, label: string) =>
+  wrapper.findAllComponents(Slider).find((slider) => slider.props('label') === label)
 
 const findTextButton = (wrapper: ReturnType<typeof mount>, text: string) =>
   wrapper.findAll('button').find((button) => button.text() === text)
@@ -36,6 +43,8 @@ describe('BassTab', () => {
     localStorage.removeItem(BASS_STRING_GUESS_MS_STORAGE_KEY)
     localStorage.removeItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY)
     localStorage.setItem(BASS_SHOW_LOG_STORAGE_KEY, 'true')
+    localStorage.removeItem(BASS_MONITOR_VOLUME_STORAGE_KEY)
+    localStorage.removeItem(BASS_SYNTH_VOLUME_STORAGE_KEY)
     vi.mocked(listAudioInputs).mockResolvedValue([])
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOn?.({ midi: 28, time: 1, velocity: 0.7 })
@@ -46,6 +55,7 @@ describe('BassTab', () => {
         audioContext: {} as AudioContext,
         inputChannelCount: 2,
         setParams: vi.fn(),
+        setOutput: setBassOutput,
         stop: stopBassMidi
       }
     })
@@ -80,6 +90,48 @@ describe('BassTab', () => {
       expect.objectContaining({ params: { gateDb: -45, stringGuessMs: 200 } })
     )
   })
+
+  it.each([
+    { stored: null, output: { monitorVolume: 0, synthVolume: 0 } },
+    { stored: ['40', '25'], output: { monitorVolume: 0.4, synthVolume: 0.25 } },
+    { stored: ['500', 'loud'], output: { monitorVolume: 0, synthVolume: 0 } }
+  ])('plays the bass back at the remembered volumes: $stored', async ({ stored, output }) => {
+    if (stored) {
+      localStorage.setItem(BASS_MONITOR_VOLUME_STORAGE_KEY, stored[0])
+      localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, stored[1])
+    }
+    const wrapper = mount(BassTab)
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    expect(createBassMidi).toHaveBeenCalledWith(expect.objectContaining({ output }))
+  })
+
+  it.each([
+    {
+      label: 'Monitor volume in percent',
+      storageKey: BASS_MONITOR_VOLUME_STORAGE_KEY,
+      output: { monitorVolume: 0.6 }
+    },
+    {
+      label: 'Synth volume in percent',
+      storageKey: BASS_SYNTH_VOLUME_STORAGE_KEY,
+      output: { synthVolume: 0.6 }
+    }
+  ])(
+    'changes the $label while listening, and remembers it',
+    async ({ label, storageKey, output }) => {
+      const wrapper = mount(BassTab)
+      await findButton(wrapper, 'Start listening')?.trigger('click')
+      await flushPromises()
+
+      findSlider(wrapper, label)?.vm.$emit('update:modelValue', [60])
+      await flushPromises()
+
+      expect(setBassOutput).toHaveBeenCalledWith(output)
+      expect(localStorage.getItem(storageKey)).toBe('60')
+    }
+  )
 
   it('marks every place the note can be played when asked, and remembers it', async () => {
     const wrapper = mount(BassTab, { props: { advanced: true } })
@@ -139,6 +191,7 @@ describe('BassTab', () => {
           audioContext: {} as AudioContext,
           inputChannelCount: 2,
           setParams: vi.fn(),
+          setOutput: setBassOutput,
           stop: stopBassMidi
         }
       })
@@ -406,6 +459,7 @@ describe('BassTab', () => {
         audioContext: {} as AudioContext,
         inputChannelCount: 2,
         setParams: vi.fn(),
+        setOutput: setBassOutput,
         stop: stopBassMidi
       }
     })
@@ -431,6 +485,7 @@ describe('BassTab', () => {
         audioContext: {} as AudioContext,
         inputChannelCount: 2,
         setParams: vi.fn(),
+        setOutput: setBassOutput,
         stop: stopBassMidi
       }
     })
@@ -457,6 +512,7 @@ describe('BassTab', () => {
         audioContext: {} as AudioContext,
         inputChannelCount: 2,
         setParams: vi.fn(),
+        setOutput: setBassOutput,
         stop: stopBassMidi
       }
     })

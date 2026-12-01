@@ -370,6 +370,11 @@ const loadAddressedMode = (modeName: string | undefined): void => {
   }
 }
 
+const isCompactBass = computed(() => {
+  const { compactName } = readStrudelAddress(route.query)
+  return compactName !== undefined && compactName !== '0' && compactName !== 'false'
+})
+
 watch(() => readStrudelAddress(route.query).tabName, loadAddressedTab)
 watch(() => readStrudelAddress(route.query).patternId, loadAddressedPattern)
 watch(() => readStrudelAddress(route.query).modeName, loadAddressedMode)
@@ -749,7 +754,7 @@ onBeforeUnmount(() => {
           @apply="updatePatternCode"
         />
         <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />
-        <BassTab v-else-if="activeTab === 'bass'" />
+        <BassTab v-else-if="activeTab === 'bass'" :compact="isCompactBass" />
         <ExportTab
           v-else-if="activeTab === 'export'"
           :status="exportStatus"

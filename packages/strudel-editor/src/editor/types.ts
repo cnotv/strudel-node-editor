@@ -412,6 +412,8 @@ export type StrudelAddress = {
   tabName?: string
   /** As written in the address, so possibly not a mode at all. */
   modeName?: string
+  /** As written in the address: any value but `0` or `false` turns the compact Bass tab on. */
+  compactName?: string
 }
 
 /** A note as a standard MIDI file stores it, timed in seconds from the start of the file. */

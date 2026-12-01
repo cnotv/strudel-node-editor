@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBassMidi, listAudioInputs } from '@webgamekit/bass-midi'
 import type { BassMidiOptions } from '@webgamekit/bass-midi'
@@ -334,6 +335,29 @@ describe('BassTab', () => {
     expect(wrapper.find('.strudel-bass__option').exists()).toBe(false)
     expect(wrapper.find('[aria-label="Audio input device"]').exists()).toBe(true)
     expect(wrapper.find('.strudel-fretboard').exists()).toBe(true)
+  })
+
+  it('draws the controls with the components a host gives it', async () => {
+    const HostButton = defineComponent({
+      inheritAttrs: false,
+      setup:
+        (_props, { slots, attrs }) =>
+        () =>
+          h('button', { ...attrs, class: 'host-button' }, slots.default?.())
+    })
+    const HostSelect = defineComponent({
+      inheritAttrs: false,
+      setup:
+        (_props, { attrs }) =>
+        () =>
+          h('select', { ...attrs, class: 'host-select' })
+    })
+    const wrapper = mount(BassTab, { props: { ui: { Button: HostButton, Select: HostSelect } } })
+    await flushPromises()
+
+    expect(wrapper.findAll('.host-button')).toHaveLength(8)
+    expect(wrapper.findAll('.host-select')).toHaveLength(1)
+    expect(findTextButton(wrapper, 'E0')?.classes()).toContain('host-button')
   })
 
   it('asks for a calibration while none is stored', async () => {

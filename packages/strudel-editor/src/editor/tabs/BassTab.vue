@@ -60,6 +60,7 @@ import {
   BASS_TUNER_SMOOTHING_READINGS
 } from '../config'
 import BassFretboard from './BassFretboard.vue'
+import type { StrudelBassTabUi } from '../types'
 import {
   measurementsFrom,
   parseJson,
@@ -110,12 +111,21 @@ const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
 const stringCalibration = ref<StringMeasurement[]>(readStringCalibration())
 const props = defineProps<{
+  /** Components a host draws the controls with instead of the editor's own, such as its own UI kit's; see `StrudelBassTabUi` for what each receives. */
+  ui?: StrudelBassTabUi
   /** Shows everything: the log, export, import, delay and the calibration collapsible. Without it the tab is compact, as a game's controls need it. */
   advanced?: boolean
 }>()
 
 // The tab is compact unless asked for the advanced one. A compact tab cannot collapse its
 // calibration, so it starts open whatever was left stored.
+const ui = computed(() => ({
+  Button: props.ui?.Button ?? Button,
+  IconButton: props.ui?.IconButton ?? IconButton,
+  Select: props.ui?.Select ?? Select,
+  Slider: props.ui?.Slider ?? Slider,
+  Checkbox: props.ui?.Checkbox ?? Checkbox
+}))
 const compact = computed(() => props.advanced !== true)
 const openSections = compact.value ? [CALIBRATION_NOTES_SECTION] : readOpenSections()
 const calibratingStep = ref<FretPosition | null>(null)
@@ -462,7 +472,8 @@ onBeforeUnmount(() => {
     @update:model-value="onSectionsChange"
   >
     <div class="strudel-bass__gate">
-      <IconButton
+      <component
+        :is="ui.IconButton"
         :title="isListening ? 'Stop listening' : 'Start listening'"
         :aria-label="isListening ? 'Stop listening' : 'Start listening'"
         :active="isListening"
@@ -472,8 +483,9 @@ onBeforeUnmount(() => {
       >
         <Square v-if="isListening" aria-hidden="true" />
         <Play v-else aria-hidden="true" />
-      </IconButton>
-      <IconButton
+      </component>
+      <component
+        :is="ui.IconButton"
         :title="isTuning ? 'Stop tuning' : 'Tune the bass'"
         :aria-label="isTuning ? 'Stop tuning' : 'Tune the bass'"
         :aria-pressed="isTuning"
@@ -483,8 +495,9 @@ onBeforeUnmount(() => {
         @click="toggleTuning"
       >
         <Gauge aria-hidden="true" />
-      </IconButton>
-      <Slider
+      </component>
+      <component
+        :is="ui.Slider"
         :model-value="gateDecibels"
         :min="BASS_GATE_MIN_DB"
         :max="BASS_GATE_MAX_DB"
@@ -519,11 +532,11 @@ onBeforeUnmount(() => {
     <output v-else class="strudel-bass__heard" aria-live="polite">{{ heardLabel }}</output>
     <BassFretboard :positions="markedPositions" :played-position="heardPlayedPosition" />
     <div v-if="!compact" class="strudel-bass__option">
-      <Checkbox id="strudel-bass-all-positions" v-model="showAllPositions" />
+      <component :is="ui.Checkbox" id="strudel-bass-all-positions" v-model="showAllPositions" />
       <label for="strudel-bass-all-positions" title="Mark every place the note can be played"
         >All frets</label
       >
-      <Checkbox id="strudel-bass-show-midi" v-model="showMidi" />
+      <component :is="ui.Checkbox" id="strudel-bass-show-midi" v-model="showMidi" />
       <label for="strudel-bass-show-midi" title="Show each note's MIDI number">MIDI</label>
     </div>
     <AccordionItem :value="CALIBRATION_NOTES_SECTION">
@@ -548,7 +561,8 @@ onBeforeUnmount(() => {
               :key="formatFretPosition(step)"
               class="strudel-bass__calibration-note"
             >
-              <Button
+              <component
+                :is="ui.Button"
                 size="sm"
                 :variant="isCalibratingStep(step) ? 'default' : 'outline'"
                 :aria-pressed="isCalibratingStep(step)"
@@ -560,7 +574,7 @@ onBeforeUnmount(() => {
                 @click="toggleCalibratingStep(step)"
               >
                 {{ calibrationLabel(step) }}
-              </Button>
+              </component>
             </li>
           </ul>
           <p
@@ -571,7 +585,8 @@ onBeforeUnmount(() => {
             {{ calibrationStatus }}
           </p>
           <div v-if="!compact" class="strudel-bass__calibration-files">
-            <Button
+            <component
+              :is="ui.Button"
               size="sm"
               variant="outline"
               :disabled="stringCalibration.length === 0"
@@ -579,15 +594,16 @@ onBeforeUnmount(() => {
               @click="exportCalibration"
             >
               Export
-            </Button>
-            <Button
+            </component>
+            <component
+              :is="ui.Button"
               size="sm"
               variant="outline"
               title="Load a calibration saved with Export"
               @click="calibrationFileInput?.click()"
             >
               Import
-            </Button>
+            </component>
             <input
               ref="calibrationFileInput"
               type="file"
@@ -602,7 +618,8 @@ onBeforeUnmount(() => {
             class="strudel-bass__delay"
             title="How long each note is listened to before its string is guessed: shorter shows it sooner, longer guesses more precisely"
           >
-            <Slider
+            <component
+              :is="ui.Slider"
               :model-value="stringGuessMs"
               :min="BASS_STRING_GUESS_MIN_MS"
               :max="BASS_STRING_GUESS_MAX_MS"
@@ -615,7 +632,8 @@ onBeforeUnmount(() => {
         </div>
       </AccordionContent>
     </AccordionItem>
-    <Select
+    <component
+      :is="ui.Select"
       v-if="compact"
       v-model="selectedDeviceId"
       :options="deviceOptions"
@@ -630,13 +648,15 @@ onBeforeUnmount(() => {
             Plug a bass into an audio interface and play: each note is detected live and logged as
             MIDI. Nothing is played back.
           </p>
-          <Select
+          <component
+            :is="ui.Select"
             v-model="selectedDeviceId"
             :options="deviceOptions"
             :disabled="isListening"
             aria-label="Audio input device"
           />
-          <Select
+          <component
+            :is="ui.Select"
             v-model="selectedChannel"
             :options="BASS_INPUT_CHANNEL_OPTIONS"
             :disabled="isListening"
@@ -659,22 +679,24 @@ onBeforeUnmount(() => {
         </ol>
         <p v-else class="strudel-bass__intro">Each note you play is logged here, newest first.</p>
         <div class="strudel-bass__export">
-          <Button
+          <component
+            :is="ui.Button"
             size="sm"
             variant="outline"
             :disabled="recordedNotes.length === 0"
             @click="downloadMidi"
           >
             Download MIDI
-          </Button>
-          <Button
+          </component>
+          <component
+            :is="ui.Button"
             size="sm"
             variant="outline"
             :disabled="recordedNotes.length === 0"
             @click="copyJson"
           >
             Copy JSON
-          </Button>
+          </component>
           <span class="strudel-bass__label" role="status">{{ copyStatus }}</span>
         </div>
       </AccordionContent>

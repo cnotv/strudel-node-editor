@@ -370,6 +370,24 @@ describe('BassTab', () => {
     }
   )
 
+  it('shows only the notes, the fretboard and an input dropdown when compact', async () => {
+    localStorage.setItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY, 'false')
+    localStorage.setItem(BASS_SHOW_LOG_STORAGE_KEY, 'true')
+    const wrapper = mount(BassTab, { props: { compact: true } })
+    await flushPromises()
+
+    expect(findTextButton(wrapper, 'E0')).toBeDefined()
+    expect(findTextButton(wrapper, 'Calibration')).toBeUndefined()
+    expect(findTextButton(wrapper, 'Export')).toBeUndefined()
+    expect(findTextButton(wrapper, 'Import')).toBeUndefined()
+    expect(findTextButton(wrapper, 'Input')).toBeUndefined()
+    expect(findTextButton(wrapper, 'Note log')).toBeUndefined()
+    expect(wrapper.find('.strudel-bass__calibration-status').exists()).toBe(false)
+    expect(wrapper.find('.strudel-bass__option').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Audio input device"]').exists()).toBe(true)
+    expect(wrapper.find('.strudel-fretboard').exists()).toBe(true)
+  })
+
   it('asks for a calibration while none is stored', async () => {
     const wrapper = mount(BassTab)
     await flushPromises()

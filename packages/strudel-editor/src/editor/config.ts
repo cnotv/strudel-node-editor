@@ -1620,13 +1620,24 @@ export const BASS_GATE_MAX_DB = -20
 
 export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
 export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
-export const BASS_SHOW_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-show-calibration'
 export const BASS_STRING_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-string-calibration'
 export const BASS_MUTED_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-muted-calibration'
 export const BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY = 'strudel-editor-bass-show-calibration-notes'
 export const BASS_SHOW_LOG_STORAGE_KEY = 'strudel-editor-bass-show-log'
 
 export const BASS_CALIBRATION_FILE_NAME = 'bass-calibration.json'
+
+/** The calibration of the player's own bass, used until they measure their own. */
+export const BASS_DEFAULT_CALIBRATION = [
+  { stringIndex: 0, fret: 0, inharmonicity: 0.00013971910811960697 },
+  { stringIndex: 1, fret: 0, inharmonicity: 0.00006995719013502821 },
+  { stringIndex: 2, fret: 0, inharmonicity: 0.000054871325119165704 },
+  { stringIndex: 3, fret: 0, inharmonicity: 0.00004764716504723765 },
+  { stringIndex: 0, fret: 12, inharmonicity: 0.000417274801293388 },
+  { stringIndex: 1, fret: 12, inharmonicity: 0.0003350427432451397 },
+  { stringIndex: 2, fret: 12, inharmonicity: 0.0002453033230267465 },
+  { stringIndex: 3, fret: 12, inharmonicity: 0.00013927067629992962 }
+]
 
 export const BASS_STRING_GUESS_MS_STORAGE_KEY = 'strudel-editor-bass-string-guess-ms'
 

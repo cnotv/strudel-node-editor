@@ -2,6 +2,7 @@ import { buildStringModel, formatFretPosition } from '@webgamekit/bass-midi'
 import type { StringMeasurement, StringModel } from '@webgamekit/bass-midi'
 import { readStorage } from '../utils/storage'
 import {
+  BASS_DEFAULT_CALIBRATION,
   BASS_MUTED_CALIBRATION_STORAGE_KEY,
   BASS_STRING_CALIBRATION_STORAGE_KEY,
   BASS_STRING_GUESS_DEFAULT_MS,
@@ -76,10 +77,12 @@ export const validStringGuessMs = (value: unknown): number | null =>
  */
 /**
  * The calibration measurements the Bass tab saved.
- * @returns The saved measurements, none when nothing was saved
+ * @returns The saved measurements, or the default calibration until one is saved
  */
-export const readStringCalibration = (): StringMeasurement[] =>
-  measurementsFrom(parseJson(readStorage(BASS_STRING_CALIBRATION_STORAGE_KEY) ?? '[]'))
+export const readStringCalibration = (): StringMeasurement[] => {
+  const stored = readStorage(BASS_STRING_CALIBRATION_STORAGE_KEY)
+  return stored === null ? BASS_DEFAULT_CALIBRATION : measurementsFrom(parseJson(stored))
+}
 
 /**
  *

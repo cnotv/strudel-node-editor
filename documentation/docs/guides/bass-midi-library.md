@@ -178,17 +178,24 @@ const guess = guessStringPosition(note.midi, note.inharmonicity ?? 0, model!)
 formatBassNote(note.midi, [guess!.position]) // such as "A12 · MIDI 45"
 ```
 
-The Bass tab does this for the note shown, the fretboard and the log as soon as every open
-string is calibrated, and from then on always. A calibrated note appears only once its string
-has been guessed, so it never jumps from one string to another. With **All frets** on, the
-other places the note could be played are drawn fainter. The **Calibration** option shows the
-calibration, which has one button
-per pluck (E0, E12, A0 and so on): choose one, pluck that note within 3 seconds and it is
+The Bass tab does this for the note shown, the fretboard and the log, always: it starts with a
+default calibration (the open strings and the 12th frets of one bass), so a string is guessed
+from the first note, and your own measurements replace it note by note. A note appears only once
+its string has been guessed, so it never jumps from one string to another. With **All frets** on,
+the other places the note could be played are drawn fainter. The **Calibration** collapsible,
+always on the tab and remembered open or closed, holds everything about it: the status, one
+button per pluck (E0, E12, A0 and so on): choose one, pluck that note within 3 seconds and it is
 measured and remembered, with its B shown on the button. Click it again to stop early, or later
 to measure that one note again without touching the others. Its **Delay** slider sets
 `stringGuessMs`: lower shows each note sooner, higher guesses its string more precisely. **Export** saves the
 calibration and its delay as `bass-calibration.json`, and **Import** loads one back, for
-another browser or after clearing site data.
+another browser or after clearing site data. A calibration that was saved empty stays empty and
+asks to be measured; nothing saved means the default.
+
+A game can show this tab and read the same calibration: `StrudelBassTab` is exported from
+`@webgamekit/strudel-editor`, and `readBassStringSetup()` from its `helpers` returns the saved
+`model` (null until every open string has a measurement) and `stringGuessMs`. See
+[Embedding the Strudel editor](./embedding-the-strudel-editor.md).
 
 How well it works: on synthetic stiff strings (partials exactly on the formula, higher ones
 decaying faster, light noise) B comes back within 5 % from 2e-5 to 2e-3 (15 % for the G string's B with a pitch glide after the pluck), and A2 is put on the

@@ -11,3 +11,4 @@ export { playStrudelSong, renderStrudelCodeToNotes } from './editor/strudelPlayb
 export { useStrudelSounds } from './editor/useStrudelSounds'
 export type { StrudelEditorMode, StrudelExample } from './editor/types'
 export type { StrudelLiveSong } from './editor/types'
+export { readBassStringSetup } from './editor/bassStringSetup'

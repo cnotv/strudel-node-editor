@@ -63,41 +63,15 @@ import {
   BASS_TUNER_SMOOTHING_READINGS
 } from '../config'
 import BassFretboard from './BassFretboard.vue'
+import {
+  measurementsFrom,
+  parseJson,
+  readMutedCalibration,
+  readStringCalibration,
+  validStringGuessMs
+} from '../bassStringSetup'
 
 const DEFAULT_DEVICE_VALUE = 'default'
-
-const isStringMeasurement = (value: unknown): value is StringMeasurement =>
-  typeof value === 'object' &&
-  value !== null &&
-  ['stringIndex', 'fret', 'inharmonicity'].every(
-    (key) => typeof Reflect.get(value, key) === 'number'
-  )
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return null
-  }
-}
-
-const measurementsFrom = (value: unknown): StringMeasurement[] =>
-  Array.isArray(value) ? value.filter(isStringMeasurement) : []
-
-const validStringGuessMs = (value: unknown): number | null =>
-  typeof value === 'number' &&
-  value >= BASS_STRING_GUESS_MIN_MS &&
-  value <= BASS_STRING_GUESS_MAX_MS
-    ? value
-    : null
-
-const readStringCalibration = (): StringMeasurement[] =>
-  measurementsFrom(parseJson(readStorage(BASS_STRING_CALIBRATION_STORAGE_KEY) ?? '[]'))
-
-const readMutedCalibration = (): string[] => {
-  const stored = parseJson(readStorage(BASS_MUTED_CALIBRATION_STORAGE_KEY) ?? '[]')
-  return Array.isArray(stored) ? stored.filter((name) => typeof name === 'string') : []
-}
 
 const LOG_SECTION = 'log'
 const CALIBRATION_NOTES_SECTION = 'calibration-notes'

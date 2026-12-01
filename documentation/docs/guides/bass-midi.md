@@ -27,6 +27,8 @@ it hears, live, as a MIDI note event. The editor's **Bass** tab
   note ends. Both start at 0, so nothing is heard until a slider is raised, and the page remembers
   them. The synth comes in a little after the string, by the time detection takes.
 
+![Monitor and Synth raised](/img/bass/bass-output.png)
+
 ![The tuner](/img/bass/bass-tuner.png)
 
 ![The Bass tab](/img/bass/bass-tab.png)

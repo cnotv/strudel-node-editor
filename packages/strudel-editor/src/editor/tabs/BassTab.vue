@@ -49,7 +49,6 @@ import {
   BASS_STRING_GUESS_MAX_MS,
   BASS_STRING_GUESS_MIN_MS,
   BASS_STRING_GUESS_MS_STORAGE_KEY,
-  BASS_SHOW_CALIBRATION_STORAGE_KEY,
   BASS_IN_TUNE_CENTS,
   BASS_INPUT_CHANNEL_OPTIONS,
   BASS_LOG_LIMIT,
@@ -63,41 +62,15 @@ import {
   BASS_TUNER_SMOOTHING_READINGS
 } from '../config'
 import BassFretboard from './BassFretboard.vue'
+import {
+  measurementsFrom,
+  parseJson,
+  readMutedCalibration,
+  readStringCalibration,
+  validStringGuessMs
+} from '../bassStringSetup'
 
 const DEFAULT_DEVICE_VALUE = 'default'
-
-const isStringMeasurement = (value: unknown): value is StringMeasurement =>
-  typeof value === 'object' &&
-  value !== null &&
-  ['stringIndex', 'fret', 'inharmonicity'].every(
-    (key) => typeof Reflect.get(value, key) === 'number'
-  )
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return null
-  }
-}
-
-const measurementsFrom = (value: unknown): StringMeasurement[] =>
-  Array.isArray(value) ? value.filter(isStringMeasurement) : []
-
-const validStringGuessMs = (value: unknown): number | null =>
-  typeof value === 'number' &&
-  value >= BASS_STRING_GUESS_MIN_MS &&
-  value <= BASS_STRING_GUESS_MAX_MS
-    ? value
-    : null
-
-const readStringCalibration = (): StringMeasurement[] =>
-  measurementsFrom(parseJson(readStorage(BASS_STRING_CALIBRATION_STORAGE_KEY) ?? '[]'))
-
-const readMutedCalibration = (): string[] => {
-  const stored = parseJson(readStorage(BASS_MUTED_CALIBRATION_STORAGE_KEY) ?? '[]')
-  return Array.isArray(stored) ? stored.filter((name) => typeof name === 'string') : []
-}
 
 const LOG_SECTION = 'log'
 const CALIBRATION_NOTES_SECTION = 'calibration-notes'
@@ -138,7 +111,6 @@ const heardInharmonicity = ref<number | null>(null)
 const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
 const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
-const showCalibration = ref(readStorage(BASS_SHOW_CALIBRATION_STORAGE_KEY) === 'true')
 const stringCalibration = ref<StringMeasurement[]>(readStringCalibration())
 const mutedCalibration = ref<string[]>(readMutedCalibration())
 const openSections = readOpenSections()
@@ -259,7 +231,6 @@ const tuning = computed(() => {
 
 watch(showAllPositions, (showAll) => writeStorage(BASS_ALL_FRETS_STORAGE_KEY, String(showAll)))
 watch(showMidi, (show) => writeStorage(BASS_SHOW_MIDI_STORAGE_KEY, String(show)))
-watch(showCalibration, (show) => writeStorage(BASS_SHOW_CALIBRATION_STORAGE_KEY, String(show)))
 
 const createCalibrationTimer = () => {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -564,22 +535,20 @@ onBeforeUnmount(() => {
       >
       <Checkbox id="strudel-bass-show-midi" v-model="showMidi" />
       <label for="strudel-bass-show-midi" title="Show each note's MIDI number">MIDI</label>
-      <Checkbox id="strudel-bass-show-calibration" v-model="showCalibration" />
-      <label
-        for="strudel-bass-show-calibration"
-        title="Show the string calibration. Once calibrated, every note's string is guessed from its sound"
-        >Calibration</label
-      >
     </div>
-    <div v-if="showCalibration" class="strudel-bass__calibration">
-      <p v-if="!stringModel && !calibratingStep" class="strudel-bass__calibration-hint" role="note">
-        Calibrate before the first use: click E0, A0, D0 and G0 below one at a time and pluck that
-        open string within {{ BASS_CALIBRATION_LISTEN_MS / 1000 }} seconds. The 12th frets make the
-        guess closer. Until then every note shows on the lowest string.
-      </p>
-      <AccordionItem :value="CALIBRATION_NOTES_SECTION">
-        <AccordionTrigger>Calibration notes</AccordionTrigger>
-        <AccordionContent>
+    <AccordionItem :value="CALIBRATION_NOTES_SECTION">
+      <AccordionTrigger>Calibration</AccordionTrigger>
+      <AccordionContent>
+        <div class="strudel-bass__calibration">
+          <p
+            v-if="!stringModel && !calibratingStep"
+            class="strudel-bass__calibration-hint"
+            role="note"
+          >
+            Calibrate before the first use: click E0, A0, D0 and G0 below one at a time and pluck
+            that open string within {{ BASS_CALIBRATION_LISTEN_MS / 1000 }} seconds. The 12th frets
+            make the guess closer. Until then every note shows on the lowest string.
+          </p>
           <ul
             class="strudel-bass__calibration-notes"
             aria-label="String calibration: pluck one note to measure it, or mute it to leave it out"
@@ -619,53 +588,53 @@ onBeforeUnmount(() => {
               </Toggle>
             </li>
           </ul>
-        </AccordionContent>
-      </AccordionItem>
-      <p class="strudel-bass__label strudel-bass__calibration-status" role="status">
-        {{ calibrationStatus }}
-      </p>
-      <div class="strudel-bass__calibration-files">
-        <Button
-          size="sm"
-          variant="outline"
-          :disabled="stringCalibration.length === 0"
-          title="Save the calibration and its delay as a JSON file"
-          @click="exportCalibration"
-        >
-          Export
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          title="Load a calibration saved with Export"
-          @click="calibrationFileInput?.click()"
-        >
-          Import
-        </Button>
-        <input
-          ref="calibrationFileInput"
-          type="file"
-          accept="application/json,.json"
-          hidden
-          aria-label="Calibration file to import"
-          @change="importCalibration"
-        />
-      </div>
-      <div
-        class="strudel-bass__delay"
-        title="How long each note is listened to before its string is guessed: shorter shows it sooner, longer guesses more precisely"
-      >
-        <Slider
-          :model-value="stringGuessMs"
-          :min="BASS_STRING_GUESS_MIN_MS"
-          :max="BASS_STRING_GUESS_MAX_MS"
-          :step="5"
-          label="String guess delay in milliseconds"
-          @update:model-value="onStringGuessMsChange"
-        />
-        <span class="strudel-bass__label">Delay {{ stringGuessMs[0] }} ms</span>
-      </div>
-    </div>
+          <p class="strudel-bass__label strudel-bass__calibration-status" role="status">
+            {{ calibrationStatus }}
+          </p>
+          <div class="strudel-bass__calibration-files">
+            <Button
+              size="sm"
+              variant="outline"
+              :disabled="stringCalibration.length === 0"
+              title="Save the calibration and its delay as a JSON file"
+              @click="exportCalibration"
+            >
+              Export
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              title="Load a calibration saved with Export"
+              @click="calibrationFileInput?.click()"
+            >
+              Import
+            </Button>
+            <input
+              ref="calibrationFileInput"
+              type="file"
+              accept="application/json,.json"
+              hidden
+              aria-label="Calibration file to import"
+              @change="importCalibration"
+            />
+          </div>
+          <div
+            class="strudel-bass__delay"
+            title="How long each note is listened to before its string is guessed: shorter shows it sooner, longer guesses more precisely"
+          >
+            <Slider
+              :model-value="stringGuessMs"
+              :min="BASS_STRING_GUESS_MIN_MS"
+              :max="BASS_STRING_GUESS_MAX_MS"
+              :step="5"
+              label="String guess delay in milliseconds"
+              @update:model-value="onStringGuessMsChange"
+            />
+            <span class="strudel-bass__label">Delay {{ stringGuessMs[0] }} ms</span>
+          </div>
+        </div>
+      </AccordionContent>
+    </AccordionItem>
     <AccordionItem value="input">
       <AccordionTrigger>Input</AccordionTrigger>
       <AccordionContent>

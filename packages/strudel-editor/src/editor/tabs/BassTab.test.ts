@@ -7,7 +7,6 @@ import {
   BASS_CALIBRATION_LISTEN_MS,
   BASS_MUTED_CALIBRATION_STORAGE_KEY,
   BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY,
-  BASS_SHOW_CALIBRATION_STORAGE_KEY,
   BASS_SHOW_LOG_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
   BASS_STRING_CALIBRATION_STORAGE_KEY,
@@ -32,8 +31,8 @@ describe('BassTab', () => {
   beforeEach(() => {
     localStorage.removeItem(BASS_ALL_FRETS_STORAGE_KEY)
     localStorage.removeItem(BASS_SHOW_MIDI_STORAGE_KEY)
-    localStorage.removeItem(BASS_SHOW_CALIBRATION_STORAGE_KEY)
-    localStorage.removeItem(BASS_STRING_CALIBRATION_STORAGE_KEY)
+    // Stored empty means uncalibrated; nothing stored means the default calibration.
+    localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, '[]')
     localStorage.removeItem(BASS_STRING_GUESS_MS_STORAGE_KEY)
     localStorage.removeItem(BASS_MUTED_CALIBRATION_STORAGE_KEY)
     localStorage.removeItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY)
@@ -144,9 +143,7 @@ describe('BassTab', () => {
           stop: stopBassMidi
         }
       })
-      const wrapper = mount(BassTab)
-      await wrapper.find('#strudel-bass-show-calibration').trigger('click')
-      return wrapper
+      return mount(BassTab)
     }
 
     afterEach(() => {
@@ -175,7 +172,6 @@ describe('BassTab', () => {
 
       expect(storedCalibration()).toEqual([{ stringIndex: 1, fret: 12, inharmonicity: 4e-4 }])
       expect(wrapper.find('.strudel-bass__calibration').text()).not.toContain('Pluck')
-      expect(localStorage.getItem(BASS_SHOW_CALIBRATION_STORAGE_KEY)).toBe('true')
     })
 
     it('recalibrates one note without touching the others', async () => {
@@ -337,15 +333,15 @@ describe('BassTab', () => {
       expect(row.findAll('button').map((button) => button.text())).toEqual(['Export', 'Import'])
     })
 
-    it('collapses the list of notes, and remembers it', async () => {
+    it('collapses the calibration, and remembers it', async () => {
       const wrapper = await mountCalibrating()
       expect(findTextButton(wrapper, 'E0')).toBeDefined()
 
-      await findTextButton(wrapper, 'Calibration notes')?.trigger('click')
+      await findTextButton(wrapper, 'Calibration')?.trigger('click')
       await flushPromises()
 
       expect(findTextButton(wrapper, 'E0')).toBeUndefined()
-      expect(findTextButton(wrapper, 'Export')).toBeDefined()
+      expect(findTextButton(wrapper, 'Export')).toBeUndefined()
       expect(localStorage.getItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY)).toBe('false')
       const remounted = mount(BassTab)
       await flushPromises()
@@ -374,12 +370,31 @@ describe('BassTab', () => {
     }
   )
 
-  it('asks for a calibration the first time the string guess is turned on', async () => {
+  it('asks for a calibration while none is stored', async () => {
     const wrapper = mount(BassTab)
-    await wrapper.find('#strudel-bass-show-calibration').trigger('click')
+    await flushPromises()
 
-    expect(wrapper.find('label[for="strudel-bass-show-calibration"]').text()).toBe('Calibration')
     expect(wrapper.find('.strudel-bass__calibration-hint').text()).toContain('Calibrate before')
+  })
+
+  it('starts calibrated with the default calibration until the player measures their own', async () => {
+    localStorage.removeItem(BASS_STRING_CALIBRATION_STORAGE_KEY)
+
+    const wrapper = mount(BassTab)
+    await flushPromises()
+
+    expect(wrapper.find('.strudel-bass__calibration-status').text()).toBe('Calibrated')
+    expect(wrapper.find('.strudel-bass__calibration-hint').exists()).toBe(false)
+  })
+
+  it('keeps the calibration in a collapsible of its own, with the files inside', async () => {
+    const wrapper = mount(BassTab)
+    await flushPromises()
+
+    expect(wrapper.find('#strudel-bass-show-calibration').exists()).toBe(false)
+    expect(findTextButton(wrapper, 'Calibration')).toBeDefined()
+    expect(findTextButton(wrapper, 'Export')).toBeDefined()
+    expect(findTextButton(wrapper, 'Import')).toBeDefined()
   })
 
   it('shows the guessed string live, once the note has been measured', async () => {
@@ -393,7 +408,6 @@ describe('BassTab', () => {
         }))
       )
     )
-    localStorage.setItem(BASS_SHOW_CALIBRATION_STORAGE_KEY, 'true')
     localStorage.setItem(BASS_ALL_FRETS_STORAGE_KEY, 'true')
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOn?.({ midi: 45, time: 1, velocity: 0.7 })

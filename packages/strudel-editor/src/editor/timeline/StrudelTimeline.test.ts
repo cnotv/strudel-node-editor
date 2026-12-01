@@ -310,6 +310,7 @@ describe('StrudelTimeline', () => {
   it('seeks to the centred cycle when the centred timeline is scrolled', async () => {
     // Arrange
     const wrapper = mountTimeline({ playheadCycle: 0, timelineBars: 8 })
+    await wrapper.get('[aria-label="Show instrument cycles"]').trigger('click')
     wrapper.getComponent(Select).vm.$emit('update:modelValue', 'centered')
     await nextTick()
     const scroller = wrapper.get('.strudel-timeline__scroller').element as HTMLElement
@@ -331,6 +332,7 @@ describe('StrudelTimeline', () => {
   it('centres the timeline by default, with the playhead a third of the way in', async () => {
     // Arrange
     const wrapper = mountTimeline({ playheadCycle: 0, timelineBars: 64 })
+    await wrapper.get('[aria-label="Show instrument cycles"]').trigger('click')
     const scroller = wrapper.get('.strudel-timeline__scroller').element as HTMLElement
     Object.defineProperty(scroller, 'clientWidth', { value: 300 })
     ;(wrapper.get('.strudel-timeline__track').element as HTMLElement).getBoundingClientRect = () =>
@@ -345,6 +347,21 @@ describe('StrudelTimeline', () => {
     // Assert
     expect(wrapper.getComponent(Select).props('modelValue')).toBe('centered')
     expect(scroller.scrollLeft).toBe(100 + (10 / 64) * 3072 - 100)
+  })
+
+  it('starts at the left while the instrument cycles are hidden, even when centred', async () => {
+    const wrapper = mountTimeline({ playheadCycle: 0, timelineBars: 64 })
+
+    expect(wrapper.getComponent(Select).props('modelValue')).toBe('centered')
+    expect(wrapper.get('.strudel-timeline__scroller').attributes('style') ?? '').not.toContain(
+      'padding-inline'
+    )
+
+    await wrapper.get('[aria-label="Show instrument cycles"]').trigger('click')
+
+    expect(wrapper.get('.strudel-timeline__scroller').attributes('style')).toContain(
+      'padding-inline'
+    )
   })
 
   it('starts reading the pattern when the lanes are turned on before it was read', async () => {

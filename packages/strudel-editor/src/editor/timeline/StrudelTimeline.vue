@@ -99,6 +99,10 @@ watch(showLanes, (shown) => {
     emit('play')
   }
 })
+// Without the lanes there is no cursor to centre on, so the timeline always starts at the left.
+const layoutProgression = computed(() =>
+  progression.value === 'centered' && !showLanes.value ? 'follow' : progression.value
+)
 const progressionIcons = { static: Lock, follow: ScanEye, centered: AlignCenterVertical }
 const progressionOptions = STRUDEL_TIMELINE_PROGRESSION_OPTIONS.map((option) => ({
   ...option,
@@ -175,11 +179,11 @@ const scrollToKeepPlayheadInView = (scroller: HTMLElement, playheadOffset: numbe
 const moveTimelineWithPlayhead = (): void => {
   const scroller = scrollerElement.value
   const track = trackElement.value
-  if (scroller === null || track === null || progression.value === 'static') {
+  if (scroller === null || track === null || layoutProgression.value === 'static') {
     return
   }
   const playheadOffset = readPlayheadOffset(scroller, track)
-  if (progression.value === 'follow') {
+  if (layoutProgression.value === 'follow') {
     scrollToKeepPlayheadInView(scroller, playheadOffset)
     return
   }
@@ -192,7 +196,7 @@ const seekFromCentredScroll = (): void => {
   const scroller = scrollerElement.value
   const track = trackElement.value
   if (
-    progression.value !== 'centered' ||
+    layoutProgression.value !== 'centered' ||
     scroller === null ||
     track === null ||
     Math.abs(scroller.scrollLeft - lastCentredScroll) < 1
@@ -217,7 +221,9 @@ const onScrolled = (): void => {
   seekFromCentredScroll()
 }
 
-watch(() => [props.playheadCycle, progression.value], moveTimelineWithPlayhead, { flush: 'post' })
+watch(() => [props.playheadCycle, layoutProgression.value], moveTimelineWithPlayhead, {
+  flush: 'post'
+})
 
 const playPauseLabel = computed(() => {
   if (props.isLoading) {
@@ -251,7 +257,7 @@ const touchSeek = useTouchSeek(
 // The padding that lets the first and last cycle reach the anchor. Percentages would resolve
 // against the body, lane names included, so it is worked out from the scroller itself.
 const scrollerStyle = computed(() =>
-  progression.value === 'centered'
+  layoutProgression.value === 'centered'
     ? {
         paddingInline: `${scrollerWidth.value * STRUDEL_TIMELINE_CENTRED_ANCHOR}px ${
           scrollerWidth.value * (1 - STRUDEL_TIMELINE_CENTRED_ANCHOR)
@@ -263,7 +269,7 @@ const scrollerStyle = computed(() =>
 // Centred mode pads the scroller by half its width on each side, so 100% of what is left is nothing.
 const trackStyle = computed(() => ({
   width:
-    progression.value === 'centered'
+    layoutProgression.value === 'centered'
       ? `${props.timelineBars * STRUDEL_TIMELINE_MIN_CYCLE_WIDTH}px`
       : `max(100%, ${props.timelineBars * STRUDEL_TIMELINE_MIN_CYCLE_WIDTH}px)`,
   '--timeline-cycles': props.timelineBars,
@@ -405,8 +411,10 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
         ref="scrollerElement"
         class="strudel-timeline__scroller"
         :class="{
-          'strudel-timeline__scroller--hidden-before': hiddenBefore && progression !== 'centered',
-          'strudel-timeline__scroller--hidden-after': hiddenAfter && progression !== 'centered'
+          'strudel-timeline__scroller--hidden-before':
+            hiddenBefore && layoutProgression !== 'centered',
+          'strudel-timeline__scroller--hidden-after':
+            hiddenAfter && layoutProgression !== 'centered'
         }"
         :style="scrollerStyle"
         @scroll.passive="onScrolled"

@@ -1,6 +1,6 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import {
-  STRUDEL_COMPACT_QUERY_KEY,
+  STRUDEL_ADVANCED_QUERY_KEY,
   STRUDEL_MODE_QUERY_KEY,
   STRUDEL_PATTERN_QUERY_KEY,
   STRUDEL_TAB_QUERY_KEY
@@ -11,7 +11,7 @@ const readQueryText = (value: LocationQuery[string] | undefined): string | undef
   (Array.isArray(value) ? value[0] : value) || undefined
 
 /**
- * Reads the pattern, the drawer tab, the editor mode and the compact Bass tab a query names.
+ * Reads the pattern, the drawer tab, the editor mode and the advanced Bass tab a query names.
  * @param query - the route's query
  * @returns the pattern id, tab name and mode name, each undefined when the query has none
  */
@@ -19,7 +19,7 @@ export const readStrudelAddress = (query: LocationQuery): StrudelAddress => ({
   patternId: readQueryText(query[STRUDEL_PATTERN_QUERY_KEY]),
   tabName: readQueryText(query[STRUDEL_TAB_QUERY_KEY]),
   modeName: readQueryText(query[STRUDEL_MODE_QUERY_KEY]),
-  compactName: readQueryText(query[STRUDEL_COMPACT_QUERY_KEY])
+  advancedName: readQueryText(query[STRUDEL_ADVANCED_QUERY_KEY])
 })
 
 /**

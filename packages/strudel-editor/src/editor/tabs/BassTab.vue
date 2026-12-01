@@ -114,12 +114,14 @@ const isTuning = ref(false)
 const stringCalibration = ref<StringMeasurement[]>(readStringCalibration())
 const mutedCalibration = ref<string[]>(readMutedCalibration())
 const props = defineProps<{
-  /** For a game's controls: no log, no export or delay, the calibration notes always open and the input as one dropdown. */
-  compact?: boolean
+  /** Shows everything: the log, export, import, delay and the calibration collapsible. Without it the tab is compact, as a game's controls need it. */
+  advanced?: boolean
 }>()
 
-// A compact tab cannot collapse its calibration, so it starts open whatever was left stored.
-const openSections = props.compact ? [CALIBRATION_NOTES_SECTION] : readOpenSections()
+// The tab is compact unless asked for the advanced one. A compact tab cannot collapse its
+// calibration, so it starts open whatever was left stored.
+const compact = computed(() => props.advanced !== true)
+const openSections = compact.value ? [CALIBRATION_NOTES_SECTION] : readOpenSections()
 const calibratingStep = ref<FretPosition | null>(null)
 const calibrationMessage = ref('')
 const recentFrequencies = ref<number[]>([])

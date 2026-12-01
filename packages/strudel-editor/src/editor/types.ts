@@ -1,4 +1,4 @@
-import type { Ref } from 'vue'
+import type { Component, Ref } from 'vue'
 import type { StrudelFlowTabInstrument } from '@webgamekit/strudel-flow'
 
 export type StrudelExample = {
@@ -726,4 +726,21 @@ export interface TrackPointerReading {
 export interface TimelineTouchGesture extends ScreenPoint {
   pointerId: number
   kind: 'tap' | 'drag'
+}
+
+/**
+ * The controls of the Bass tab a host can draw itself, each a component with the editor's own
+ * props and events, so a host's wrapper maps them to its UI kit:
+ * - `Button`: `variant` (`default` or `outline`), `size` (`sm`), `disabled`, `title`, `aria-pressed`, a default slot, `click`.
+ * - `IconButton`: `title`, `aria-label`, `active`, `size`, `variant`, a default slot with an icon, `click`.
+ * - `Select`: `modelValue` (a string), `options` (`{ value, label }`), `disabled`, `aria-label`, `update:modelValue`.
+ * - `Slider`: `modelValue` (a one number list), `min`, `max`, `step`, `label`, `update:modelValue` with a list.
+ * - `Checkbox`: `modelValue` (a boolean), `id`, `update:modelValue`.
+ */
+export type StrudelBassTabUi = {
+  Button?: Component
+  IconButton?: Component
+  Select?: Component
+  Slider?: Component
+  Checkbox?: Component
 }

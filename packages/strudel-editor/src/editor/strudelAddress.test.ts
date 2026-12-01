@@ -9,6 +9,7 @@ describe('readStrudelAddress', () => {
     ['a pattern', { pattern: 'lift-off' }, { patternId: 'lift-off', tabName: undefined }],
     ['a tab', { tab: 'export' }, { patternId: undefined, tabName: 'export' }],
     ['a mode', { mode: 'flow' }, { patternId: undefined, tabName: undefined, modeName: 'flow' }],
+    ['the advanced Bass tab', { advanced: '1' }, { advancedName: '1' }],
     [
       'a pattern and a tab',
       { pattern: 'lift-off', tab: 'export' },

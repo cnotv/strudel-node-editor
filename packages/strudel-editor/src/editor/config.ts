@@ -195,6 +195,8 @@ export const STRUDEL_PATTERN_QUERY_KEY = 'pattern'
 export const STRUDEL_TAB_QUERY_KEY = 'tab'
 /** The query key naming the editor mode, as in `?mode=flow`; code is the default and has none. */
 export const STRUDEL_MODE_QUERY_KEY = 'mode'
+/** `?advanced=1` opens the Bass tab with everything: the log, export, import and delay. */
+export const STRUDEL_ADVANCED_QUERY_KEY = 'advanced'
 /** Starts every saved pattern's id, so none can collide with an example's or a tune's. */
 export const STRUDEL_SAVED_PATTERN_ID_PREFIX = 'saved-'
 /** The id of a saved pattern whose name has no letters or digits to make one from. */
@@ -1621,7 +1623,6 @@ export const BASS_GATE_MAX_DB = -20
 export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
 export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
 export const BASS_STRING_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-string-calibration'
-export const BASS_MUTED_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-muted-calibration'
 export const BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY = 'strudel-editor-bass-show-calibration-notes'
 export const BASS_SHOW_LOG_STORAGE_KEY = 'strudel-editor-bass-show-log'
 

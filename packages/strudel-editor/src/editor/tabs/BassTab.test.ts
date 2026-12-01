@@ -5,7 +5,6 @@ import type { BassMidiOptions } from '@webgamekit/bass-midi'
 import {
   BASS_ALL_FRETS_STORAGE_KEY,
   BASS_CALIBRATION_LISTEN_MS,
-  BASS_MUTED_CALIBRATION_STORAGE_KEY,
   BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY,
   BASS_SHOW_LOG_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
@@ -34,7 +33,6 @@ describe('BassTab', () => {
     // Stored empty means uncalibrated; nothing stored means the default calibration.
     localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, '[]')
     localStorage.removeItem(BASS_STRING_GUESS_MS_STORAGE_KEY)
-    localStorage.removeItem(BASS_MUTED_CALIBRATION_STORAGE_KEY)
     localStorage.removeItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY)
     localStorage.setItem(BASS_SHOW_LOG_STORAGE_KEY, 'true')
     vi.mocked(listAudioInputs).mockResolvedValue([])
@@ -53,7 +51,7 @@ describe('BassTab', () => {
   })
 
   it('starts listening on the chosen channel and logs the notes it hears', async () => {
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await flushPromises()
 
     await findButton(wrapper, 'Start listening')?.trigger('click')
@@ -73,7 +71,7 @@ describe('BassTab', () => {
 
   it('measures each note for the remembered string guess delay', async () => {
     localStorage.setItem(BASS_STRING_GUESS_MS_STORAGE_KEY, '200')
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
@@ -83,7 +81,7 @@ describe('BassTab', () => {
   })
 
   it('marks every place the note can be played when asked, and remembers it', async () => {
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
@@ -97,7 +95,7 @@ describe('BassTab', () => {
   })
 
   it('adds MIDI numbers when asked, and remembers it', async () => {
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
@@ -112,7 +110,7 @@ describe('BassTab', () => {
   it('copies the take as JSON timed from its first note', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await flushPromises()
     expect(findTextButton(wrapper, 'Copy JSON')?.attributes('disabled')).toBeDefined()
 
@@ -143,7 +141,7 @@ describe('BassTab', () => {
           stop: stopBassMidi
         }
       })
-      return mount(BassTab)
+      return mount(BassTab, { props: { advanced: true } })
     }
 
     afterEach(() => {
@@ -275,56 +273,6 @@ describe('BassTab', () => {
       expect(storedCalibration()).toEqual([])
     })
 
-    const openStrings = [0, 1, 2, 3].map((stringIndex) => ({
-      stringIndex,
-      fret: 0,
-      inharmonicity: 1e-4
-    }))
-    const calibrationStatus = (wrapper: ReturnType<typeof mount>) =>
-      wrapper.find('.strudel-bass__calibration-status').text()
-
-    it('leaves a muted note out of the string guess, and remembers it', async () => {
-      localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(openStrings))
-      const wrapper = await mountCalibrating()
-      expect(calibrationStatus(wrapper)).toBe('Calibrated')
-
-      await findButton(wrapper, 'Mute E0')?.trigger('click')
-      await flushPromises()
-
-      expect(calibrationStatus(wrapper)).toContain('Not calibrated')
-      expect(findTextButton(wrapper, 'E0 1.0e-4')?.attributes('disabled')).toBeDefined()
-      expect(JSON.parse(localStorage.getItem(BASS_MUTED_CALIBRATION_STORAGE_KEY) ?? '[]')).toEqual([
-        'E0'
-      ])
-      expect(storedCalibration()).toEqual(openStrings)
-    })
-
-    it('uses a note again once it is unmuted', async () => {
-      localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(openStrings))
-      localStorage.setItem(BASS_MUTED_CALIBRATION_STORAGE_KEY, JSON.stringify(['E0']))
-      const wrapper = await mountCalibrating()
-      expect(calibrationStatus(wrapper)).toContain('Not calibrated')
-
-      await findButton(wrapper, 'Unmute E0')?.trigger('click')
-      await flushPromises()
-
-      expect(calibrationStatus(wrapper)).toBe('Calibrated')
-      expect(localStorage.getItem(BASS_MUTED_CALIBRATION_STORAGE_KEY)).toBe('[]')
-    })
-
-    it('stops calibrating a note when it is muted', async () => {
-      const wrapper = await mountCalibrating()
-      await findTextButton(wrapper, 'A0')?.trigger('click')
-      await flushPromises()
-
-      await findButton(wrapper, 'Mute A0')?.trigger('click')
-      pluck(33, 1e-4)
-      await flushPromises()
-
-      expect(calibrationStatus(wrapper)).not.toContain('Pluck')
-      expect(storedCalibration()).toEqual([])
-    })
-
     it('keeps export and import in a row of their own', async () => {
       const wrapper = await mountCalibrating()
 
@@ -343,7 +291,7 @@ describe('BassTab', () => {
       expect(findTextButton(wrapper, 'E0')).toBeUndefined()
       expect(findTextButton(wrapper, 'Export')).toBeUndefined()
       expect(localStorage.getItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY)).toBe('false')
-      const remounted = mount(BassTab)
+      const remounted = mount(BassTab, { props: { advanced: true } })
       await flushPromises()
       expect(findTextButton(remounted, 'E0')).toBeUndefined()
     })
@@ -358,7 +306,7 @@ describe('BassTab', () => {
     async ({ stored, openAtStart, storedAfterClick }) => {
       if (stored === null) localStorage.removeItem(BASS_SHOW_LOG_STORAGE_KEY)
       else localStorage.setItem(BASS_SHOW_LOG_STORAGE_KEY, stored)
-      const wrapper = mount(BassTab)
+      const wrapper = mount(BassTab, { props: { advanced: true } })
       await flushPromises()
       expect(findTextButton(wrapper, 'Download MIDI') !== undefined).toBe(openAtStart)
 
@@ -370,8 +318,26 @@ describe('BassTab', () => {
     }
   )
 
-  it('asks for a calibration while none is stored', async () => {
+  it('shows only the notes, the fretboard and an input dropdown when compact', async () => {
+    localStorage.setItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY, 'false')
+    localStorage.setItem(BASS_SHOW_LOG_STORAGE_KEY, 'true')
     const wrapper = mount(BassTab)
+    await flushPromises()
+
+    expect(findTextButton(wrapper, 'E0')).toBeDefined()
+    expect(findTextButton(wrapper, 'Calibration')).toBeUndefined()
+    expect(findTextButton(wrapper, 'Export')).toBeUndefined()
+    expect(findTextButton(wrapper, 'Import')).toBeUndefined()
+    expect(findTextButton(wrapper, 'Input')).toBeUndefined()
+    expect(findTextButton(wrapper, 'Note log')).toBeUndefined()
+    expect(wrapper.find('.strudel-bass__calibration-status').exists()).toBe(false)
+    expect(wrapper.find('.strudel-bass__option').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Audio input device"]').exists()).toBe(true)
+    expect(wrapper.find('.strudel-fretboard').exists()).toBe(true)
+  })
+
+  it('asks for a calibration while none is stored', async () => {
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await flushPromises()
 
     expect(wrapper.find('.strudel-bass__calibration-hint').text()).toContain('Calibrate before')
@@ -380,7 +346,7 @@ describe('BassTab', () => {
   it('starts calibrated with the default calibration until the player measures their own', async () => {
     localStorage.removeItem(BASS_STRING_CALIBRATION_STORAGE_KEY)
 
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await flushPromises()
 
     expect(wrapper.find('.strudel-bass__calibration-status').text()).toBe('Calibrated')
@@ -388,7 +354,7 @@ describe('BassTab', () => {
   })
 
   it('keeps the calibration in a collapsible of its own, with the files inside', async () => {
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await flushPromises()
 
     expect(wrapper.find('#strudel-bass-show-calibration').exists()).toBe(false)
@@ -419,7 +385,7 @@ describe('BassTab', () => {
         stop: stopBassMidi
       }
     })
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
@@ -444,7 +410,7 @@ describe('BassTab', () => {
         stop: stopBassMidi
       }
     })
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
@@ -470,7 +436,7 @@ describe('BassTab', () => {
         stop: stopBassMidi
       }
     })
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
@@ -478,7 +444,7 @@ describe('BassTab', () => {
   })
 
   it('starts listening and shows the nearest string when tuning', async () => {
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await findButton(wrapper, 'Tune the bass')?.trigger('click')
     await flushPromises()
 
@@ -487,7 +453,7 @@ describe('BassTab', () => {
   })
 
   it('stops the detector when stopped', async () => {
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
@@ -500,7 +466,7 @@ describe('BassTab', () => {
 
   it('shows why listening failed', async () => {
     vi.mocked(createBassMidi).mockRejectedValueOnce(new Error('Permission denied'))
-    const wrapper = mount(BassTab)
+    const wrapper = mount(BassTab, { props: { advanced: true } })
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 

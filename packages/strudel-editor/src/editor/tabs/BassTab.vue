@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { Gauge, Play, Square, Volume2, VolumeX } from 'lucide-vue-next'
+import { Gauge, Play, Square } from 'lucide-vue-next'
 import {
   alignNotesToStart,
   BASS_OPEN_STRING_MIDI,
@@ -35,7 +35,6 @@ import {
 import Checkbox from '../../components/ui/checkbox/Checkbox.vue'
 import Select from '../../components/ui/select/Select.vue'
 import Slider from '../../components/ui/slider/Slider.vue'
-import Toggle from '../../components/ui/toggle/Toggle.vue'
 import {
   BASS_ALL_FRETS_STORAGE_KEY,
   BASS_CALIBRATION_FILE_NAME,
@@ -52,7 +51,6 @@ import {
   BASS_IN_TUNE_CENTS,
   BASS_INPUT_CHANNEL_OPTIONS,
   BASS_LOG_LIMIT,
-  BASS_MUTED_CALIBRATION_STORAGE_KEY,
   BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY,
   BASS_SHOW_LOG_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
@@ -65,7 +63,6 @@ import BassFretboard from './BassFretboard.vue'
 import {
   measurementsFrom,
   parseJson,
-  readMutedCalibration,
   readStringCalibration,
   validStringGuessMs
 } from '../bassStringSetup'
@@ -112,8 +109,15 @@ const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
 const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
 const stringCalibration = ref<StringMeasurement[]>(readStringCalibration())
-const mutedCalibration = ref<string[]>(readMutedCalibration())
-const openSections = readOpenSections()
+const props = defineProps<{
+  /** Shows everything: the log, export, import, delay and the calibration collapsible. Without it the tab is compact, as a game's controls need it. */
+  advanced?: boolean
+}>()
+
+// The tab is compact unless asked for the advanced one. A compact tab cannot collapse its
+// calibration, so it starts open whatever was left stored.
+const compact = computed(() => props.advanced !== true)
+const openSections = compact.value ? [CALIBRATION_NOTES_SECTION] : readOpenSections()
 const calibratingStep = ref<FretPosition | null>(null)
 const calibrationMessage = ref('')
 const recentFrequencies = ref<number[]>([])
@@ -133,12 +137,7 @@ const deviceOptions = computed(() => [
     }))
 ])
 
-const isMutedStep = (step: FretPosition): boolean =>
-  mutedCalibration.value.includes(formatFretPosition(step))
-
-const stringModel = computed(() =>
-  buildStringModel(stringCalibration.value.filter((measurement) => !isMutedStep(measurement)))
-)
+const stringModel = computed(() => buildStringModel(stringCalibration.value))
 
 // Where the note is taken to be played: the calibrated guess, else the lowest string.
 const playedPositionOf = (midiNote: number, inharmonicity: number): FretPosition | null =>
@@ -372,15 +371,6 @@ const toggleCalibratingStep = (step: FretPosition): void => {
   if (!isListening.value) void startListening()
 }
 
-const toggleMutedStep = (step: FretPosition): void => {
-  const name = formatFretPosition(step)
-  if (isCalibratingStep(step)) stopCalibrating()
-  mutedCalibration.value = isMutedStep(step)
-    ? mutedCalibration.value.filter((muted) => muted !== name)
-    : [...mutedCalibration.value, name]
-  writeStorage(BASS_MUTED_CALIBRATION_STORAGE_KEY, JSON.stringify(mutedCalibration.value))
-}
-
 const onSectionsChange = (sections: string | string[] | undefined): void => {
   const open = Array.isArray(sections) ? sections : []
   writeStorage(BASS_SHOW_LOG_STORAGE_KEY, String(open.includes(LOG_SECTION)))
@@ -528,7 +518,7 @@ onBeforeUnmount(() => {
     </section>
     <output v-else class="strudel-bass__heard" aria-live="polite">{{ heardLabel }}</output>
     <BassFretboard :positions="markedPositions" :played-position="heardPlayedPosition" />
-    <div class="strudel-bass__option">
+    <div v-if="!compact" class="strudel-bass__option">
       <Checkbox id="strudel-bass-all-positions" v-model="showAllPositions" />
       <label for="strudel-bass-all-positions" title="Mark every place the note can be played"
         >All frets</label
@@ -537,7 +527,7 @@ onBeforeUnmount(() => {
       <label for="strudel-bass-show-midi" title="Show each note's MIDI number">MIDI</label>
     </div>
     <AccordionItem :value="CALIBRATION_NOTES_SECTION">
-      <AccordionTrigger>Calibration</AccordionTrigger>
+      <AccordionTrigger v-if="!compact">Calibration</AccordionTrigger>
       <AccordionContent>
         <div class="strudel-bass__calibration">
           <p
@@ -562,7 +552,6 @@ onBeforeUnmount(() => {
                 size="sm"
                 :variant="isCalibratingStep(step) ? 'default' : 'outline'"
                 :aria-pressed="isCalibratingStep(step)"
-                :disabled="isMutedStep(step)"
                 :title="
                   isCalibratingStep(step)
                     ? 'Stop calibrating'
@@ -572,26 +561,16 @@ onBeforeUnmount(() => {
               >
                 {{ calibrationLabel(step) }}
               </Button>
-              <Toggle
-                size="sm"
-                :model-value="isMutedStep(step)"
-                :aria-label="`${isMutedStep(step) ? 'Unmute' : 'Mute'} ${formatFretPosition(step)}`"
-                :title="
-                  isMutedStep(step)
-                    ? 'Use this note in the string guess again'
-                    : 'Leave this note out of the string guess'
-                "
-                @update:model-value="toggleMutedStep(step)"
-              >
-                <VolumeX v-if="isMutedStep(step)" aria-hidden="true" />
-                <Volume2 v-else aria-hidden="true" />
-              </Toggle>
             </li>
           </ul>
-          <p class="strudel-bass__label strudel-bass__calibration-status" role="status">
+          <p
+            v-if="!compact"
+            class="strudel-bass__label strudel-bass__calibration-status"
+            role="status"
+          >
             {{ calibrationStatus }}
           </p>
-          <div class="strudel-bass__calibration-files">
+          <div v-if="!compact" class="strudel-bass__calibration-files">
             <Button
               size="sm"
               variant="outline"
@@ -619,6 +598,7 @@ onBeforeUnmount(() => {
             />
           </div>
           <div
+            v-if="!compact"
             class="strudel-bass__delay"
             title="How long each note is listened to before its string is guessed: shorter shows it sooner, longer guesses more precisely"
           >
@@ -635,7 +615,14 @@ onBeforeUnmount(() => {
         </div>
       </AccordionContent>
     </AccordionItem>
-    <AccordionItem value="input">
+    <Select
+      v-if="compact"
+      v-model="selectedDeviceId"
+      :options="deviceOptions"
+      :disabled="isListening"
+      aria-label="Audio input device"
+    />
+    <AccordionItem v-else value="input">
       <AccordionTrigger>Input</AccordionTrigger>
       <AccordionContent>
         <div class="strudel-bass__input">
@@ -658,7 +645,7 @@ onBeforeUnmount(() => {
         </div>
       </AccordionContent>
     </AccordionItem>
-    <AccordionItem :value="LOG_SECTION">
+    <AccordionItem v-if="!compact" :value="LOG_SECTION">
       <AccordionTrigger>Note log</AccordionTrigger>
       <AccordionContent>
         <ol

@@ -370,6 +370,11 @@ const loadAddressedMode = (modeName: string | undefined): void => {
   }
 }
 
+const isAdvancedBass = computed(() => {
+  const { advancedName } = readStrudelAddress(route.query)
+  return advancedName !== undefined && advancedName !== '0' && advancedName !== 'false'
+})
+
 watch(() => readStrudelAddress(route.query).tabName, loadAddressedTab)
 watch(() => readStrudelAddress(route.query).patternId, loadAddressedPattern)
 watch(() => readStrudelAddress(route.query).modeName, loadAddressedMode)
@@ -749,7 +754,7 @@ onBeforeUnmount(() => {
           @apply="updatePatternCode"
         />
         <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />
-        <BassTab v-else-if="activeTab === 'bass'" />
+        <BassTab v-else-if="activeTab === 'bass'" :advanced="isAdvancedBass" />
         <ExportTab
           v-else-if="activeTab === 'export'"
           :status="exportStatus"

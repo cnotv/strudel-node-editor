@@ -1,9 +1,8 @@
-import { buildStringModel, formatFretPosition } from '@webgamekit/bass-midi'
+import { buildStringModel } from '@webgamekit/bass-midi'
 import type { StringMeasurement, StringModel } from '@webgamekit/bass-midi'
 import { readStorage } from '../utils/storage'
 import {
   BASS_DEFAULT_CALIBRATION,
-  BASS_MUTED_CALIBRATION_STORAGE_KEY,
   BASS_STRING_CALIBRATION_STORAGE_KEY,
   BASS_STRING_GUESS_DEFAULT_MS,
   BASS_STRING_GUESS_MAX_MS,
@@ -73,9 +72,6 @@ export const validStringGuessMs = (value: unknown): number | null =>
     : null
 
 /**
- *
- */
-/**
  * The calibration measurements the Bass tab saved.
  * @returns The saved measurements, or the default calibration until one is saved
  */
@@ -85,30 +81,14 @@ export const readStringCalibration = (): StringMeasurement[] => {
 }
 
 /**
- *
- */
-/**
- * The calibration notes the player muted in the Bass tab.
- * @returns The muted notes, written as string letter and fret
- */
-export const readMutedCalibration = (): string[] => {
-  const stored = parseJson(readStorage(BASS_MUTED_CALIBRATION_STORAGE_KEY) ?? '[]')
-  return Array.isArray(stored) ? stored.filter((name) => typeof name === 'string') : []
-}
-
-/**
  * The string calibration the Bass tab saved, as a game needs it to tell which string and fret a
  * note was played on.
  * @returns The string model, null until every open string was calibrated, and the delay in
  * milliseconds after a pluck at which the string is guessed.
  */
 export const readBassStringSetup = (): { model: StringModel | null; stringGuessMs: number } => {
-  const mutedSteps = readMutedCalibration()
-  const measurements: StringMeasurement[] = readStringCalibration().filter(
-    (measurement) => !mutedSteps.includes(formatFretPosition(measurement))
-  )
   return {
-    model: buildStringModel(measurements),
+    model: buildStringModel(readStringCalibration()),
     stringGuessMs:
       validStringGuessMs(Number(readStorage(BASS_STRING_GUESS_MS_STORAGE_KEY))) ??
       BASS_STRING_GUESS_DEFAULT_MS

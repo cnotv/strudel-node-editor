@@ -232,9 +232,9 @@ describe('StrudelEditor view', () => {
       'Import',
       'Export',
       'MIDI',
-      'Bass and guitar',
+      'Instrument',
       'Sounds',
-      'Instruments',
+      'Synth',
       'Compose',
       'Console',
       'Settings',
@@ -390,7 +390,7 @@ describe('StrudelEditor view', () => {
     })
   })
 
-  it('opens the Bass tab on the instrument the address names, and writes the pick back', async () => {
+  it('opens the Instrument tab on the instrument the address names, and writes the pick back', async () => {
     // Arrange
     // jsdom has no audio inputs, which the tab lists as soon as it is shown.
     Object.defineProperty(navigator, 'mediaDevices', {

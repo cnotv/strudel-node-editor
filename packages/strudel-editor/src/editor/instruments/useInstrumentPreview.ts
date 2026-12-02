@@ -11,7 +11,7 @@ const describeFailure = (error: unknown): string =>
   error instanceof Error ? error.message : 'Could not render the preview.'
 
 /**
- * The Instruments tab's example and its preview: one offline render of the example code, played
+ * The Synth tab's example and its preview: one offline render of the example code, played
  * as a single buffer so it can be stopped, and the same file handed out by Download. The code
  * shown, copied, played and downloaded is one string. A render is reused until the preset or its
  * knobs change.

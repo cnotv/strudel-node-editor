@@ -12,7 +12,7 @@ const readQueryText = (value: LocationQuery[string] | undefined): string | undef
   (Array.isArray(value) ? value[0] : value) || undefined
 
 /**
- * Reads the pattern, the drawer tab, the editor mode, the advanced Bass tab and its instrument a query names.
+ * Reads the pattern, the drawer tab, the editor mode, the advanced Instrument tab and its instrument a query names.
  * @param query - the route's query
  * @returns the pattern id, tab name and mode name, each undefined when the query has none
  */

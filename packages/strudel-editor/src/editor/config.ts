@@ -195,7 +195,7 @@ export const STRUDEL_PATTERN_QUERY_KEY = 'pattern'
 export const STRUDEL_TAB_QUERY_KEY = 'tab'
 /** The query key naming the editor mode, as in `?mode=flow`; code is the default and has none. */
 export const STRUDEL_MODE_QUERY_KEY = 'mode'
-/** `?advanced=1` opens the Bass tab with everything: the log, export, import and delay. */
+/** `?advanced=1` opens the Instrument tab with everything: the log, export, import and delay. */
 export const STRUDEL_ADVANCED_QUERY_KEY = 'advanced'
 export const STRUDEL_INSTRUMENT_QUERY_KEY = 'instrument'
 /** Starts every saved pattern's id, so none can collide with an example's or a tune's. */
@@ -405,9 +405,9 @@ export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
   { id: 'import', label: 'Import' },
   { id: 'export', label: 'Export' },
   { id: 'midi', label: 'MIDI' },
-  { id: 'bass', label: 'Bass and guitar' },
+  { id: 'bass', label: 'Instrument' },
   { id: 'sounds', label: 'Sounds' },
-  { id: 'instruments', label: 'Instruments' },
+  { id: 'instruments', label: 'Synth' },
   { id: 'compose', label: 'Compose' },
   { id: 'console', label: 'Console' },
   { id: 'settings', label: 'Settings' },
@@ -1609,7 +1609,7 @@ export const SCORE_TEMPO_BAND = {
 }
 export const SCORE_RING_INSET_RATIO = 0.25
 
-/** Most recent bass notes the Bass tab keeps in its log. */
+/** Most recent bass notes the Instrument tab keeps in its log. */
 export const BASS_LOG_LIMIT = 200
 
 export const BASS_INPUT_CHANNEL_OPTIONS = [
@@ -1657,7 +1657,7 @@ export const BASS_INSTRUMENT_OPTIONS = [
 ]
 
 /**
- * What the Bass tab keeps apart for each instrument. The synth sound is the Strudel sound each
+ * What the Instrument tab keeps apart for each instrument. The synth sound is the Strudel sound each
  * detected note plays on until the player picks another, and the default calibration is the
  * player's own bass, used until they measure theirs; a guitar has none.
  */

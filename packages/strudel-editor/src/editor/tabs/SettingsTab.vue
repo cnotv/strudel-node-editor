@@ -128,7 +128,7 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
       />
       <span class="strudel-settings__hint">Compose model</span>
       <Select v-model="composeModel" :options="filteredModelOptions" />
-      <span class="strudel-settings__hint">Sound model, for the Instruments tab's AI tone</span>
+      <span class="strudel-settings__hint">Sound model, for the Synth tab's AI tone</span>
       <Select v-model="soundModel" :options="filteredModelOptions" />
       <p v-if="modelsLoading" class="strudel-settings__hint" role="status">Loading all models...</p>
       <p v-else-if="modelsError" class="strudel-settings__hint" role="status">

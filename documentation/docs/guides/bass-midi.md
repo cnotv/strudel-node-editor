@@ -5,7 +5,7 @@ sidebar_position: 32
 # Bass to MIDI
 
 `@webgamekit/bass-midi` listens to a bass plugged into an audio interface and reports each note
-it hears, live, as a MIDI note event. The editor's **Bass** tab
+it hears, live, as a MIDI note event. The editor's **Instrument** tab
 (`?tab=bass`) is a small front end for it, for a bass or a guitar:
 
 - The **Instrument** dropdown picks **Bass** (the default) or **Guitar**; the page remembers
@@ -41,7 +41,7 @@ it hears, live, as a MIDI note event. The editor's **Bass** tab
 
 ![The tuner](/img/bass/bass-tuner.png)
 
-![The Bass tab](/img/bass/bass-tab.png)
+![The Instrument tab](/img/bass/bass-tab.png)
 
 ## Using the library
 

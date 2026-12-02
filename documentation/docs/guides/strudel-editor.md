@@ -59,7 +59,7 @@ The open tab is in the address too, so `/tools/StrudelEditor?tab=midi` opens on 
 and `?tab=flow` opens the flow canvas. The two combine: `?pattern=lift-off&tab=export` opens
 Lift Off with the export tab ready, which is how `scripts/strudel-export.mjs` and the render API
 reach it. Opening and closing a tab from the toolbar replaces the address rather than adding to Back,
-which steps through the patterns picked. The Bass tab is compact by default, as a game shows it: the fretboard, the calibration notes and the input. `?advanced=1` opens the whole tab with the note log, export, import and delay, for example [strudel.cnotv.xyz/?tab=bass&advanced=1](https://strudel.cnotv.xyz/?tab=bass&advanced=1). The editor mode is there as well: flow is `?mode=flow`,
+which steps through the patterns picked. The Instrument tab is compact by default, as a game shows it: the fretboard, the calibration notes and the input. `?advanced=1` opens the whole tab with the note log, export, import and delay, for example [strudel.cnotv.xyz/?tab=bass&advanced=1](https://strudel.cnotv.xyz/?tab=bass&advanced=1). The editor mode is there as well: flow is `?mode=flow`,
 and code, the default, has no key, so `?pattern=dust-and-diesel&mode=flow` opens that pattern on the canvas. Links from before the query, such as `#lift-off` or
 `#export`, still open what they named and are rewritten to the query form.
 
@@ -587,15 +587,15 @@ $: s('blastkit_kick*4').clip(1)
 
 A pitched articulation takes the note you give; electric guitar and acoustic chords play it as the root. Guitars are sampled down to a1 for drop A, the bass down to a0. Drums are unpitched, so they take no note. Every knob runs 0 to 1, and drive near 0 gives a clean guitar.
 
-Each pitched preset is also one **combined sound** named after the preset, so a tab line or a melody plays it with the plain name: `note("e2 g2 a2").s("chainsaw")` plays single notes. A technique is picked by name, and the Instruments tab lists the names of the selected preset: `s("chainsaw:mute")` is a palm mute and `s("chainsaw:chord")` a power chord on a guitar, `:mute` a muted note on a bass, and an organ has only the plain sound. The plain name is the single note, which `:note` also spells out. A number still works as the sample index, and a word that is no technique plays the single note. A drum kit has no combined sound, only its pieces. The `_chord`, `_mute` and `_note` names stay, and stay the right choice when a song fixes one technique for a whole part. Notes imported from a tab want the plain name, since `_chord` turns every note into a three-note power chord.
+Each pitched preset is also one **combined sound** named after the preset, so a tab line or a melody plays it with the plain name: `note("e2 g2 a2").s("chainsaw")` plays single notes. A technique is picked by name, and the Synth tab lists the names of the selected preset: `s("chainsaw:mute")` is a palm mute and `s("chainsaw:chord")` a power chord on a guitar, `:mute` a muted note on a bass, and an organ has only the plain sound. The plain name is the single note, which `:note` also spells out. A number still works as the sample index, and a word that is no technique plays the single note. A drum kit has no combined sound, only its pieces. The `_chord`, `_mute` and `_note` names stay, and stay the right choice when a song fixes one technique for a whole part. Notes imported from a tab want the plain name, since `_chord` turns every note into a three-note power chord.
 
 Eleven presets ship built in, so the example songs sound the same for everyone: `stoner`, `seattle` (a grunge fuzz), `jangle` (clean to crunch), `chainsaw` (death metal), `fuzzbass`, `grungebass`, `deathbass`, `campfire` (acoustic), `doomorgan`, `garagekit` (a roomy kit) and `blastkit` (a tight, clicky one).
 
-The **Instruments** tab selects a preset and shows the sliders of its kind. The tab shows one **example** for the selected preset: complete Strudel code that sets its own tempo with `setcpm` and plays one bar with `$:` lines, using the preset's combined sound and its techniques. **Copy** puts exactly that text on the clipboard, and pasting it into the editor sounds the same as the preview. The **play** button renders that same text offline and plays it; it turns into a **stop** button while it renders and plays. **Download WAV** saves the same render as `<preset>-preview.wav`, without rendering it again. Tweaks to a built-in preset are kept in this browser and **Reset** restores the shipped values. **Duplicate** makes a copy; **Create** makes a new preset of any kind; a preset you made can be renamed and deleted. Built-in presets cannot be renamed or deleted.
+The **Synth** tab selects a preset and shows the sliders of its kind. The tab shows one **example** for the selected preset: complete Strudel code that sets its own tempo with `setcpm` and plays one bar with `$:` lines, using the preset's combined sound and its techniques. **Copy** puts exactly that text on the clipboard, and pasting it into the editor sounds the same as the preview. The **play** button renders that same text offline and plays it; it turns into a **stop** button while it renders and plays. **Download WAV** saves the same render as `<preset>-preview.wav`, without rendering it again. Tweaks to a built-in preset are kept in this browser and **Reset** restores the shipped values. **Duplicate** makes a copy; **Create** makes a new preset of any kind; a preset you made can be renamed and deleted. Built-in presets cannot be renamed or deleted.
 
 In flow mode every preset is in the pickers, rendered or not: a guitar, bass, acoustic or organ preset under the **Voice** node, as "Electric guitar: chainsaw" and so on, each listing the combined sound first, then "chainsaw palm mute" and "chainsaw power chord" as `chainsaw:mute` and `chainsaw:chord`, filed under its family (guitars under Guitar and strings), and a drum kit's pieces under the **Samples** and **Beats** pickers. So notes imported from a tab can be played on a preset by picking it on the Voice node they feed. A preset renders the first time it is previewed or played, which takes a second or two.
 
-![The Instruments tab: the preset list, the example code with its tempo and lines, five sliders, the play button, Download WAV, Copy and Reset, and the preset and AI tone sections](/img/strudel-editor/instruments-tab.webp)
+![The Synth tab: the preset list, the example code with its tempo and lines, five sliders, the play button, Download WAV, Copy and Reset, and the preset and AI tone sections](/img/strudel-editor/instruments-tab.webp)
 
 A name is lowercase letters and digits, starts with a letter, is at most 16 characters, is not used by another preset and does not collide with a sound Strudel already has (`sawtooth`, or the front of a drum machine such as `rolandtr909`). The tab says what to change.
 
@@ -625,7 +625,7 @@ The model is told how a song is written here: pattern strings in double quotes (
 
 Compose and Revise can design up to four new instrument presets for the piece, when an existing sound would not suit it. The Report then lists each one under the explanation: its name, its kind (electric guitar, bass guitar, acoustic guitar, organ or drum kit) and a sentence describing the sound. The code plays them like any preset, as `<name>`, `<name>:mute` and `<name>:chord`, or `<name>_kick` and the other pieces for a drum kit.
 
-Nothing is made until the code is applied. Applying first creates each instrument as one of your own presets in the Instruments tab, and asks the **Sound model** to turn its description into the kind's five knobs, the same as the Instruments tab's AI tone; only then does the code go into the editor, so it never plays a preset that does not exist yet. Each row shows how that went:
+Nothing is made until the code is applied. Applying first creates each instrument as one of your own presets in the Synth tab, and asks the **Sound model** to turn its description into the kind's five knobs, the same as the Synth tab's AI tone; only then does the code go into the editor, so it never plays a preset that does not exist yet. Each row shows how that went:
 
 - **Ready**: the preset exists with the knobs the Sound model chose.
 - **Already exists, kept as it is**: a preset of that name was there before, built in or your own, and it is never overwritten; the code plays it as it is.
@@ -633,15 +633,15 @@ Nothing is made until the code is applied. Applying first creates each instrumen
 
 Untick **Instruments** (hover for its meaning) to keep the composer to the sounds and presets that already exist: it is then told to design none, and nothing is created on Apply. It is ticked until you untick it, and the choice is remembered in this browser.
 
-Designed presets stay after the piece is replaced, saved and editable like any preset you made yourself, and can be renamed or deleted in the Instruments tab.
+Designed presets stay after the piece is replaced, saved and editable like any preset you made yourself, and can be renamed or deleted in the Synth tab.
 
 ### AI settings
 
 The **AI** section of the Settings tab holds what every AI feature shares:
 
-- your OpenRouter key, kept only in this browser's local storage and sent only to OpenRouter. **Forget key** removes it. A key entered in the Instruments tab before the AI section existed is still found;
+- your OpenRouter key, kept only in this browser's local storage and sent only to OpenRouter. **Forget key** removes it. A key entered in the Synth tab before the AI section existed is still found;
 - the **Compose model**, used by the Compose tab, Claude Sonnet 5.5 by default;
-- the **Sound model**, used by the Instruments tab's AI tone and for the instruments the composer designs, Claude Haiku 5.5 by default.
+- the **Sound model**, used by the Synth tab's AI tone and for the instruments the composer designs, Claude Haiku 5.5 by default.
 
 Both dropdowns list every OpenRouter model that answers in strict JSON. Type in the filter above them to narrow the list by name or id.
 

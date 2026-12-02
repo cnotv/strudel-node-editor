@@ -63,7 +63,7 @@ export const validStringGuessMs = (value: unknown): number | null =>
     : null
 
 /**
- * A playback volume the Bass tab saved, kept only inside the sliders' range.
+ * A playback volume the Instrument tab saved, kept only inside the sliders' range.
  * @param storageKey - Where the volume is stored
  * @param defaultPercent - The volume until one is saved, or when the saved one is damaged
  * @returns The volume in percent
@@ -75,7 +75,7 @@ export const readBassVolumePercent = (storageKey: string, defaultPercent: number
 }
 
 /**
- * The calibration measurements the Bass tab saved.
+ * The calibration measurements the Instrument tab saved.
  * @param instrument - Whose calibration. Default `bass`
  * @returns The saved measurements, or the default calibration until one is saved
  */
@@ -86,7 +86,7 @@ export const readStringCalibration = (instrument: Instrument = 'bass'): StringMe
 }
 
 /**
- * The string calibration the Bass tab saved, as a game needs it to tell which string and fret a
+ * The string calibration the Instrument tab saved, as a game needs it to tell which string and fret a
  * note was played on.
  * @param instrument - Whose calibration. Default `bass`
  * @returns The string model, null until every open string was calibrated, and the delay in

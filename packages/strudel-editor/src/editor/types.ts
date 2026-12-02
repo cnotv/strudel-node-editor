@@ -414,7 +414,7 @@ export type StrudelAddress = {
   tabName?: string
   /** As written in the address, so possibly not a mode at all. */
   modeName?: string
-  /** As written in the address: any value but `0` or `false` opens the advanced Bass tab. */
+  /** As written in the address: any value but `0` or `false` opens the advanced Instrument tab. */
   advancedName?: string
   /** As written in the address, so possibly not an instrument at all. */
   instrumentName?: string
@@ -733,7 +733,7 @@ export interface TimelineTouchGesture extends ScreenPoint {
 }
 
 /**
- * The controls of the Bass tab a host can draw itself, each a component with the editor's own
+ * The controls of the Instrument tab a host can draw itself, each a component with the editor's own
  * props and events, so a host's wrapper maps them to its UI kit:
  * - `Button`: `variant` (`default` or `outline`), `size` (`sm`), `disabled`, `title`, `aria-pressed`, a default slot, `click`.
  * - `IconButton`: `title`, `aria-label`, `active`, `size`, `variant`, a default slot with an icon, `click`.

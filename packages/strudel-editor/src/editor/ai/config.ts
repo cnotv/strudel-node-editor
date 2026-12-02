@@ -10,7 +10,7 @@ export const STRUDEL_AI_OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/mo
  */
 export const STRUDEL_AI_MAX_TOKENS = 3500
 
-// The key and sound model keep the names the Instruments tab first stored them under, so a key
+// The key and sound model keep the names the Synth tab first stored them under, so a key
 // saved there is still found after they moved to Settings.
 export const STRUDEL_AI_STORAGE_KEY_API_KEY = 'strudel-instruments-openrouter-key'
 export const STRUDEL_AI_STORAGE_KEY_SOUND_MODEL = 'strudel-instruments-openrouter-model'

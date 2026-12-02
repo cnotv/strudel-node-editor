@@ -5,7 +5,7 @@ sidebar_position: 33
 # Using @webgamekit/bass-midi
 
 `@webgamekit/bass-midi` turns a bass guitar plugged into an audio interface into MIDI notes,
-live, in the browser. It is the library behind the editor's Bass tab, described in
+live, in the browser. It is the library behind the editor's Instrument tab, described in
 [Bass to MIDI](./bass-midi.md) together with how the detection works inside.
 
 This page covers what you need to build on it: setting it up, how notes map to MIDI, how one
@@ -137,7 +137,7 @@ want.
 
 Positions are written as in tablature: the string's letter, then the fret, with 0 for an open
 string. `E17` is the 17th fret of the E string; `A0` is the open A string. Read this way, `A2`
-means the A string at the 2nd fret (which sounds B1), not the note A2. That is why the Bass tab
+means the A string at the 2nd fret (which sounds B1), not the note A2. That is why the Instrument tab
 shows a note as its position and its MIDI number (`E17 · MIDI 45`) rather than its note name.
 
 ### In the code
@@ -163,7 +163,7 @@ fretPositions(45)
 frequency. So the library offers one default, `lowestStringPosition(midi)`, the position on the
 lowest string that reaches the note (E17 for A2). It matches a player working up one string,
 and is the same answer every time, which a game or a lesson can rely on. Show
-`fretPositions(midi)` when you want every option, as the Bass tab's **All frets** does.
+`fretPositions(midi)` when you want every option, as the Instrument tab's **All frets** does.
 
 ### Guessing the string from the sound (prototype)
 
@@ -194,7 +194,7 @@ const guess = guessStringPosition(note.midi, note.inharmonicity ?? 0, model!)
 formatBassNote(note.midi, [guess!.position]) // such as "A12 · MIDI 45"
 ```
 
-The Bass tab is compact by default, with the fretboard, the calibration notes and the input; add `?advanced=1` to the editor's address ([strudel.cnotv.xyz/?tab=bass&advanced=1](https://strudel.cnotv.xyz/?tab=bass&advanced=1)) for the whole tab with the log, export, import and delay. It does this for the note shown, the fretboard and the log, always: it starts with a
+The Instrument tab is compact by default, with the fretboard, the calibration notes and the input; add `?advanced=1` to the editor's address ([strudel.cnotv.xyz/?tab=bass&advanced=1](https://strudel.cnotv.xyz/?tab=bass&advanced=1)) for the whole tab with the log, export, import and delay. It does this for the note shown, the fretboard and the log, always: it starts with a
 default calibration (the open strings and the 12th frets of one bass), so a string is guessed
 from the first note, and your own measurements replace it note by note. A note appears only once
 its string has been guessed, so it never jumps from one string to another. With **All frets** on,
@@ -223,7 +223,7 @@ instrument, treat a guess as a hint, and expect the low frets of the D and G str
 first to blur.
 
 `formatFretPosition({ stringIndex: 0, fret: 17 })` gives `E17`, and
-`formatBassNote(midi, positions, withMidi)` the label the Bass tab shows:
+`formatBassNote(midi, positions, withMidi)` the label the Instrument tab shows:
 
 ```ts
 formatBassNote(45, [lowestStringPosition(45)!]) // "E17 · MIDI 45"
@@ -362,7 +362,7 @@ notes.forEach(({ midi: key, time, duration, velocity }) =>
 const bytes = midi.toArray() // a .mid file, ready to download or upload
 ```
 
-The Bass tab's **Download MIDI** and **Copy JSON** do exactly this. The tempo only sets the
+The Instrument tab's **Download MIDI** and **Copy JSON** do exactly this. The tempo only sets the
 grid a DAW shows; the notes keep their real timing.
 
 ### Practise

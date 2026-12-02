@@ -215,5 +215,5 @@ export type InstrumentPickerGroups = {
   sampleGroups: StrudelFlowSampleGroup[]
 }
 
-/** The Instruments tab's preview: rendering it, playing it, or neither. */
+/** The Synth tab's preview: rendering it, playing it, or neither. */
 export type InstrumentPreviewState = 'idle' | 'rendering' | 'playing'

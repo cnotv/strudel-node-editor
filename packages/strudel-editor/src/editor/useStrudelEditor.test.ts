@@ -314,7 +314,9 @@ describe('loadDefaultStrudelPlayback', () => {
     const replOptions = mockReplFactory.mock.calls[0]?.[0] as Record<string, unknown>
 
     // Assert
-    expect(replOptions.defaultOutput).toBe(mockScheduleHandler)
+    const output = replOptions.defaultOutput as (hap: unknown) => void
+    output({ value: { s: 'bd' } })
+    expect(mockScheduleHandler).toHaveBeenCalledWith({ value: { s: 'bd' } })
     expect(replOptions).not.toHaveProperty('onSchedule')
   })
 

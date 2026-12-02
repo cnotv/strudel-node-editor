@@ -80,6 +80,8 @@ export type StrudelPlayback = {
   seekToCycle: (cycle: number) => void
   /** Sets how loud the live output is, from 0 to 1; it starts at 1. */
   setVolume: (volume: number) => void
+  /** Leaves these sounds unheard, named as the MIDI export names their tracks; none by default. */
+  muteSounds: (soundNames: string[]) => void
   /** Bars the last played pattern takes to repeat as a whole, or null when it does not within `STRUDEL_MAX_SONG_CYCLES`. */
   measureLoop: () => number | null
   /** The last played pattern's notes over its first cycles, one lane per instrument. */
@@ -745,4 +747,26 @@ export type StrudelBassTabUi = {
   Checkbox?: Component
   /** The synth instrument: receives `label`, `modelValue` (a sound name) and `groups` (`{ label, samples: { value, label }[] }[]`), emits `update:modelValue`. */
   SoundPicker?: Component
+}
+
+/** What the Bass tab plays back, as a game needs it to play the bass during a round. */
+export type StrudelBassPlayback = {
+  /** The gain of the raw bass passed through, for `createBassMidi`'s `monitorVolume`; 0 mutes it. */
+  monitorVolume: number
+  /** The synth's level, from 0 (off) upward, for `createBassSynthPlayer`. */
+  synthVolume: number
+}
+
+export type StrudelBassSynthPlayerOptions = {
+  readSound: () => string
+  /** From 0, which plays nothing, upward; read at each note. */
+  readVolume: () => number
+  onError: (error: unknown) => void
+}
+
+export type StrudelBassSynthPlayer = {
+  /** Unlocks the page's audio; call it straight from a click. */
+  prepare: () => void
+  noteOn: (midiNote: number, velocity: number) => void
+  noteOff: () => void
 }

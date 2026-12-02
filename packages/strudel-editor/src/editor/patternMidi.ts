@@ -5,7 +5,8 @@ import {
   MIDI_DRUM_CHANNEL,
   STRUDEL_BEATS_PER_CYCLE,
   STRUDEL_DRUM_MIDI_NOTES,
-  STRUDEL_EXPORT_DEFAULT_VELOCITY
+  STRUDEL_EXPORT_DEFAULT_VELOCITY,
+  STRUDEL_UNNAMED_TRACK_NAME
 } from './config'
 import type { MidiFileNote, StrudelScheduledHap } from './types'
 
@@ -34,7 +35,10 @@ const resolveKey = (
 ): { midi: number; trackName: string } | undefined => {
   const soundName = typeof value.s === 'string' ? value.s : undefined
   if (hasPitch(value)) {
-    return { midi: Math.round(valueToMidi(value)), trackName: soundName ?? 'notes' }
+    return {
+      midi: Math.round(valueToMidi(value)),
+      trackName: soundName ?? STRUDEL_UNNAMED_TRACK_NAME
+    }
   }
   const drumKey = soundName === undefined ? undefined : STRUDEL_DRUM_MIDI_NOTES[soundName]
   return drumKey === undefined ? undefined : { midi: drumKey, trackName: DRUM_TRACK_NAME }

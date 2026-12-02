@@ -1620,6 +1620,9 @@ export const BASS_GATE_DEFAULT_DB = -45
 export const BASS_GATE_MIN_DB = -70
 export const BASS_GATE_MAX_DB = -20
 
+/** The track a pitched sound without a name is written to and muted by. */
+export const STRUDEL_UNNAMED_TRACK_NAME = 'notes'
+
 /** Playback volumes, in percent, of the raw bass and of the synth playing its notes; silent by default. */
 export const BASS_MONITOR_VOLUME_STORAGE_KEY = 'strudel-editor-bass-monitor-volume'
 export const BASS_SYNTH_VOLUME_STORAGE_KEY = 'strudel-editor-bass-synth-volume'

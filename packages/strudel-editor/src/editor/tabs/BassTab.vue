@@ -63,8 +63,6 @@ import {
   BASS_TUNER_METER_CENTS,
   BASS_TUNER_SMOOTHING_READINGS,
   BASS_VOLUME_MAX_PERCENT,
-  BASS_VOLUME_UNITY_PERCENT,
-  BASS_MONITOR_GAIN_AT_UNITY,
   BASS_MONITOR_DEFAULT_PERCENT,
   BASS_SYNTH_DEFAULT_PERCENT
 } from '../config'
@@ -72,11 +70,13 @@ import BassFretboard from './BassFretboard.vue'
 import type { StrudelBassTabUi } from '../types'
 import { StrudelFlowSamplePicker } from '@webgamekit/strudel-flow'
 import type { StrudelFlowSampleGroup } from '@webgamekit/strudel-flow'
-import { prepareStrudelSoundNotes, startStrudelSoundNote } from '../strudelPlayback'
+import { createBassSynthPlayer } from '../bassSynthPlayer'
 import {
   measurementsFrom,
   parseJson,
   readBassVolumePercent,
+  toBassMonitorGain,
+  toBassSynthLevel,
   readStringCalibration,
   validStringGuessMs
 } from '../bassStringSetup'
@@ -175,10 +175,10 @@ const synthPercent = ref([
 ])
 const synthSound = computed(() => props.synthSound ?? pickedSynthSound.value)
 // A synth or monitor the host turned off is silent, whatever volume was left stored.
-const synthVolume = computed(() =>
-  props.synth ? synthPercent.value[0] / BASS_VOLUME_UNITY_PERCENT : 0
+const synthVolume = computed(() => (props.synth ? toBassSynthLevel(synthPercent.value[0]) : 0))
+const monitorVolume = computed(() =>
+  props.monitor ? toBassMonitorGain(monitorPercent.value[0]) : 0
 )
-const monitorVolume = computed(() => (props.monitor ? monitorGainOf(monitorPercent.value[0]) : 0))
 const openSections = compact.value ? [CALIBRATION_NOTES_SECTION] : readOpenSections()
 const calibratingStep = ref<FretPosition | null>(null)
 const calibrationMessage = ref('')
@@ -372,36 +372,14 @@ const showError = (error: unknown): void => {
   errorMessage.value = error instanceof Error ? error.message : String(error)
 }
 
-// Called from the click or drag that turns the synth on, so Strudel's audio is unlocked by it.
-const prepareSynth = (): void => {
-  if (synthVolume.value > 0) prepareStrudelSoundNotes().catch(showError)
-}
-
-const monitorGainOf = (percent: number): number =>
-  (percent * BASS_MONITOR_GAIN_AT_UNITY) / BASS_VOLUME_UNITY_PERCENT
-
-// One synth note sounds at a time, as on a bass string; it may still be starting when released.
-const synthNote = shallowRef<Promise<{ release: () => void } | null>>(Promise.resolve(null))
-
-const releaseSynthNote = (): void => {
-  void synthNote.value.then((note) => note?.release())
-  synthNote.value = Promise.resolve(null)
-}
-
-const playSynthNote = (midiNote: number, velocity: number): void => {
-  releaseSynthNote()
-  const volume = synthVolume.value
-  if (volume === 0) return
-  synthNote.value = startStrudelSoundNote(synthSound.value, midiNote, volume * velocity).catch(
-    (error: unknown) => {
-      showError(error)
-      return null
-    }
-  )
-}
+const synthPlayer = createBassSynthPlayer({
+  readSound: () => synthSound.value,
+  readVolume: () => synthVolume.value,
+  onError: showError
+})
 
 const startListening = async (): Promise<void> => {
-  prepareSynth()
+  synthPlayer.prepare()
   listenStatus.value = 'starting'
   errorMessage.value = ''
   recordedNotes.value = []
@@ -414,7 +392,7 @@ const startListening = async (): Promise<void> => {
       params: { gateDb: gateDecibels.value[0], stringGuessMs: stringGuessMs.value[0] },
       monitorVolume: monitorVolume.value,
       onNoteOn: (note) => {
-        playSynthNote(note.midi, note.velocity)
+        synthPlayer.noteOn(note.midi, note.velocity)
         heardMidi.value = note.midi
         heardInharmonicity.value = null
       },
@@ -422,7 +400,7 @@ const startListening = async (): Promise<void> => {
         if (event.midi === heardMidi.value) heardInharmonicity.value = event.inharmonicity
       },
       onNoteOff: (note) => {
-        releaseSynthNote()
+        synthPlayer.noteOff()
         recordCalibrationPluck(note)
         recordedNotes.value = [...recordedNotes.value, note]
         heardMidi.value = null
@@ -441,7 +419,7 @@ const startListening = async (): Promise<void> => {
 const stopListening = async (): Promise<void> => {
   const running = bassMidi.value
   bassMidi.value = undefined
-  releaseSynthNote()
+  synthPlayer.noteOff()
   heardMidi.value = null
   recentFrequencies.value = []
   isTuning.value = false
@@ -525,7 +503,7 @@ const onMonitorChange = (value: number[]): void => {
 
 const onSynthChange = (value: number[]): void => {
   synthPercent.value = value
-  prepareSynth()
+  synthPlayer.prepare()
   writeStorage(BASS_SYNTH_VOLUME_STORAGE_KEY, String(value[0]))
 }
 
@@ -767,7 +745,7 @@ onBeforeUnmount(() => {
         :disabled="listenStatus === 'starting'"
         @click="toggleListening"
       >
-        <Square v-if="isListening" aria-hidden="true" />
+        <Square v-if="isListening" fill="currentColor" aria-hidden="true" />
         <Play v-else aria-hidden="true" />
       </component>
       <component

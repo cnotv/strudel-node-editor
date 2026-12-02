@@ -139,6 +139,51 @@ Pickups and interfaces differ. Every knob has a default and can change while lis
 
 Raise the gate if string noise or hum starts notes; lower it if soft notes are missed.
 
+## Checking playback without a bass
+
+Monitor and Synth can be checked headless and muted, with no bass and nothing through the
+speakers. Headless Chromium never resolves `getUserMedia` here, even with its fake media flags,
+so the check replaces it before the page loads with a stream played from a second
+`AudioContext`:
+
+```js
+navigator.mediaDevices.getUserMedia = async () => {
+  const sourceContext = new AudioContext()
+  const pluck = new OscillatorNode(sourceContext, { type: 'sawtooth', frequency: 55 })
+  const envelope = new GainNode(sourceContext, { gain: 0 })
+  const stream = sourceContext.createMediaStreamDestination()
+  pluck.connect(envelope).connect(stream)
+  pluck.start()
+  Array.from({ length: 6 }, (_, index) => {
+    const time = sourceContext.currentTime + 0.3 + index * 0.6
+    envelope.gain.setValueAtTime(0.5, time)
+    envelope.gain.setTargetAtTime(0, time + 0.35, 0.02)
+  })
+  return stream.stream
+}
+```
+
+That is six plucks of an A1 (55 Hz) sawtooth, each held 0.35 seconds, 0.6 seconds apart. To
+hear what the tab is given, listen to
+[bass-test-input.wav](/audio/bass/bass-test-input.wav), rendered from the same recipe.
+
+- **Monitor:** wrap `AudioNode.prototype.connect` so every node connected to a destination also
+  feeds an `AnalyserNode`, start listening, and read the peak. The monitor's peak is the input's
+  times its gain, which is 30 at 100%.
+- **Synth:** wrap `AudioBufferSourceNode.prototype.start` and record each start's
+  `playbackRate`. Six plucks start seven voices: one silent, which loads the sample, and one per
+  pluck. The default instrument's A sample is at 110 Hz, so a rate of 0.5 is the A1 played.
+- **The instrument itself:** render it through the export with
+  `scripts/strudel-check.mjs` (see [Checking a sound without listening](./sound-check.md)), for
+  example `note("e1 a1").s("gm_electric_bass_finger")`, which gives
+  [bass-synth-electric-bass-finger.wav](/audio/bass/bass-synth-electric-bass-finger.wav) and
+  this spectrogram:
+
+![Spectrogram of E1 then A1 on the default synth instrument](/img/bass/bass-synth-spectrogram.png)
+
+Keep the page's volume at 0 (`strudel-editor-volume` in `localStorage`) as for any agent run;
+the headless browser is muted as well.
+
 ## Changing the Rust code
 
 The built `src/bass_midi.wasm` is committed, so the site builds without Rust. After changing

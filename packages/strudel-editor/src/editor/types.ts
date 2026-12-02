@@ -414,8 +414,12 @@ export type StrudelAddress = {
   tabName?: string
   /** As written in the address, so possibly not a mode at all. */
   modeName?: string
-  /** As written in the address: any value but `0` or `false` opens the advanced Bass tab. */
+  /** As written in the address: any value but `0` or `false` opens the advanced Instrument tab. */
   advancedName?: string
+  /** As written in the address, so possibly not an instrument at all. */
+  instrumentName?: string
+  /** As written in the address: any value but `0` or `false` plays the demo input. */
+  demoName?: string
 }
 
 /** A note as a standard MIDI file stores it, timed in seconds from the start of the file. */
@@ -436,10 +440,10 @@ export type StrudelTabId =
   | 'export'
   | 'console'
   | 'settings'
-  | 'instruments'
+  | 'synth'
   | 'compose'
   | 'flow'
-  | 'bass'
+  | 'instrument'
 
 export type StrudelSoundEntry = {
   /** What code plays it by, as in `s("rolandtr909_bd")`. */
@@ -731,7 +735,7 @@ export interface TimelineTouchGesture extends ScreenPoint {
 }
 
 /**
- * The controls of the Bass tab a host can draw itself, each a component with the editor's own
+ * The controls of the Instrument tab a host can draw itself, each a component with the editor's own
  * props and events, so a host's wrapper maps them to its UI kit:
  * - `Button`: `variant` (`default` or `outline`), `size` (`sm`), `disabled`, `title`, `aria-pressed`, a default slot, `click`.
  * - `IconButton`: `title`, `aria-label`, `active`, `size`, `variant`, a default slot with an icon, `click`.
@@ -749,7 +753,7 @@ export type StrudelBassTabUi = {
   SoundPicker?: Component
 }
 
-/** What the Bass tab plays back, as a game needs it to play the bass during a round. */
+/** What the Instrument tab plays back, as a game needs it to play the bass during a round. */
 export type StrudelBassPlayback = {
   /** The gain of the raw bass passed through, for `createBassMidi`'s `monitorVolume`; 0 mutes it. */
   monitorVolume: number
@@ -769,4 +773,10 @@ export type StrudelBassSynthPlayer = {
   prepare: () => void
   noteOn: (midiNote: number, velocity: number) => void
   noteOff: () => void
+}
+
+/** Synthetic notes standing in for a plugged in instrument. */
+export type StrudelDemoInput = {
+  stream: MediaStream
+  close: () => void
 }

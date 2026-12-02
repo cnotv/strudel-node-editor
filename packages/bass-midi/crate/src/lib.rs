@@ -24,11 +24,30 @@ const WINDOW_LENGTH: usize = 768;
 const HOP_LENGTH: usize = 64;
 /// 25 ms at 12 kHz: longer than one E1 period, so the level does not ripple with the wave.
 const LEVEL_LENGTH: usize = 300;
-const LOWEST_FREQUENCY_HZ: f32 = 36.0;
-const HIGHEST_FREQUENCY_HZ: f32 = 420.0;
+
+/// The pitches an instrument can sound, and the search bounds that reach them.
+#[derive(Clone, Copy)]
+struct Range {
+    lowest_hz: f32,
+    highest_hz: f32,
+    lowest_midi: f32,
+    highest_midi: f32,
+}
+
 /// E1, the open low string of a 4-string bass, to G4 at the 24th fret of the G string.
-const LOWEST_MIDI: f32 = 28.0;
-const HIGHEST_MIDI: f32 = 67.0;
+const BASS_RANGE: Range = Range {
+    lowest_hz: 36.0,
+    highest_hz: 420.0,
+    lowest_midi: 28.0,
+    highest_midi: 67.0,
+};
+/// E2, the open low string of a 6-string guitar, to E6 at the 24th fret of the high e string.
+const GUITAR_RANGE: Range = Range {
+    lowest_hz: 73.0,
+    highest_hz: 1400.0,
+    lowest_midi: 40.0,
+    highest_midi: 88.0,
+};
 pub const INPUT_CAPACITY: usize = 4096;
 const EVENT_CAPACITY: usize = 64;
 const FLOATS_PER_EVENT: usize = 5;
@@ -42,6 +61,7 @@ pub struct Detector {
     nsdf: Vec<f32>,
     min_lag: usize,
     max_lag: usize,
+    range: Range,
     frame: u64,
     /// The latest clear pitch reading, for a tuner; `None` when silent or unclear.
     frequency: Option<f32>,
@@ -63,9 +83,9 @@ pub struct Detector {
 }
 
 /// Fractional MIDI pitch, so the segmenter can average readings before rounding them.
-fn frequency_to_pitch(frequency: f32, a4_hz: f32) -> Option<f32> {
+fn frequency_to_pitch(frequency: f32, a4_hz: f32, range: Range) -> Option<f32> {
     let pitch = 69.0 + 12.0 * (frequency / a4_hz).log2();
-    (LOWEST_MIDI..=HIGHEST_MIDI)
+    (range.lowest_midi..=range.highest_midi)
         .contains(&pitch.round())
         .then_some(pitch)
 }
@@ -85,12 +105,12 @@ impl Detector {
         let decimator = Decimator::new(sample_rate, ANALYSIS_RATE);
         let analysis_rate = decimator.output_rate;
         let input_frames_per_sample = u64::from(decimator.factor());
-        let max_lag =
-            ((analysis_rate / LOWEST_FREQUENCY_HZ).ceil() as usize).min(WINDOW_LENGTH - 2);
         let mut detector = Self {
-            min_lag: (analysis_rate / HIGHEST_FREQUENCY_HZ).floor() as usize,
-            max_lag,
-            nsdf: vec![0.0; max_lag + 1],
+            min_lag: 0,
+            max_lag: 0,
+            range: BASS_RANGE,
+            // Sized for any range, so changing instrument never allocates on the audio thread.
+            nsdf: vec![0.0; WINDOW_LENGTH],
             window: vec![0.0; WINDOW_LENGTH],
             hop_fill: 0,
             valid_length: 0,
@@ -115,8 +135,16 @@ impl Detector {
             analysis_length: 0,
             decimator,
         };
+        detector.set_range(BASS_RANGE);
         detector.set_analysis_ms(DEFAULT_ANALYSIS_MS);
         detector
+    }
+
+    fn set_range(&mut self, range: Range) {
+        let rate = self.decimator.output_rate;
+        self.range = range;
+        self.min_lag = (rate / range.highest_hz).floor() as usize;
+        self.max_lag = ((rate / range.lowest_hz).ceil() as usize).min(WINDOW_LENGTH - 2);
     }
 
     fn set_analysis_ms(&mut self, milliseconds: f32) {
@@ -153,7 +181,7 @@ impl Detector {
             level_db,
             pitch: self
                 .frequency
-                .and_then(|frequency| frequency_to_pitch(frequency, self.params.a4_hz)),
+                .and_then(|frequency| frequency_to_pitch(frequency, self.params.a4_hz, self.range)),
         };
         let first_new_event = self.events.len();
         let action = self
@@ -283,6 +311,11 @@ impl Detector {
             5 => params.min_note_ms = value,
             6 => params.repluck_jump_db = value,
             7 => self.set_analysis_ms(value),
+            8 => self.set_range(if value == 1.0 {
+                GUITAR_RANGE
+            } else {
+                BASS_RANGE
+            }),
             _ => {}
         }
     }
@@ -342,7 +375,8 @@ pub unsafe extern "C" fn bass_midi_frequency(detector: *mut Detector) -> f32 {
 
 /// Sets a calibration knob: 0 gate dB, 1 release dB, 2 clarity, 3 stable hops, 4 A4 Hz,
 /// 5 minimum note ms, 6 re-pluck jump dB, 7 how long a note is measured before its string
-/// guess, in ms (40 to 400, default 85: longer is more precise and later).
+/// guess, in ms (40 to 400, default 85: longer is more precise and later), 8 instrument
+/// (0 bass, the default; 1 guitar).
 ///
 /// # Safety
 /// `detector` must be live.

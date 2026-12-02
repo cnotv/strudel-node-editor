@@ -10,12 +10,13 @@ import {
   BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY,
   BASS_SHOW_LOG_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
-  BASS_STRING_CALIBRATION_STORAGE_KEY,
   BASS_STRING_GUESS_MS_STORAGE_KEY,
-  BASS_SYNTH_SOUND_STORAGE_KEY,
-  BASS_SYNTH_VOLUME_STORAGE_KEY
+  BASS_INSTRUMENT_STORAGE_KEY,
+  BASS_SYNTH_VOLUME_STORAGE_KEY,
+  STRUDEL_TAB_INSTRUMENTS
 } from '../config'
 import { startStrudelSoundNote } from '../strudelPlayback'
+import Select from '../../components/ui/select/Select.vue'
 import Slider from '../../components/ui/slider/Slider.vue'
 import BassTab from './BassTab.vue'
 
@@ -29,6 +30,12 @@ const setMonitorVolume = vi.fn()
 
 const releaseSynthNote = vi.fn()
 
+const closeDemo = vi.fn()
+
+vi.mock('../demoInput', () => ({
+  createDemoInput: vi.fn(() => ({ stream: 'demo stream', close: closeDemo }))
+}))
+
 vi.mock('../strudelPlayback', () => ({
   prepareStrudelSoundNotes: vi.fn().mockResolvedValue(undefined),
   startStrudelSoundNote: vi.fn()
@@ -36,6 +43,9 @@ vi.mock('../strudelPlayback', () => ({
 
 const findSlider = (wrapper: ReturnType<typeof mount>, label: string) =>
   wrapper.findAllComponents(Slider).find((slider) => slider.props('label') === label)
+
+const findSelect = (wrapper: ReturnType<typeof mount>, label: string) =>
+  wrapper.findAllComponents(Select).find((select) => select.vm.$attrs['aria-label'] === label)
 
 const findTextButton = (wrapper: ReturnType<typeof mount>, text: string) =>
   wrapper.findAll('button').find((button) => button.text() === text)
@@ -48,13 +58,13 @@ describe('BassTab', () => {
     localStorage.removeItem(BASS_ALL_FRETS_STORAGE_KEY)
     localStorage.removeItem(BASS_SHOW_MIDI_STORAGE_KEY)
     // Stored empty means uncalibrated; nothing stored means the default calibration.
-    localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, '[]')
+    localStorage.setItem(STRUDEL_TAB_INSTRUMENTS.bass.calibrationStorageKey, '[]')
     localStorage.removeItem(BASS_STRING_GUESS_MS_STORAGE_KEY)
     localStorage.removeItem(BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY)
     localStorage.setItem(BASS_SHOW_LOG_STORAGE_KEY, 'true')
     localStorage.removeItem(BASS_MONITOR_VOLUME_STORAGE_KEY)
     localStorage.removeItem(BASS_SYNTH_VOLUME_STORAGE_KEY)
-    localStorage.removeItem(BASS_SYNTH_SOUND_STORAGE_KEY)
+    localStorage.removeItem(STRUDEL_TAB_INSTRUMENTS.bass.synthSoundStorageKey)
     vi.mocked(startStrudelSoundNote).mockReset()
     vi.mocked(startStrudelSoundNote).mockResolvedValue({ release: releaseSynthNote })
     releaseSynthNote.mockClear()
@@ -149,7 +159,8 @@ describe('BassTab', () => {
     'plays each note heard on the remembered instrument: $soundName',
     async ({ storedSound, soundName }) => {
       localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, '50')
-      if (storedSound) localStorage.setItem(BASS_SYNTH_SOUND_STORAGE_KEY, storedSound)
+      if (storedSound)
+        localStorage.setItem(STRUDEL_TAB_INSTRUMENTS.bass.synthSoundStorageKey, storedSound)
       const wrapper = mount(BassTab)
       await findButton(wrapper, 'Start listening')?.trigger('click')
       await flushPromises()
@@ -209,7 +220,9 @@ describe('BassTab', () => {
       .vm.$emit('update:modelValue', 'gm_fretless_bass')
     await flushPromises()
 
-    expect(localStorage.getItem(BASS_SYNTH_SOUND_STORAGE_KEY)).toBe('gm_fretless_bass')
+    expect(localStorage.getItem(STRUDEL_TAB_INSTRUMENTS.bass.synthSoundStorageKey)).toBe(
+      'gm_fretless_bass'
+    )
   })
 
   it('marks every place the note can be played when asked, and remembers it', async () => {
@@ -261,7 +274,7 @@ describe('BassTab', () => {
     const pluck = (midi: number, inharmonicity: number) =>
       listeners[0].onNoteOff?.({ midi, time: 1, duration: 1, velocity: 0.7, inharmonicity })
     const storedCalibration = () =>
-      JSON.parse(localStorage.getItem(BASS_STRING_CALIBRATION_STORAGE_KEY) ?? '[]')
+      JSON.parse(localStorage.getItem(STRUDEL_TAB_INSTRUMENTS.bass.calibrationStorageKey) ?? '[]')
     const mountCalibrating = async () => {
       listeners.length = 0
       vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
@@ -307,7 +320,7 @@ describe('BassTab', () => {
 
     it('recalibrates one note without touching the others', async () => {
       localStorage.setItem(
-        BASS_STRING_CALIBRATION_STORAGE_KEY,
+        STRUDEL_TAB_INSTRUMENTS.bass.calibrationStorageKey,
         JSON.stringify([
           { stringIndex: 0, fret: 0, inharmonicity: 2.5e-4 },
           { stringIndex: 1, fret: 0, inharmonicity: 1e-4 }
@@ -339,7 +352,10 @@ describe('BassTab', () => {
 
     it('exports the calibration with its delay as a JSON file', async () => {
       const calibration = [{ stringIndex: 0, fret: 0, inharmonicity: 2.5e-4 }]
-      localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(calibration))
+      localStorage.setItem(
+        STRUDEL_TAB_INSTRUMENTS.bass.calibrationStorageKey,
+        JSON.stringify(calibration)
+      )
       localStorage.setItem(BASS_STRING_GUESS_MS_STORAGE_KEY, '120')
       const createObjectURL = vi.fn((_blob: Blob) => 'blob:calibration')
       Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() })
@@ -349,7 +365,11 @@ describe('BassTab', () => {
       await findTextButton(wrapper, 'Export')?.trigger('click')
 
       const exported = JSON.parse(await readBlob(createObjectURL.mock.calls[0][0]))
-      expect(exported).toEqual({ stringGuessMs: 120, measurements: calibration })
+      expect(exported).toEqual({
+        instrument: 'bass',
+        stringGuessMs: 120,
+        measurements: calibration
+      })
       expect(click).toHaveBeenCalled()
       click.mockRestore()
     })
@@ -469,6 +489,93 @@ describe('BassTab', () => {
     expect(wrapper.find('.strudel-fretboard').exists()).toBe(true)
   })
 
+  describe('on a guitar', () => {
+    beforeEach(() => {
+      localStorage.removeItem(BASS_INSTRUMENT_STORAGE_KEY)
+      // Stored empty means uncalibrated, as for the bass.
+      localStorage.setItem(STRUDEL_TAB_INSTRUMENTS.guitar.calibrationStorageKey, '[]')
+      localStorage.removeItem(STRUDEL_TAB_INSTRUMENTS.guitar.synthSoundStorageKey)
+      vi.mocked(createBassMidi).mockClear()
+    })
+
+    it('listens, calibrates and plays for the instrument a host names', async () => {
+      localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, '50')
+      const wrapper = mount(BassTab, { props: { instrument: 'guitar' } })
+      await findButton(wrapper, 'Start listening')?.trigger('click')
+      await flushPromises()
+
+      expect(createBassMidi).toHaveBeenCalledWith(expect.objectContaining({ instrument: 'guitar' }))
+      expect(findTextButton(wrapper, 'e0')).toBeDefined()
+      expect(startStrudelSoundNote).toHaveBeenCalledWith(
+        STRUDEL_TAB_INSTRUMENTS.guitar.defaultSynthSound,
+        28,
+        0.35
+      )
+    })
+
+    it('switches from the dropdown while listening, and remembers it', async () => {
+      const wrapper = mount(BassTab)
+      await findButton(wrapper, 'Start listening')?.trigger('click')
+      await flushPromises()
+
+      findSelect(wrapper, 'Instrument')?.vm.$emit('update:modelValue', 'guitar')
+      await flushPromises()
+
+      expect(stopBassMidi).toHaveBeenCalled()
+      expect(createBassMidi).toHaveBeenLastCalledWith(
+        expect.objectContaining({ instrument: 'guitar' })
+      )
+      expect(localStorage.getItem(BASS_INSTRUMENT_STORAGE_KEY)).toBe('guitar')
+      expect(wrapper.emitted('update:instrument')).toEqual([['guitar']])
+    })
+
+    it('follows the instrument when the host changes it', async () => {
+      const wrapper = mount(BassTab, { props: { instrument: 'bass' } })
+      await wrapper.setProps({ instrument: 'guitar' })
+
+      expect(findTextButton(wrapper, 'e0')).toBeDefined()
+    })
+
+    it('listens to the demo input unboosted, on the default calibration', async () => {
+      const wrapper = mount(BassTab, { props: { instrument: 'guitar', demo: true } })
+      await findButton(wrapper, 'Start listening')?.trigger('click')
+      await flushPromises()
+
+      expect(createBassMidi).toHaveBeenCalledWith(
+        expect.objectContaining({ stream: 'demo stream', monitorVolume: 1 })
+      )
+      expect(wrapper.text()).toContain('Demo')
+      expect(wrapper.text()).not.toContain('Calibrate before the first use')
+
+      await findButton(wrapper, 'Stop listening')?.trigger('click')
+      await flushPromises()
+      expect(closeDemo).toHaveBeenCalled()
+    })
+
+    it('hides the dropdown when the host turns it off', () => {
+      const wrapper = mount(BassTab, { props: { instrumentPicker: false } })
+
+      expect(findSelect(wrapper, 'Instrument')).toBeUndefined()
+    })
+
+    it('refuses a calibration file of the other instrument', async () => {
+      const wrapper = mount(BassTab, { props: { advanced: true, instrument: 'guitar' } })
+      await flushPromises()
+      const input = wrapper.find('input[type="file"]')
+      const content = JSON.stringify({
+        measurements: [{ stringIndex: 0, fret: 0, inharmonicity: 0.0001 }]
+      })
+      Object.defineProperty(input.element, 'files', {
+        value: [Object.assign(new File([content], 'c.json'), { text: async () => content })]
+      })
+      await input.trigger('change')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('That file calibrates a bass')
+      expect(localStorage.getItem(STRUDEL_TAB_INSTRUMENTS.guitar.calibrationStorageKey)).toBe('[]')
+    })
+  })
+
   it('draws the controls with the components a host gives it', async () => {
     const HostButton = defineComponent({
       inheritAttrs: false,
@@ -488,7 +595,7 @@ describe('BassTab', () => {
     await flushPromises()
 
     expect(wrapper.findAll('.host-button')).toHaveLength(8)
-    expect(wrapper.findAll('.host-select')).toHaveLength(1)
+    expect(wrapper.findAll('.host-select')).toHaveLength(2)
     expect(findTextButton(wrapper, 'E0')?.classes()).toContain('host-button')
   })
 
@@ -536,7 +643,7 @@ describe('BassTab', () => {
 
   it('plays the sound the host sets, with the picker hidden', async () => {
     localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, '50')
-    localStorage.setItem(BASS_SYNTH_SOUND_STORAGE_KEY, 'gm_slap_bass_1')
+    localStorage.setItem(STRUDEL_TAB_INSTRUMENTS.bass.synthSoundStorageKey, 'gm_slap_bass_1')
     const wrapper = mount(BassTab, { props: { soundPicker: false, synthSound: 'gm_piano' } })
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
@@ -603,7 +710,7 @@ describe('BassTab', () => {
   })
 
   it('starts calibrated with the default calibration until the player measures their own', async () => {
-    localStorage.removeItem(BASS_STRING_CALIBRATION_STORAGE_KEY)
+    localStorage.removeItem(STRUDEL_TAB_INSTRUMENTS.bass.calibrationStorageKey)
 
     const wrapper = mount(BassTab, { props: { advanced: true } })
     await flushPromises()
@@ -624,7 +731,7 @@ describe('BassTab', () => {
 
   it('shows the guessed string live, once the note has been measured', async () => {
     localStorage.setItem(
-      BASS_STRING_CALIBRATION_STORAGE_KEY,
+      STRUDEL_TAB_INSTRUMENTS.bass.calibrationStorageKey,
       JSON.stringify(
         [0, 1, 2, 3].map((stringIndex) => ({
           stringIndex,
@@ -656,7 +763,7 @@ describe('BassTab', () => {
 
   it('shows no note from a calibrated bass until its string has been guessed', async () => {
     localStorage.setItem(
-      BASS_STRING_CALIBRATION_STORAGE_KEY,
+      STRUDEL_TAB_INSTRUMENTS.bass.calibrationStorageKey,
       JSON.stringify(
         [0, 1, 2, 3].map((stringIndex) => ({ stringIndex, fret: 0, inharmonicity: 1e-4 }))
       )
@@ -687,7 +794,10 @@ describe('BassTab', () => {
         inharmonicity: 2.5e-4 * 0.4 ** stringIndex * 2 ** (fret / 6)
       }))
     )
-    localStorage.setItem(BASS_STRING_CALIBRATION_STORAGE_KEY, JSON.stringify(calibration))
+    localStorage.setItem(
+      STRUDEL_TAB_INSTRUMENTS.bass.calibrationStorageKey,
+      JSON.stringify(calibration)
+    )
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOff?.({ midi: 45, time: 1, duration: 1, velocity: 0.7, inharmonicity: 4e-4 })
       return {

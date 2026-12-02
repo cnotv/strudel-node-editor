@@ -44,7 +44,7 @@ const readForeignSoundNames = async (): Promise<string[]> => {
 }
 
 /**
- * The Instruments tab's state: the presets (built in, tweaked and the user's own), which one is
+ * The Synth tab's state: the presets (built in, tweaked and the user's own), which one is
  * selected, what has been rendered and the optional AI assistant. It is a store because the tab
  * and the play and export paths, which are far apart, share one set of presets. Nothing is
  * rendered until a preset is selected or code names one of its sounds.

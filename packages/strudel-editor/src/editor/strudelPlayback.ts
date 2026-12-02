@@ -687,7 +687,7 @@ export const readSoundNoteValue = (
 const soundNotes: { ready: Promise<Record<string, unknown>> | null } = { ready: null }
 
 /**
- * Gets Strudel ready to play notes as they arrive, such as the Bass tab's synth. Call it straight
+ * Gets Strudel ready to play notes as they arrive, such as the Instrument tab's synth. Call it straight
  * from the click that starts them, since it unlocks the page's audio before anything is awaited.
  * @returns the engine module, loaded once for every note after it
  * @throws {Error} when the browser keeps the audio context suspended
@@ -780,7 +780,7 @@ const loadSilentPlayback = (): Promise<StrudelPlayback> => {
 }
 
 /**
- * Renders code offline to a WAV file, outside the editor's own playback, so the Instruments tab
+ * Renders code offline to a WAV file, outside the editor's own playback, so the Synth tab
  * can make a preview without touching what is in the code editor.
  * @param patternCode - Strudel code that sets its own tempo and plays one cycle
  * @returns the WAV file

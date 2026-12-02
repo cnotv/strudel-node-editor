@@ -64,7 +64,7 @@ describe('useAiSettings', () => {
     setActivePinia(createPinia())
   })
 
-  it('reads a key and sound model saved by the Instruments tab before they moved', () => {
+  it('reads a key and sound model saved by the Synth tab before they moved', () => {
     // Arrange
     localStorage.setItem(STRUDEL_AI_STORAGE_KEY_API_KEY, 'saved-key')
     localStorage.setItem(STRUDEL_AI_STORAGE_KEY_SOUND_MODEL, 'google/gemini-3.8-flash')

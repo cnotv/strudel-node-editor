@@ -1,9 +1,7 @@
 import { buildStringModel } from '@webgamekit/bass-midi'
-import type { StringMeasurement, StringModel } from '@webgamekit/bass-midi'
+import type { Instrument, StringMeasurement, StringModel } from '@webgamekit/bass-midi'
 import { readStorage } from '../utils/storage'
 import {
-  BASS_DEFAULT_CALIBRATION,
-  BASS_STRING_CALIBRATION_STORAGE_KEY,
   BASS_STRING_GUESS_DEFAULT_MS,
   BASS_STRING_GUESS_MAX_MS,
   BASS_STRING_GUESS_MIN_MS,
@@ -14,14 +12,11 @@ import {
   BASS_MONITOR_VOLUME_STORAGE_KEY,
   BASS_SYNTH_DEFAULT_PERCENT,
   BASS_SYNTH_VOLUME_STORAGE_KEY,
-  BASS_VOLUME_UNITY_PERCENT
+  BASS_VOLUME_UNITY_PERCENT,
+  STRUDEL_TAB_INSTRUMENTS
 } from './config'
 import type { StrudelBassPlayback } from './types'
 
-/**
- *
- * @param value
- */
 /**
  * Whether a stored value has the shape of a calibration measurement.
  * @param value - Anything read from storage or a file
@@ -34,10 +29,6 @@ export const isStringMeasurement = (value: unknown): value is StringMeasurement 
     (key) => typeof Reflect.get(value, key) === 'number'
   )
 
-/**
- *
- * @param text
- */
 /**
  * Reads JSON without throwing, since stored text may be damaged.
  * @param text - The JSON text
@@ -52,10 +43,6 @@ export const parseJson = (text: string): unknown => {
 }
 
 /**
- *
- * @param value
- */
-/**
  * Keeps the valid measurements of a stored list.
  * @param value - The parsed list
  * @returns Only the entries shaped like measurements
@@ -63,10 +50,6 @@ export const parseJson = (text: string): unknown => {
 export const measurementsFrom = (value: unknown): StringMeasurement[] =>
   Array.isArray(value) ? value.filter(isStringMeasurement) : []
 
-/**
- *
- * @param value
- */
 /**
  * Accepts a string guess delay only inside the range the detector supports.
  * @param value - The stored delay
@@ -80,7 +63,7 @@ export const validStringGuessMs = (value: unknown): number | null =>
     : null
 
 /**
- * A playback volume the Bass tab saved, kept only inside the sliders' range.
+ * A playback volume the Instrument tab saved, kept only inside the sliders' range.
  * @param storageKey - Where the volume is stored
  * @param defaultPercent - The volume until one is saved, or when the saved one is damaged
  * @returns The volume in percent
@@ -92,23 +75,28 @@ export const readBassVolumePercent = (storageKey: string, defaultPercent: number
 }
 
 /**
- * The calibration measurements the Bass tab saved.
+ * The calibration measurements the Instrument tab saved.
+ * @param instrument - Whose calibration. Default `bass`
  * @returns The saved measurements, or the default calibration until one is saved
  */
-export const readStringCalibration = (): StringMeasurement[] => {
-  const stored = readStorage(BASS_STRING_CALIBRATION_STORAGE_KEY)
-  return stored === null ? BASS_DEFAULT_CALIBRATION : measurementsFrom(parseJson(stored))
+export const readStringCalibration = (instrument: Instrument = 'bass'): StringMeasurement[] => {
+  const { calibrationStorageKey, defaultCalibration } = STRUDEL_TAB_INSTRUMENTS[instrument]
+  const stored = readStorage(calibrationStorageKey)
+  return stored === null ? defaultCalibration : measurementsFrom(parseJson(stored))
 }
 
 /**
- * The string calibration the Bass tab saved, as a game needs it to tell which string and fret a
+ * The string calibration the Instrument tab saved, as a game needs it to tell which string and fret a
  * note was played on.
+ * @param instrument - Whose calibration. Default `bass`
  * @returns The string model, null until every open string was calibrated, and the delay in
  * milliseconds after a pluck at which the string is guessed.
  */
-export const readBassStringSetup = (): { model: StringModel | null; stringGuessMs: number } => {
+export const readBassStringSetup = (
+  instrument: Instrument = 'bass'
+): { model: StringModel | null; stringGuessMs: number } => {
   return {
-    model: buildStringModel(readStringCalibration()),
+    model: buildStringModel(readStringCalibration(instrument), instrument),
     stringGuessMs:
       validStringGuessMs(Number(readStorage(BASS_STRING_GUESS_MS_STORAGE_KEY))) ??
       BASS_STRING_GUESS_DEFAULT_MS
@@ -131,7 +119,7 @@ export const toBassMonitorGain = (percent: number): number =>
 export const toBassSynthLevel = (percent: number): number => percent / BASS_VOLUME_UNITY_PERCENT
 
 /**
- * The playback the player set in the Bass tab, so a game can play the bass the same way.
+ * The playback the player set in the Instrument tab, so a game can play the bass the same way.
  * @param defaults - The percents to use until the player moves a slider; the tab's own by default
  * @returns The monitor gain and synth level, both 0 when off
  */

@@ -5,6 +5,7 @@ export {
   formatBassNote,
   formatFretPosition,
   fretPositions,
+  isInstrument,
   lowestStringPosition
 } from './fretboard'
 export {
@@ -14,5 +15,5 @@ export {
   stringCalibrationSteps
 } from './stringGuess'
 export { tuneString } from './tuner'
-export { BASS_FRET_COUNT, BASS_OPEN_STRING_MIDI } from './config'
+export { FRET_COUNT, INSTRUMENTS } from './config'
 export type * from './types'

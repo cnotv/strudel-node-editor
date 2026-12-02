@@ -31,19 +31,22 @@ describe('readBassPlayback', () => {
       defaults: { monitorPercent: 0, synthPercent: 100 },
       expected: { monitorVolume: 12, synthVolume: 0.5 }
     }
-  ])('reads what the Bass tab saved: $stored, $defaults', ({ stored, defaults, expected }) => {
-    // Arrange
-    if (stored) {
-      localStorage.setItem(BASS_MONITOR_VOLUME_STORAGE_KEY, stored[0])
-      localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, stored[1])
+  ])(
+    'reads what the Instrument tab saved: $stored, $defaults',
+    ({ stored, defaults, expected }) => {
+      // Arrange
+      if (stored) {
+        localStorage.setItem(BASS_MONITOR_VOLUME_STORAGE_KEY, stored[0])
+        localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, stored[1])
+      }
+
+      // Act
+      const playback = readBassPlayback(defaults)
+
+      // Assert
+      expect(playback).toEqual(expected)
     }
-
-    // Act
-    const playback = readBassPlayback(defaults)
-
-    // Assert
-    expect(playback).toEqual(expected)
-  })
+  )
 })
 
 describe('createBassSynthPlayer', () => {

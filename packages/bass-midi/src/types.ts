@@ -1,3 +1,14 @@
+export type Instrument = 'bass' | 'guitar'
+
+export interface InstrumentTuning {
+  /** Open strings in standard tuning as MIDI notes, low to high. */
+  openStringMidi: number[]
+  /** The letter each string goes by in tablature, low to high. */
+  stringNames: string[]
+  /** The instrument's number in `set_param` of crate/src/lib.rs. */
+  detectorId: number
+}
+
 /** Calibration knobs for the detector. Every one has a default in the Rust crate. */
 export interface BassMidiParameters {
   /** Level a silent string must rise above before a note can start, in dBFS. Default -45. */
@@ -94,6 +105,10 @@ export interface BassMidiExports {
 }
 
 export interface BassMidiOptions {
+  /** What is plugged in; it sets the pitch range listened for. Default `bass`. */
+  instrument?: Instrument
+  /** Audio to listen to instead of an input device, such as a test signal; `deviceId` is then ignored. */
+  stream?: MediaStream
   /** An `audioinput` device id from `listAudioInputs`; the default input when left out. */
   deviceId?: string
   /** Which input of the interface the bass is plugged into, from 0. Default 0. */
@@ -123,6 +138,7 @@ export interface BassMidiHandle {
 
 export interface BassMidiProcessorOptions {
   wasmModule: WebAssembly.Module
+  instrument: Instrument
   params: Partial<BassMidiParameters>
 }
 
@@ -151,7 +167,7 @@ export interface AudioWorkletProcessorInstance {
   readonly port: MessagePort
 }
 
-/** Where a note can be played: string 0 is the low E. */
+/** Where a note can be played: string 0 is the lowest. */
 export interface FretPosition {
   stringIndex: number
   fret: number
@@ -159,7 +175,7 @@ export interface FretPosition {
 
 /** How far an open string is from being in tune. */
 export interface StringTuning {
-  /** 0 for the low E. */
+  /** 0 for the lowest string. */
   stringIndex: number
   /** Such as `E1`. */
   stringName: string
@@ -178,7 +194,7 @@ export interface StringInharmonicity {
   growthPerFret: number
 }
 
-/** One curve per string, low E first. */
+/** One curve per string, lowest first. */
 export type StringModel = StringInharmonicity[]
 
 export interface StringGuess {

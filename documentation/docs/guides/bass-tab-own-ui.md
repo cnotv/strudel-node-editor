@@ -2,14 +2,14 @@
 sidebar_position: 33
 ---
 
-# Drawing the Bass tab with your own UI
+# Drawing the Instrument tab with your own UI
 
 `StrudelBassTab` draws its buttons, select, sliders, checkbox and instrument picker with the editor's own
 components. A host with a UI kit of its own passes the ones it wants in the `ui` prop, and
 anything left out keeps the editor's. The tab is compact by default; add `advanced` for the whole
 tab (see [Embedding the Strudel editor](./embedding-the-strudel-editor.md)).
 
-![The compact Bass tab drawn with an example kit: coral round buttons, a pill dropdown and a coral slider](/img/strudel-editor/bass-tab-own-ui-compact.png)
+![The compact Instrument tab drawn with an example kit: coral round buttons, a pill dropdown and a coral slider](/img/strudel-editor/bass-tab-own-ui-compact.png)
 
 ## What each component receives
 
@@ -27,10 +27,13 @@ kit. The type is `StrudelBassTabUi`.
 
 ## Turning parts off
 
-The Bass tab's props, beside `ui` and `advanced`:
+The Instrument tab's props, beside `ui` and `advanced`:
 
 | Prop                    | Default | Meaning                                                                                       |
 | ----------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `instrument`            | none    | `bass` or `guitar`; the tab follows it. Without it, the player's last pick, else the bass     |
+| `demo`                  | `false` | Plays synthetic notes instead of an audio input, to try the tab without an instrument         |
+| `instrumentPicker`      | `true`  | Shows the instrument dropdown. `update:instrument` reports each pick                          |
 | `monitor`               | `true`  | Offers Monitor, the raw bass through the speakers. `false` neither shows nor plays it         |
 | `synth`                 | `true`  | Offers Synth, each note played on a Strudel sound. `false` neither shows nor plays it         |
 | `soundPicker`           | `true`  | Shows the synth's instrument picker. Turn it off when the host chooses the sound              |
@@ -121,7 +124,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: number[]] }>()
 With `advanced` the checkboxes, the export and import buttons and the delay slider use your
 components too. The animation below ticks All frets and MIDI and drags the delay slider.
 
-![The advanced Bass tab drawn with the example kit](/img/strudel-editor/bass-tab-own-ui-advanced.png)
+![The advanced Instrument tab drawn with the example kit](/img/strudel-editor/bass-tab-own-ui-advanced.png)
 
 ![Opening the compact tab, then the advanced one, ticking its options and dragging the delay](/img/strudel-editor/bass-tab-own-ui.gif)
 

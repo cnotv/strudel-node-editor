@@ -19,10 +19,20 @@ export const INPUT_CAPACITY = 4096
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
-/** Open strings of a 4-string bass in standard tuning, low to high: E1, A1, D2, G2. */
-export const BASS_OPEN_STRING_MIDI = [28, 33, 38, 43]
+/** A 4-string bass (E1 A1 D2 G2) and a 6-string guitar (E2 A2 D3 G3 B3 E4), in standard tuning. */
+export const INSTRUMENTS = {
+  bass: { openStringMidi: [28, 33, 38, 43], stringNames: ['E', 'A', 'D', 'G'], detectorId: 0 },
+  guitar: {
+    openStringMidi: [40, 45, 50, 55, 59, 64],
+    stringNames: ['E', 'A', 'D', 'G', 'B', 'e'],
+    detectorId: 1
+  }
+}
 
-export const BASS_FRET_COUNT = 24
+export const FRET_COUNT = 24
+
+/** Matches `set_param` in crate/src/lib.rs. */
+export const INSTRUMENT_PARAMETER_ID = 8
 
 /** Render quanta of 128 frames between pitch reports to the page: about 21 ms at 48 kHz. */
 export const PITCH_REPORT_QUANTA = 8

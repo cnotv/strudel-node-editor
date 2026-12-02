@@ -12,7 +12,7 @@ import { readStoredOpenRouterModel } from './openRouter'
 
 /**
  * The player's OpenRouter key and the model each AI feature uses, set in the Settings tab and
- * read by the Compose tab and the Instruments tab's AI tone. Everything is kept in this
+ * read by the Compose tab and the Synth tab's AI tone. Everything is kept in this
  * browser's local storage only.
  */
 export const useAiSettings = defineStore('strudelAiSettings', () => {

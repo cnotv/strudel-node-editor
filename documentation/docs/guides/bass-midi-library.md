@@ -5,12 +5,28 @@ sidebar_position: 33
 # Using @webgamekit/bass-midi
 
 `@webgamekit/bass-midi` turns a bass guitar plugged into an audio interface into MIDI notes,
-live, in the browser. It is the library behind the editor's Bass tab, described in
+live, in the browser. It is the library behind the editor's Instrument tab, described in
 [Bass to MIDI](./bass-midi.md) together with how the detection works inside.
 
 This page covers what you need to build on it: setting it up, how notes map to MIDI, how one
 note relates to several places on the fretboard, the whole API, and recipes for logging,
 recording, practising and a rhythm game.
+
+## Bass or guitar
+
+The library listens for a 4-string bass unless told otherwise. For a 6-string guitar in
+standard tuning, MIDI 40 (E2) to 88 (E6), pass `instrument: 'guitar'` to `createBassMidi`, and
+the same value to the position, tuner and string helpers:
+
+```ts
+await createBassMidi({ instrument: 'guitar', onNoteOn: (note) => console.info(note.midi) })
+
+fretPositions(64, 'guitar') // E24, A19, D14, G9, B5, e0
+tuneString(329.63, 440, 'guitar') // the high e string
+```
+
+Like the bass, a guitar is heard one note at a time, so chords are not detected.
+`isInstrument(value)` checks a value from outside, such as a query parameter.
 
 ## Install and requirements
 
@@ -121,7 +137,7 @@ want.
 
 Positions are written as in tablature: the string's letter, then the fret, with 0 for an open
 string. `E17` is the 17th fret of the E string; `A0` is the open A string. Read this way, `A2`
-means the A string at the 2nd fret (which sounds B1), not the note A2. That is why the Bass tab
+means the A string at the 2nd fret (which sounds B1), not the note A2. That is why the Instrument tab
 shows a note as its position and its MIDI number (`E17 · MIDI 45`) rather than its note name.
 
 ### In the code
@@ -140,14 +156,14 @@ fretPositions(45)
 // ]
 ```
 
-`stringIndex` 0 is the low E. `BASS_OPEN_STRING_MIDI` (`[28, 33, 38, 43]`) and
-`BASS_FRET_COUNT` (24) are the tuning and neck it uses.
+`stringIndex` 0 is the lowest string. `INSTRUMENTS.bass.openStringMidi` (`[28, 33, 38, 43]`) and
+`FRET_COUNT` (24) are the tuning and neck it uses.
 
 **Which one did the player use?** A pitch reading cannot tell: E17 and G2 produce the same
 frequency. So the library offers one default, `lowestStringPosition(midi)`, the position on the
 lowest string that reaches the note (E17 for A2). It matches a player working up one string,
 and is the same answer every time, which a game or a lesson can rely on. Show
-`fretPositions(midi)` when you want every option, as the Bass tab's **All frets** does.
+`fretPositions(midi)` when you want every option, as the Instrument tab's **All frets** does.
 
 ### Guessing the string from the sound (prototype)
 
@@ -178,7 +194,7 @@ const guess = guessStringPosition(note.midi, note.inharmonicity ?? 0, model!)
 formatBassNote(note.midi, [guess!.position]) // such as "A12 · MIDI 45"
 ```
 
-The Bass tab is compact by default, with the fretboard, the calibration notes and the input; add `?advanced=1` to the editor's address ([strudel.cnotv.xyz/?tab=bass&advanced=1](https://strudel.cnotv.xyz/?tab=bass&advanced=1)) for the whole tab with the log, export, import and delay. It does this for the note shown, the fretboard and the log, always: it starts with a
+The Instrument tab is compact by default, with the fretboard, the calibration notes and the input; add `?advanced=1` to the editor's address ([strudel.cnotv.xyz/?tab=instrument&advanced=1](https://strudel.cnotv.xyz/?tab=instrument&advanced=1)) for the whole tab with the log, export, import and delay. It does this for the note shown, the fretboard and the log, always: it starts with a
 default calibration (the open strings and the 12th frets of one bass), so a string is guessed
 from the first note, and your own measurements replace it note by note. A note appears only once
 its string has been guessed, so it never jumps from one string to another. With **All frets** on,
@@ -207,7 +223,7 @@ instrument, treat a guess as a hint, and expect the low frets of the D and G str
 first to blur.
 
 `formatFretPosition({ stringIndex: 0, fret: 17 })` gives `E17`, and
-`formatBassNote(midi, positions, withMidi)` the label the Bass tab shows:
+`formatBassNote(midi, positions, withMidi)` the label the Instrument tab shows:
 
 ```ts
 formatBassNote(45, [lowestStringPosition(45)!]) // "E17 · MIDI 45"
@@ -224,6 +240,8 @@ permission if needed, and starts detecting.
 
 | Option            | Type                                      | Meaning                                                                      |
 | ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------- |
+| `instrument`      | `'bass' \| 'guitar'`                      | Whose pitch range to listen for; `bass` if unset                             |
+| `stream`          | `MediaStream`                             | Audio to listen to instead of an input, such as a test signal                |
 | `deviceId`        | `string`                                  | An input from `listAudioInputs()`; the default input if not                  |
 | `inputChannel`    | `number`                                  | Which input of the interface the bass is on, from 0                          |
 | `params`          | `Partial<BassMidiParameters>`             | Starting calibration, see below                                              |
@@ -264,27 +282,31 @@ Raise the gate if string noise or hum starts notes; lower it if soft notes are m
 
 ### Notes, positions and tuning
 
-| Function                                     | Returns                                                          |
-| -------------------------------------------- | ---------------------------------------------------------------- |
-| `midiToNoteName(midi)`                       | `"C#2"`                                                          |
-| `fretPositions(midi)`                        | Every `FretPosition` for the note, low string first              |
-| `lowestStringPosition(midi)`                 | The position on the lowest string that reaches it, or `null`     |
-| `stringCalibrationSteps()`                   | The eight calibration plucks: each open string and its 12th fret |
-| `buildStringModel(measurements)`             | B along the neck per string, or `null` until every open string   |
-| `guessStringPosition(midi, b, model)`        | `{ position, confidence }` from a note's measured inharmonicity  |
-| `formatFretPosition(position)`               | `"E17"`                                                          |
-| `formatBassNote(midi, positions, withMidi?)` | `"E17 · MIDI 45"`, `"E17, A12, D7, G2"` or `"MIDI 20"`           |
-| `tuneString(frequency, a4Hz?)`               | `{ stringIndex, stringName, cents }` for the nearest open string |
-| `formatNoteLog(note, label?)`                | `"12.345s  A2 (45)  vel 0.72  dur 0.410s"`                       |
-| `alignNotesToStart(notes)`                   | The same notes, timed from the first one                         |
+Each function that depends on the strings takes the instrument as its last argument, `bass`
+if left out.
+
+| Function                                                  | Returns                                                          |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `midiToNoteName(midi)`                                    | `"C#2"`                                                          |
+| `isInstrument(value)`                                     | Whether the value is `'bass'` or `'guitar'`                      |
+| `fretPositions(midi, instrument?)`                        | Every `FretPosition` for the note, low string first              |
+| `lowestStringPosition(midi, instrument?)`                 | The position on the lowest string that reaches it, or `null`     |
+| `stringCalibrationSteps(instrument?)`                     | The calibration plucks: each open string and its 12th fret       |
+| `buildStringModel(measurements, instrument?)`             | B along the neck per string, or `null` until every open string   |
+| `guessStringPosition(midi, b, model, instrument?)`        | `{ position, confidence }` from a note's measured inharmonicity  |
+| `formatFretPosition(position, instrument?)`               | `"E17"`; a guitar's high E string is `e`                         |
+| `formatBassNote(midi, positions, withMidi?, instrument?)` | `"E17 · MIDI 45"`, `"E17, A12, D7, G2"` or `"MIDI 20"`           |
+| `tuneString(frequency, a4Hz?, instrument?)`               | `{ stringIndex, stringName, cents }` for the nearest open string |
+| `formatNoteLog(note, label?)`                             | `"12.345s  A2 (45)  vel 0.72  dur 0.410s"`                       |
+| `alignNotesToStart(notes)`                                | The same notes, timed from the first one                         |
 
 ### Lower level
 
-| Export                                       | Use                                                                                                         |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `createWasmDetector(wasmModule, sampleRate)` | The detector without the browser audio graph: feed it samples yourself, for instance to analyse a recording |
-| `createNotePairer()`                         | Turns the detector's on and off events into finished notes                                                  |
-| `BASS_OPEN_STRING_MIDI`, `BASS_FRET_COUNT`   | The tuning and neck the position functions use                                                              |
+| Export                                                    | Use                                                                                                         |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `createWasmDetector(wasmModule, sampleRate, instrument?)` | The detector without the browser audio graph: feed it samples yourself, for instance to analyse a recording |
+| `createNotePairer()`                                      | Turns the detector's on and off events into finished notes                                                  |
+| `INSTRUMENTS`, `FRET_COUNT`                               | The tuning and neck the position functions use                                                              |
 
 Every type is exported too: `BassNoteEvent`, `BassNoteOnEvent`, `BassMidiOptions`,
 `BassMidiHandle`, `BassMidiParameters`, `FretPosition`, `StringTuning` and the rest.
@@ -341,7 +363,7 @@ notes.forEach(({ midi: key, time, duration, velocity }) =>
 const bytes = midi.toArray() // a .mid file, ready to download or upload
 ```
 
-The Bass tab's **Download MIDI** and **Copy JSON** do exactly this. The tempo only sets the
+The Instrument tab's **Download MIDI** and **Copy JSON** do exactly this. The tempo only sets the
 grid a DAW shows; the notes keep their real timing.
 
 ### Practise
@@ -435,7 +457,7 @@ any string when scoring, as above, because the player may choose another positio
 ## Limits
 
 - One note at a time.
-- A 4-string bass in standard tuning, E1 to G4. A 5-string or a drop tuning needs a longer
-  analysis window and other open strings.
+- A 4-string bass (E1 to G4) or a 6-string guitar (E2 to E6), in standard tuning. A 5-string
+  bass or a drop tuning needs other open strings, and a low one a longer analysis window.
 - The string a note was played on is a choice, not a measurement, unless the string guessing
   prototype is calibrated; even then it is untested on a real bass, as explained above.

@@ -73,6 +73,8 @@ import PatternLibrary from './tabs/PatternLibrary.vue'
 import SoundsTab from './tabs/SoundsTab.vue'
 import ImportTab from './tabs/ImportTab.vue'
 import MidiTab from './tabs/MidiTab.vue'
+import { isInstrument } from '@webgamekit/bass-midi'
+import type { Instrument } from '@webgamekit/bass-midi'
 import BassTab from './tabs/BassTab.vue'
 import StrudelCodeEditor from './StrudelCodeEditor.vue'
 import ExportTab from './tabs/ExportTab.vue'
@@ -370,10 +372,21 @@ const loadAddressedMode = (modeName: string | undefined): void => {
   }
 }
 
-const isAdvancedBass = computed(() => {
-  const { advancedName } = readStrudelAddress(route.query)
-  return advancedName !== undefined && advancedName !== '0' && advancedName !== 'false'
+const addressedInstrument = computed(() => {
+  const { instrumentName } = readStrudelAddress(route.query)
+  return isInstrument(instrumentName) ? instrumentName : undefined
 })
+
+const onInstrumentPicked = (instrumentName: Instrument): void => {
+  void router.replace({ query: writeStrudelAddress(route.query, { instrumentName }) })
+}
+
+const isSwitchedOn = (value: string | undefined): boolean =>
+  value !== undefined && value !== '0' && value !== 'false'
+
+const isAdvancedBass = computed(() => isSwitchedOn(readStrudelAddress(route.query).advancedName))
+
+const isDemoInput = computed(() => isSwitchedOn(readStrudelAddress(route.query).demoName))
 
 watch(() => readStrudelAddress(route.query).tabName, loadAddressedTab)
 watch(() => readStrudelAddress(route.query).patternId, loadAddressedPattern)
@@ -486,9 +499,9 @@ const toolbarTools = [
   { id: 'import', label: 'Import', icon: Music },
   { id: 'export', label: 'Export', icon: Save },
   { id: 'midi', label: 'MIDI', icon: Cable },
-  { id: 'bass', label: 'Bass', icon: Mic },
+  { id: 'instrument', label: 'Instrument', icon: Mic },
   { id: 'sounds', label: 'Sounds', icon: Volume2, wideOnly: true },
-  { id: 'instruments', label: 'Instruments', icon: Guitar },
+  { id: 'synth', label: 'Synth', icon: Guitar },
   { id: 'compose', label: 'Compose', icon: Sparkles },
   { id: 'console', label: 'Console', icon: Terminal },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -746,7 +759,7 @@ onBeforeUnmount(() => {
           :sounds-status="soundsStatus"
           @preview="onSoundPreview"
         />
-        <InstrumentsTab v-else-if="activeTab === 'instruments'" />
+        <InstrumentsTab v-else-if="activeTab === 'synth'" />
         <ComposeTab
           v-else-if="activeTab === 'compose'"
           :code="patternCode"
@@ -755,8 +768,11 @@ onBeforeUnmount(() => {
         />
         <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />
         <BassTab
-          v-else-if="activeTab === 'bass'"
+          v-else-if="activeTab === 'instrument'"
           :advanced="isAdvancedBass"
+          :demo="isDemoInput"
+          :instrument="addressedInstrument"
+          @update:instrument="onInstrumentPicked"
           :voice-groups="voiceGroups"
         />
         <ExportTab

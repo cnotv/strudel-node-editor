@@ -65,3 +65,19 @@ describe('formatBassNote', () => {
     expect(formatBassNote(midiNote, positions, withMidi)).toBe(expected)
   })
 })
+
+describe('on a guitar', () => {
+  it.each([
+    ['the open low E', 40, [{ stringIndex: 0, fret: 0 }]],
+    ['E6 only at the top of the high e string', 88, [{ stringIndex: 5, fret: 24 }]],
+    ['nothing below the open low E', 39, []]
+  ])('finds %s', (_description, midiNote, expected) => {
+    expect(fretPositions(midiNote, 'guitar')).toEqual(expected)
+  })
+
+  it('tells the two E strings apart in a label', () => {
+    expect(formatBassNote(64, fretPositions(64, 'guitar').slice(-2), false, 'guitar')).toBe(
+      'B5, e0'
+    )
+  })
+})

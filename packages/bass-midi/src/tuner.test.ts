@@ -19,3 +19,9 @@ describe('tuneString', () => {
     expect(tuneString(54.375, 435).cents).toBeCloseTo(0, 1)
   })
 })
+
+describe('tuneString on a guitar', () => {
+  it('names the nearest open guitar string', () => {
+    expect(tuneString(329.63, 440, 'guitar')).toMatchObject({ stringIndex: 5, stringName: 'E4' })
+  })
+})

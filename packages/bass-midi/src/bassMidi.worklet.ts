@@ -23,9 +23,9 @@ const applyParameters = (
 
 const startProcessing = (
   processor: AudioWorkletProcessorInstance,
-  { processorOptions: { wasmModule, params } }: BassMidiProcessorConstructorOptions
+  { processorOptions: { wasmModule, instrument, params } }: BassMidiProcessorConstructorOptions
 ): ProcessCallback => {
-  const detector = createWasmDetector(wasmModule, workletScope.sampleRate)
+  const detector = createWasmDetector(wasmModule, workletScope.sampleRate, instrument)
   applyParameters(detector.setParameter, params)
   processor.port.addEventListener('message', ({ data }: MessageEvent<MainToWorkletMessage>) =>
     applyParameters(detector.setParameter, data.params)

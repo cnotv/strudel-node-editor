@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { createWasmDetector } from './wasmDetector'
-import type { DetectorEvent } from './types'
+import type { DetectorEvent, Instrument } from './types'
 
 const SAMPLE_RATE = 48_000
 const RENDER_QUANTUM = 128
@@ -50,11 +50,11 @@ const silence = (durationSeconds: number): Float32Array =>
 const concatenate = (parts: Float32Array[]): Float32Array =>
   Float32Array.from(parts.flatMap((part) => [...part]))
 
-const runDetector = (signal: Float32Array): DetectorEvent[] => {
+const runDetector = (signal: Float32Array, instrument?: Instrument): DetectorEvent[] => {
   const wasmModule = new WebAssembly.Module(
     readFileSync(new URL('./bass_midi.wasm', import.meta.url))
   )
-  const detector = createWasmDetector(wasmModule, SAMPLE_RATE)
+  const detector = createWasmDetector(wasmModule, SAMPLE_RATE, instrument)
   const quantumCount = Math.ceil(signal.length / RENDER_QUANTUM)
   const events = Array.from({ length: quantumCount }, (_, quantumIndex) => {
     const startFrame = quantumIndex * RENDER_QUANTUM
@@ -65,6 +65,14 @@ const runDetector = (signal: Float32Array): DetectorEvent[] => {
 }
 
 describe('createWasmDetector with the committed bass_midi.wasm', () => {
+  it('hears notes above the bass range when told it is a guitar', () => {
+    const signal = concatenate([silence(0.2), pluck(64, 0.5), pluck(81, 0.5), silence(0.3)])
+
+    const noteOns = runDetector(signal, 'guitar').filter((event) => event.kind === 'on')
+
+    expect(noteOns.map((event) => event.midi)).toEqual([64, 81])
+  })
+
   it('detects a pluck sequence with a same-note re-pluck', () => {
     const signal = concatenate([
       silence(0.2),

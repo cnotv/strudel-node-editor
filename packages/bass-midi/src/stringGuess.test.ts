@@ -87,3 +87,23 @@ describe('guessStringPosition', () => {
     expect(guessStringPosition(20, 1e-4, model)).toBeNull()
   })
 })
+
+describe('on a guitar', () => {
+  const measurements = stringCalibrationSteps('guitar').map((position) => ({
+    ...position,
+    inharmonicity: 1e-5 * (6 - position.stringIndex) * (position.fret === 0 ? 1 : 4)
+  }))
+
+  it('asks for two plucks on each of the six strings', () => {
+    expect(measurements).toHaveLength(12)
+  })
+
+  it('guesses the string from its calibrated inharmonicity', () => {
+    const model = buildStringModel(measurements, 'guitar')!
+    const position = { stringIndex: 4, fret: 5 }
+
+    const guess = guessStringPosition(64, predictInharmonicity(model, position), model, 'guitar')
+
+    expect(guess?.position).toEqual(position)
+  })
+})

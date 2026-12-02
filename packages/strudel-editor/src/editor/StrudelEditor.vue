@@ -238,7 +238,7 @@ const { soundEntries, sampleGroups, voiceGroups, soundsStatus, loadSounds } = us
 watch(
   [activeTab, editorMode],
   ([tabId, mode]) => {
-    if (tabId === 'sounds' || mode === 'flow') {
+    if (tabId === 'sounds' || tabId === 'bass' || mode === 'flow') {
       void loadSounds()
     }
   },
@@ -754,7 +754,11 @@ onBeforeUnmount(() => {
           @apply="updatePatternCode"
         />
         <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />
-        <BassTab v-else-if="activeTab === 'bass'" :advanced="isAdvancedBass" />
+        <BassTab
+          v-else-if="activeTab === 'bass'"
+          :advanced="isAdvancedBass"
+          :voice-groups="voiceGroups"
+        />
         <ExportTab
           v-else-if="activeTab === 'export'"
           :status="exportStatus"

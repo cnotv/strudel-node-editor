@@ -232,17 +232,17 @@ permission if needed, and starts detecting.
 | `onInharmonicity` | `(event: BassInharmonicityEvent) => void` | About 85 ms after the pluck: `{ midi, time, inharmonicity }`, 0 when unclear |
 | `onLog`           | `(line: string) => void`                  | One readable line per finished note                                          |
 | `onPitch`         | `(frequency: number \| null) => void`     | The pitch in hertz about 50 times a second, null if silent                   |
-| `output`          | `Partial<BassMidiOutput>`                 | Playback volumes, 0 to 1: `{ monitorVolume, synthVolume }`, both 0 if unset  |
+| `monitorVolume`   | `number`                                  | Volume, 0 to 1, of the raw bass passed to the default output; 0 if unset     |
 
 The handle:
 
-| Member              | Meaning                                                    |
-| ------------------- | ---------------------------------------------------------- |
-| `audioContext`      | The `AudioContext` whose clock every `time` uses           |
-| `inputChannelCount` | How many channels the chosen input delivers                |
-| `setParams(params)` | Changes calibration while listening                        |
-| `setOutput(output)` | Changes the playback volumes while listening               |
-| `stop()`            | Stops listening, releases the input and closes the context |
+| Member                     | Meaning                                                    |
+| -------------------------- | ---------------------------------------------------------- |
+| `audioContext`             | The `AudioContext` whose clock every `time` uses           |
+| `inputChannelCount`        | How many channels the chosen input delivers                |
+| `setParams(params)`        | Changes calibration while listening                        |
+| `setMonitorVolume(volume)` | Changes the monitor volume while listening                 |
+| `stop()`                   | Stops listening, releases the input and closes the context |
 
 **`listAudioInputs() → Promise<MediaDeviceInfo[]>`** lists audio inputs. Their names are empty
 until the page has microphone permission, so list them again after `createBassMidi` starts.

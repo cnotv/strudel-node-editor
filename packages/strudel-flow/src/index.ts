@@ -27,6 +27,7 @@ export * from './solo'
 export * from './muteSolo'
 
 export { default as StrudelFlowEditor } from './components/StrudelFlowEditor.vue'
+export { default as StrudelFlowSamplePicker } from './components/controls/StrudelFlowSamplePicker.vue'
 export { default as StrudelFlowMuteSolo } from './components/StrudelFlowMuteSolo.vue'
 export { default as StrudelFlowNode } from './components/StrudelFlowNode.vue'
 export { default as StrudelFlowPadControls } from './components/controls/StrudelFlowPadControls.vue'

@@ -1,6 +1,7 @@
 import { createPinia, getActivePinia } from 'pinia'
 import type { Pinia } from 'pinia'
 import {
+  BASS_SYNTH_NOTE_SECONDS,
   DEFAULT_CPS,
   EXPORT_DEFAULT_OPTIONS,
   STRUDEL_DRAW_TIME,
@@ -633,6 +634,22 @@ export const readPreviewSoundValue = (
   }
 }
 
+const playSoundValue = async (
+  webaudioModule: Record<string, unknown>,
+  soundName: string,
+  soundValue: Record<string, unknown>,
+  durationSeconds: number
+): Promise<void> => {
+  // Quoted, since the scan finds a bare preset name only inside a pattern string.
+  await prepareInstrumentsForCode(`s("${soundName}")`)
+  await loadPreviewSound(webaudioModule, soundValue)
+  await requireCallable(webaudioModule.superdough)(
+    soundValue,
+    readPreviewStartTime(webaudioModule),
+    durationSeconds
+  )
+}
+
 /**
  * Plays one sound on its own, as clicking a name in strudel.cc's sounds tab does.
  * @param soundName - a registered sound, such as "bd" or "gm_piano", with an optional ":index"
@@ -641,14 +658,66 @@ export const readPreviewSoundValue = (
  */
 export const previewStrudelSound = async (soundName: string, soundType: string): Promise<void> => {
   const webaudioModule = await prepareStrudelPreview()
-  // Quoted, since the scan finds a bare preset name only inside a pattern string.
-  await prepareInstrumentsForCode(`s("${soundName}")`)
-  const soundValue = readPreviewSoundValue(soundName, soundType)
-  await loadPreviewSound(webaudioModule, soundValue)
-  await requireCallable(webaudioModule.superdough)(
-    soundValue,
-    readPreviewStartTime(webaudioModule),
+  await playSoundValue(
+    webaudioModule,
+    soundName,
+    readPreviewSoundValue(soundName, soundType),
     STRUDEL_SOUND_PREVIEW_SECONDS
+  )
+}
+
+/**
+ * The value superdough plays for one sound at a given pitch and level.
+ * @param soundName - a registered sound, with an optional sample index such as "bass:2"
+ * @param midiNote - the pitch, where c4 is 60
+ * @param gain - the level, from 0
+ * @returns the sound, its index when there is one, the note, the gain and a clip
+ */
+export const readSoundNoteValue = (
+  soundName: string,
+  midiNote: number,
+  gain: number
+): Record<string, unknown> => ({
+  ...readPreviewSoundValue(soundName, 'synth'),
+  note: midiNote,
+  gain
+})
+
+const soundNotes: { ready: Promise<Record<string, unknown>> | null } = { ready: null }
+
+/**
+ * Gets Strudel ready to play notes as they arrive, such as the Bass tab's synth. Call it straight
+ * from the click that starts them, since it unlocks the page's audio before anything is awaited.
+ * @returns the engine module, loaded once for every note after it
+ * @throws {Error} when the browser keeps the audio context suspended
+ */
+export const prepareStrudelSoundNotes = (): Promise<Record<string, unknown>> => {
+  soundNotes.ready ??= prepareStrudelPreview().catch((error: unknown) => {
+    soundNotes.ready = null
+    throw error
+  })
+  return soundNotes.ready
+}
+
+/**
+ * Plays one note on a Strudel sound now, for a note heard live. superdough cannot stop a sound
+ * once started, so it rings for a fixed length rather than until the note ends.
+ * @param soundName - a registered sound, such as "gm_electric_bass_finger"
+ * @param midiNote - the pitch, where c4 is 60
+ * @param gain - the level, from 0
+ * @throws {Error} when the browser keeps the audio context suspended
+ */
+export const playStrudelSoundNote = async (
+  soundName: string,
+  midiNote: number,
+  gain: number
+): Promise<void> => {
+  const webaudioModule = await prepareStrudelSoundNotes()
+  await playSoundValue(
+    webaudioModule,
+    soundName,
+    readSoundNoteValue(soundName, midiNote, gain),
+    BASS_SYNTH_NOTE_SECONDS
   )
 }
 

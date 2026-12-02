@@ -56,6 +56,8 @@ import {
   BASS_SHOW_LOG_STORAGE_KEY,
   BASS_SHOW_MIDI_STORAGE_KEY,
   BASS_STRING_CALIBRATION_STORAGE_KEY,
+  BASS_SYNTH_DEFAULT_SOUND,
+  BASS_SYNTH_SOUND_STORAGE_KEY,
   BASS_SYNTH_VOLUME_STORAGE_KEY,
   BASS_TUNER_HOLD_READINGS,
   BASS_TUNER_METER_CENTS,
@@ -64,6 +66,9 @@ import {
 } from '../config'
 import BassFretboard from './BassFretboard.vue'
 import type { StrudelBassTabUi } from '../types'
+import { StrudelFlowSamplePicker } from '@webgamekit/strudel-flow'
+import type { StrudelFlowSampleGroup } from '@webgamekit/strudel-flow'
+import { playStrudelSoundNote, prepareStrudelSoundNotes } from '../strudelPlayback'
 import {
   measurementsFrom,
   parseJson,
@@ -107,6 +112,7 @@ const stringGuessMs = ref([
 ])
 const monitorPercent = ref([readBassVolumePercent(BASS_MONITOR_VOLUME_STORAGE_KEY)])
 const synthPercent = ref([readBassVolumePercent(BASS_SYNTH_VOLUME_STORAGE_KEY)])
+const synthSound = ref(readStorage(BASS_SYNTH_SOUND_STORAGE_KEY) ?? BASS_SYNTH_DEFAULT_SOUND)
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
@@ -121,6 +127,8 @@ const props = defineProps<{
   ui?: StrudelBassTabUi
   /** Shows everything: the log, export, import, delay and the calibration collapsible. Without it the tab is compact, as a game's controls need it. */
   advanced?: boolean
+  /** The Strudel sounds the synth can play the bass on, under their headings; without them only the current one is listed. */
+  voiceGroups?: StrudelFlowSampleGroup[]
 }>()
 
 // The tab is compact unless asked for the advanced one. A compact tab cannot collapse its
@@ -322,7 +330,23 @@ const createPitchTracker = (): ((frequency: number | null) => void) => {
   }
 }
 
+const showError = (error: unknown): void => {
+  errorMessage.value = error instanceof Error ? error.message : String(error)
+}
+
+// Called from the click or drag that turns the synth on, so Strudel's audio is unlocked by it.
+const prepareSynth = (): void => {
+  if (synthPercent.value[0] > 0) prepareStrudelSoundNotes().catch(showError)
+}
+
+const playSynthNote = (midiNote: number, velocity: number): void => {
+  const volume = synthPercent.value[0] / BASS_VOLUME_MAX_PERCENT
+  if (volume > 0)
+    playStrudelSoundNote(synthSound.value, midiNote, volume * velocity).catch(showError)
+}
+
 const startListening = async (): Promise<void> => {
+  prepareSynth()
   listenStatus.value = 'starting'
   errorMessage.value = ''
   recordedNotes.value = []
@@ -333,11 +357,9 @@ const startListening = async (): Promise<void> => {
         selectedDeviceId.value === DEFAULT_DEVICE_VALUE ? undefined : selectedDeviceId.value,
       inputChannel: Number(selectedChannel.value),
       params: { gateDb: gateDecibels.value[0], stringGuessMs: stringGuessMs.value[0] },
-      output: {
-        monitorVolume: monitorPercent.value[0] / BASS_VOLUME_MAX_PERCENT,
-        synthVolume: synthPercent.value[0] / BASS_VOLUME_MAX_PERCENT
-      },
+      monitorVolume: monitorPercent.value[0] / BASS_VOLUME_MAX_PERCENT,
       onNoteOn: (note) => {
+        playSynthNote(note.midi, note.velocity)
         heardMidi.value = note.midi
         heardInharmonicity.value = null
       },
@@ -356,7 +378,7 @@ const startListening = async (): Promise<void> => {
     await refreshDevices()
   } catch (error) {
     listenStatus.value = 'error'
-    errorMessage.value = error instanceof Error ? error.message : String(error)
+    showError(error)
   }
 }
 
@@ -440,14 +462,19 @@ const onStringGuessMsChange = (value: number[]): void => {
 
 const onMonitorChange = (value: number[]): void => {
   monitorPercent.value = value
-  bassMidi.value?.setOutput({ monitorVolume: value[0] / BASS_VOLUME_MAX_PERCENT })
+  bassMidi.value?.setMonitorVolume(value[0] / BASS_VOLUME_MAX_PERCENT)
   writeStorage(BASS_MONITOR_VOLUME_STORAGE_KEY, String(value[0]))
 }
 
 const onSynthChange = (value: number[]): void => {
   synthPercent.value = value
-  bassMidi.value?.setOutput({ synthVolume: value[0] / BASS_VOLUME_MAX_PERCENT })
+  prepareSynth()
   writeStorage(BASS_SYNTH_VOLUME_STORAGE_KEY, String(value[0]))
+}
+
+const onSynthSoundChange = (soundName: string): void => {
+  synthSound.value = soundName
+  writeStorage(BASS_SYNTH_SOUND_STORAGE_KEY, soundName)
 }
 
 const calibrationFileInput = ref<HTMLInputElement>()
@@ -541,7 +568,7 @@ onBeforeUnmount(() => {
       />
       <span class="strudel-bass__label">Monitor {{ monitorPercent[0] }}%</span>
     </div>
-    <div class="strudel-bass__output" title="Play each detected note with a synth bass">
+    <div class="strudel-bass__output" title="Play each detected note on a Strudel sound">
       <component
         :is="ui.Slider"
         :model-value="synthPercent"
@@ -552,6 +579,12 @@ onBeforeUnmount(() => {
         @update:model-value="onSynthChange"
       />
       <span class="strudel-bass__label">Synth {{ synthPercent[0] }}%</span>
+      <StrudelFlowSamplePicker
+        label="Synth instrument"
+        :model-value="synthSound"
+        :groups="voiceGroups ?? []"
+        @update:model-value="onSynthSoundChange"
+      />
     </div>
     <p v-if="errorMessage" class="strudel-bass__error" role="alert">{{ errorMessage }}</p>
     <section v-if="isTuning" class="strudel-bass__tuner" aria-label="Tuner">

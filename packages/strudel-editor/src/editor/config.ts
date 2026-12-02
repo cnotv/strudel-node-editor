@@ -1625,6 +1625,12 @@ export const BASS_MONITOR_VOLUME_STORAGE_KEY = 'strudel-editor-bass-monitor-volu
 export const BASS_SYNTH_VOLUME_STORAGE_KEY = 'strudel-editor-bass-synth-volume'
 export const BASS_VOLUME_MAX_PERCENT = 100
 
+/** The Strudel sound the synth plays each detected note on, until the player picks another. */
+export const BASS_SYNTH_SOUND_STORAGE_KEY = 'strudel-editor-bass-synth-sound'
+export const BASS_SYNTH_DEFAULT_SOUND = 'gm_electric_bass_finger'
+/** How long each synth note rings: superdough cannot stop a sound early, so it cannot follow the string. */
+export const BASS_SYNTH_NOTE_SECONDS = 1.5
+
 export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
 export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
 export const BASS_STRING_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-string-calibration'

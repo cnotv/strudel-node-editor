@@ -1,9 +1,12 @@
 // The flow canvas borrows the soft patch language of xyflow's Strudel Flow:
 // near-white cards on a dim canvas, uppercase headers, warm cables, muted knobs,
 // and a big note grid. Colors come in a light set (base) and a dark set that
-// mirrors the reference screenshot (xyflow.com/strudel-flow).
+// mirrors the reference screenshot (xyflow.com/strudel-flow). The sample picker carries the set
+// too, since it is also used outside the editor and its list is teleported to the body.
 .strudel-flow-editor,
-.strudel-flow-editor-shell {
+.strudel-flow-editor-shell,
+.strudel-flow-sample-picker,
+.strudel-flow-sample-picker__trigger {
   --sf-canvas: oklch(98% 0 0deg);
   --sf-card: oklch(99% 0 0deg);
   --sf-card-foreground: oklch(24% 0 0deg);
@@ -28,8 +31,12 @@
 
 .dark .strudel-flow-editor,
 .dark .strudel-flow-editor-shell,
+.dark .strudel-flow-sample-picker,
+.dark .strudel-flow-sample-picker__trigger,
 [data-theme='dark'] .strudel-flow-editor,
-[data-theme='dark'] .strudel-flow-editor-shell {
+[data-theme='dark'] .strudel-flow-editor-shell,
+[data-theme='dark'] .strudel-flow-sample-picker,
+[data-theme='dark'] .strudel-flow-sample-picker__trigger {
   --sf-canvas: oklch(20.2% 0 0deg);
   --sf-card: oklch(21% 0 0deg);
   --sf-card-foreground: oklch(95% 0 0deg);
@@ -44,7 +51,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .strudel-flow-editor,
-  :root:not([data-theme='light']) .strudel-flow-editor-shell {
+  :root:not([data-theme='light']) .strudel-flow-editor-shell,
+  :root:not([data-theme='light']) .strudel-flow-sample-picker,
+  :root:not([data-theme='light']) .strudel-flow-sample-picker__trigger {
     --sf-canvas: oklch(20.2% 0 0deg);
     --sf-card: oklch(21% 0 0deg);
     --sf-card-foreground: oklch(95% 0 0deg);

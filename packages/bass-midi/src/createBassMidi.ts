@@ -1,12 +1,10 @@
 import wasmUrl from './bass_midi.wasm?url'
 import workletUrl from './bassMidi.worklet.ts?worker&url'
-import { createBassSynth } from './bassSynth'
-import { BASS_MIDI_PROCESSOR_NAME, BASS_OUTPUT_RAMP_SECONDS } from './config'
+import { BASS_MIDI_PROCESSOR_NAME, BASS_MONITOR_RAMP_SECONDS } from './config'
 import { createNotePairer, formatNoteLog } from './noteEvents'
 import type {
   BassMidiHandle,
   BassMidiOptions,
-  BassMidiOutput,
   BassMidiProcessorOptions,
   MainToWorkletMessage,
   WorkletToMainMessage
@@ -33,9 +31,9 @@ const openBassInput = (deviceId: string | undefined): Promise<MediaStream> =>
   })
 
 /**
- * Listens to a bass on an audio interface input and reports each note it hears, live. It can play
- * the bass back too, raw or as a synth voice, at the volumes `output` sets; both start silent.
- * @param options Input device and channel, calibration, output volumes and note callbacks.
+ * Listens to a bass on an audio interface input and reports each note it hears, live. It can pass
+ * the bass through to the speakers too, at `monitorVolume`; silent by default.
+ * @param options Input device and channel, calibration, monitor volume and note callbacks.
  * @returns A handle to retune the detector or stop listening.
  */
 export const createBassMidi = async (options: BassMidiOptions = {}): Promise<BassMidiHandle> => {
@@ -48,7 +46,7 @@ export const createBassMidi = async (options: BassMidiOptions = {}): Promise<Bas
     onInharmonicity,
     onLog,
     onPitch,
-    output = {}
+    monitorVolume = 0
   } = options
   const stream = await openBassInput(deviceId)
   const audioContext = new AudioContext({ latencyHint: 'interactive' })
@@ -70,18 +68,10 @@ export const createBassMidi = async (options: BassMidiOptions = {}): Promise<Bas
   // Connected so the graph keeps pulling the node; it writes no samples, so this is silence.
   detectorNode.connect(audioContext.destination)
 
-  const monitorGain = new GainNode(audioContext, { gain: output.monitorVolume ?? 0 })
-  const synthGain = new GainNode(audioContext, { gain: output.synthVolume ?? 0 })
+  const monitorGain = new GainNode(audioContext, { gain: monitorVolume })
   // The one input channel is mono; the destination plays it on both speakers.
   splitter.connect(monitorGain, splitterOutput, 0)
   monitorGain.connect(audioContext.destination)
-  synthGain.connect(audioContext.destination)
-  const synth = createBassSynth(audioContext, synthGain)
-
-  const rampVolume = (gain: GainNode, volume: number | undefined): void => {
-    if (volume !== undefined)
-      gain.gain.setTargetAtTime(volume, audioContext.currentTime, BASS_OUTPUT_RAMP_SECONDS)
-  }
 
   const pairNote = createNotePairer()
   detectorNode.port.addEventListener('message', ({ data }: MessageEvent<WorkletToMainMessage>) => {
@@ -95,11 +85,7 @@ export const createBassMidi = async (options: BassMidiOptions = {}): Promise<Bas
         return
       }
       const { noteOn, noteOff } = pairNote(event)
-      if (noteOff) synth.noteOff()
-      if (noteOn) {
-        synth.noteOn(noteOn.midi, noteOn.velocity)
-        onNoteOn?.(noteOn)
-      }
+      if (noteOn) onNoteOn?.(noteOn)
       if (noteOff) {
         onNoteOff?.(noteOff)
         onLog?.(formatNoteLog(noteOff))
@@ -116,13 +102,11 @@ export const createBassMidi = async (options: BassMidiOptions = {}): Promise<Bas
       const message: MainToWorkletMessage = { params: nextParameters }
       detectorNode.port.postMessage(message)
     },
-    setOutput: ({ monitorVolume, synthVolume }: Partial<BassMidiOutput>) => {
-      rampVolume(monitorGain, monitorVolume)
-      rampVolume(synthGain, synthVolume)
-    },
+    setMonitorVolume: (volume) =>
+      monitorGain.gain.setTargetAtTime(volume, audioContext.currentTime, BASS_MONITOR_RAMP_SECONDS),
     stop: async () => {
-      synth.noteOff()
       detectorNode.disconnect()
+      monitorGain.disconnect()
       source.disconnect()
       stream.getTracks().forEach((track) => track.stop())
       await audioContext.close()

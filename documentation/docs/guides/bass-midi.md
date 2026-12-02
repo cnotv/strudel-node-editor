@@ -22,10 +22,13 @@ it hears, live, as a MIDI note event. The editor's **Bass** tab
   the first note, for a DAW or another library to load. The input settings sit above the log,
   collapsed.
 
-- **Monitor** and **Synth** play the bass back through the default output: Monitor passes the
-  raw input through, Synth plays each detected note with a sawtooth bass voice, held until the
-  note ends. Both start at 0, so nothing is heard until a slider is raised, and the page remembers
-  them. The synth comes in a little after the string, by the time detection takes.
+- **Monitor** and **Synth** play the bass back through the default output. Monitor passes the
+  raw input through. Synth plays each detected note on a Strudel sound picked beside it, Electric
+  bass finger until another is chosen; any synth, soundfont or instrument preset works. Strudel
+  cannot stop a sound once started, so each synth note rings for 1.5 seconds rather than ending
+  with the string, and it comes in a little after the pluck, by the time detection takes. Both
+  sliders start at 0, so nothing is heard until one is raised, and the page remembers them and
+  the sound.
 
 ![Monitor and Synth raised](/img/bass/bass-output.png)
 

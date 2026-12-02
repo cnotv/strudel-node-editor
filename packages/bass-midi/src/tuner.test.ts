@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { midiToFrequency, tuneString } from './tuner'
+import { tuneString } from './tuner'
 
 describe('tuneString', () => {
   it('finds an open A in tune', () => {
@@ -17,14 +17,5 @@ describe('tuneString', () => {
 
   it('follows another tuning reference', () => {
     expect(tuneString(54.375, 435).cents).toBeCloseTo(0, 1)
-  })
-})
-
-describe('midiToFrequency', () => {
-  it.each([
-    ['A4', 69, 440],
-    ['the open A string', 33, 55]
-  ])('tunes %s', (_description, midiNote, frequency) => {
-    expect(midiToFrequency(midiNote)).toBe(frequency)
   })
 })

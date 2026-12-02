@@ -21,8 +21,8 @@ startButton.addEventListener('click', async () => {
     onNoteOff: (note) => console.info('off', note.midi, note.duration),
     onLog: (line) => console.info(line) // "12.345s  A2 (45)  vel 0.72  dur 0.410s"
   })
-  // Hear it: the raw bass, and a synth voice playing each detected note. Both start silent.
-  bassMidi.setOutput({ monitorVolume: 0.8, synthVolume: 0.5 })
+  // Hear the raw bass through the speakers; it starts silent.
+  bassMidi.setMonitorVolume(0.8)
 })
 ```
 

@@ -36,21 +36,5 @@ export const IDEAL_INHARMONICITY_GROWTH_PER_FRET = 0.11552453009332421
 /** Below this a string guess falls back to the lowest string. */
 export const MIN_STRING_GUESS_CONFIDENCE = 0.2
 
-export const A4_MIDI = 69
-export const A4_HZ = 440
-export const SEMITONES_PER_OCTAVE = 12
-
-/** The synth voice: a sawtooth through a lowpass, a round electric bass. */
-export const BASS_SYNTH_WAVEFORM = 'sawtooth' as const
-export const BASS_SYNTH_FILTER_HZ = 900
-export const BASS_SYNTH_FILTER_Q = 1
-/** The voice's level at full velocity; a sawtooth through a resonant lowpass overshoots 1 without it. */
-export const BASS_SYNTH_LEVEL = 0.5
-/** Seconds the voice takes to reach its level; short, so the late detected onset is not later still. */
-export const BASS_SYNTH_ATTACK_SECONDS = 0.005
-/** Time constant, in seconds, of the fade after a note off. */
-export const BASS_SYNTH_RELEASE_SECONDS = 0.04
-/** Time constants after which a released voice is silent enough to stop. */
-export const BASS_SYNTH_RELEASE_SPAN = 6
-/** Time constant, in seconds, of an output volume change, so a slider move never clicks. */
-export const BASS_OUTPUT_RAMP_SECONDS = 0.02
+/** Time constant, in seconds, of a monitor volume change, so a slider move never clicks. */
+export const BASS_MONITOR_RAMP_SECONDS = 0.02

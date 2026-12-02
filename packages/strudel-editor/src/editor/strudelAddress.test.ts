@@ -11,6 +11,7 @@ describe('readStrudelAddress', () => {
     ['a mode', { mode: 'flow' }, { patternId: undefined, tabName: undefined, modeName: 'flow' }],
     ['the advanced Instrument tab', { advanced: '1' }, { advancedName: '1' }],
     ['an instrument', { instrument: 'guitar' }, { instrumentName: 'guitar' }],
+    ['the demo input', { demo: '1' }, { demoName: '1' }],
     [
       'a pattern and a tab',
       { pattern: 'lift-off', tab: 'export' },

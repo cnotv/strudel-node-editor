@@ -198,6 +198,8 @@ export const STRUDEL_MODE_QUERY_KEY = 'mode'
 /** `?advanced=1` opens the Instrument tab with everything: the log, export, import and delay. */
 export const STRUDEL_ADVANCED_QUERY_KEY = 'advanced'
 export const STRUDEL_INSTRUMENT_QUERY_KEY = 'instrument'
+/** `?demo=1` plays synthetic notes into the Instrument tab instead of an audio input. */
+export const STRUDEL_DEMO_QUERY_KEY = 'demo'
 /** Starts every saved pattern's id, so none can collide with an example's or a tune's. */
 export const STRUDEL_SAVED_PATTERN_ID_PREFIX = 'saved-'
 /** The id of a saved pattern whose name has no letters or digits to make one from. */
@@ -1651,6 +1653,16 @@ export const BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY = 'strudel-editor-bass-show
 export const BASS_SHOW_LOG_STORAGE_KEY = 'strudel-editor-bass-show-log'
 export const BASS_INSTRUMENT_STORAGE_KEY = 'strudel-editor-bass-instrument'
 
+/** Length of each synthetic note of the demo, and of the silence after it. */
+export const DEMO_NOTE_SECONDS = 0.9
+export const DEMO_GAP_SECONDS = 0.4
+export const DEMO_ATTACK_SECONDS = 0.002
+export const DEMO_PARTIALS = 16
+export const DEMO_AMPLITUDE = 0.2
+/** How fast a demo note's fundamental fades, and how much faster each higher partial does. */
+export const DEMO_DECAY_PER_SECOND = 1.5
+export const DEMO_PARTIAL_DECAY_PER_SECOND = 0.8
+
 export const BASS_INSTRUMENT_OPTIONS = [
   { value: 'bass', label: 'Bass' },
   { value: 'guitar', label: 'Guitar' }
@@ -1658,8 +1670,10 @@ export const BASS_INSTRUMENT_OPTIONS = [
 
 /**
  * What the Instrument tab keeps apart for each instrument. The synth sound is the Strudel sound each
- * detected note plays on until the player picks another, and the default calibration is the
- * player's own bass, used until they measure theirs; a guitar has none.
+ * detected note plays on until the player picks another. The default calibration is used until
+ * the player measures their own: the bass one comes from the author's bass, the guitar one is
+ * estimated from the stiffness of a 10 to 46 electric string set and not yet checked on a real
+ * guitar. The demo positions are what the demo input plays.
  */
 export const STRUDEL_TAB_INSTRUMENTS = {
   bass: {
@@ -1668,6 +1682,14 @@ export const STRUDEL_TAB_INSTRUMENTS = {
     calibrationStorageKey: 'strudel-editor-bass-string-calibration',
     calibrationFileName: 'bass-calibration.json',
     exportFileName: 'bass-take',
+    demoPositions: [
+      { stringIndex: 0, fret: 0 },
+      { stringIndex: 0, fret: 12 },
+      { stringIndex: 1, fret: 0 },
+      { stringIndex: 2, fret: 5 },
+      { stringIndex: 3, fret: 0 },
+      { stringIndex: 3, fret: 12 }
+    ],
     defaultCalibration: [
       { stringIndex: 0, fret: 0, inharmonicity: 0.00013971910811960697 },
       { stringIndex: 1, fret: 0, inharmonicity: 0.00006995719013502821 },
@@ -1685,7 +1707,29 @@ export const STRUDEL_TAB_INSTRUMENTS = {
     calibrationStorageKey: 'strudel-editor-guitar-string-calibration',
     calibrationFileName: 'guitar-calibration.json',
     exportFileName: 'guitar-take',
-    defaultCalibration: []
+    demoPositions: [
+      { stringIndex: 0, fret: 0 },
+      { stringIndex: 1, fret: 2 },
+      { stringIndex: 2, fret: 2 },
+      { stringIndex: 3, fret: 0 },
+      { stringIndex: 4, fret: 1 },
+      { stringIndex: 5, fret: 0 },
+      { stringIndex: 5, fret: 12 }
+    ],
+    defaultCalibration: [
+      { stringIndex: 0, fret: 0, inharmonicity: 0.00013 },
+      { stringIndex: 1, fret: 0, inharmonicity: 0.000073 },
+      { stringIndex: 2, fret: 0, inharmonicity: 0.000045 },
+      { stringIndex: 3, fret: 0, inharmonicity: 0.00011 },
+      { stringIndex: 4, fret: 0, inharmonicity: 0.00004 },
+      { stringIndex: 5, fret: 0, inharmonicity: 0.000013 },
+      { stringIndex: 0, fret: 12, inharmonicity: 0.00052 },
+      { stringIndex: 1, fret: 12, inharmonicity: 0.00029 },
+      { stringIndex: 2, fret: 12, inharmonicity: 0.00018 },
+      { stringIndex: 3, fret: 12, inharmonicity: 0.00044 },
+      { stringIndex: 4, fret: 12, inharmonicity: 0.00016 },
+      { stringIndex: 5, fret: 12, inharmonicity: 0.000052 }
+    ]
   }
 }
 

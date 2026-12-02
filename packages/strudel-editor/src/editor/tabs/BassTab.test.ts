@@ -30,6 +30,12 @@ const setMonitorVolume = vi.fn()
 
 const releaseSynthNote = vi.fn()
 
+const closeDemo = vi.fn()
+
+vi.mock('../demoInput', () => ({
+  createDemoInput: vi.fn(() => ({ stream: 'demo stream', close: closeDemo }))
+}))
+
 vi.mock('../strudelPlayback', () => ({
   prepareStrudelSoundNotes: vi.fn().mockResolvedValue(undefined),
   startStrudelSoundNote: vi.fn()
@@ -486,7 +492,8 @@ describe('BassTab', () => {
   describe('on a guitar', () => {
     beforeEach(() => {
       localStorage.removeItem(BASS_INSTRUMENT_STORAGE_KEY)
-      localStorage.removeItem(STRUDEL_TAB_INSTRUMENTS.guitar.calibrationStorageKey)
+      // Stored empty means uncalibrated, as for the bass.
+      localStorage.setItem(STRUDEL_TAB_INSTRUMENTS.guitar.calibrationStorageKey, '[]')
       localStorage.removeItem(STRUDEL_TAB_INSTRUMENTS.guitar.synthSoundStorageKey)
       vi.mocked(createBassMidi).mockClear()
     })
@@ -529,6 +536,22 @@ describe('BassTab', () => {
       expect(findTextButton(wrapper, 'e0')).toBeDefined()
     })
 
+    it('listens to the demo input unboosted, on the default calibration', async () => {
+      const wrapper = mount(BassTab, { props: { instrument: 'guitar', demo: true } })
+      await findButton(wrapper, 'Start listening')?.trigger('click')
+      await flushPromises()
+
+      expect(createBassMidi).toHaveBeenCalledWith(
+        expect.objectContaining({ stream: 'demo stream', monitorVolume: 1 })
+      )
+      expect(wrapper.text()).toContain('Demo')
+      expect(wrapper.text()).not.toContain('Calibrate before the first use')
+
+      await findButton(wrapper, 'Stop listening')?.trigger('click')
+      await flushPromises()
+      expect(closeDemo).toHaveBeenCalled()
+    })
+
     it('hides the dropdown when the host turns it off', () => {
       const wrapper = mount(BassTab, { props: { instrumentPicker: false } })
 
@@ -549,7 +572,7 @@ describe('BassTab', () => {
       await flushPromises()
 
       expect(wrapper.text()).toContain('That file calibrates a bass')
-      expect(localStorage.getItem(STRUDEL_TAB_INSTRUMENTS.guitar.calibrationStorageKey)).toBeNull()
+      expect(localStorage.getItem(STRUDEL_TAB_INSTRUMENTS.guitar.calibrationStorageKey)).toBe('[]')
     })
   })
 

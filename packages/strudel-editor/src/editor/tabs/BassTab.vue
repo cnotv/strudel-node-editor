@@ -62,15 +62,17 @@ import {
   BASS_TUNER_METER_CENTS,
   BASS_TUNER_SMOOTHING_READINGS,
   BASS_VOLUME_MAX_PERCENT,
+  BASS_VOLUME_UNITY_PERCENT,
   BASS_MONITOR_DEFAULT_PERCENT,
   BASS_SYNTH_DEFAULT_PERCENT,
   STRUDEL_TAB_INSTRUMENTS
 } from '../config'
 import BassFretboard from './BassFretboard.vue'
-import type { StrudelBassTabUi } from '../types'
+import type { StrudelBassTabUi, StrudelDemoInput } from '../types'
 import { StrudelFlowSamplePicker } from '@webgamekit/strudel-flow'
 import type { StrudelFlowSampleGroup } from '@webgamekit/strudel-flow'
 import { createBassSynthPlayer } from '../bassSynthPlayer'
+import { createDemoInput } from '../demoInput'
 import {
   measurementsFrom,
   parseJson,
@@ -136,6 +138,8 @@ const props = withDefaults(
     instrument?: Instrument
     /** Shows the instrument dropdown; off when only the host chooses. */
     instrumentPicker?: boolean
+    /** Plays synthetic notes of the instrument instead of an audio input, on the default calibration; Monitor plays them unboosted. */
+    demo?: boolean
     /** Shows everything: the log, export, import, delay and the calibration collapsible. Without it the tab is compact, as a game's controls need it. */
     advanced?: boolean
     /** The Strudel sounds the synth can play the bass on, under their headings; without them only the current one is listed. */
@@ -175,7 +179,12 @@ const selectedInstrument = ref<Instrument>(props.instrument ?? readInstrument())
 const settings = computed(() => STRUDEL_TAB_INSTRUMENTS[selectedInstrument.value])
 const openStrings = computed(() => INSTRUMENTS[selectedInstrument.value].openStringMidi)
 const calibrationSteps = computed(() => stringCalibrationSteps(selectedInstrument.value))
-const stringCalibration = ref<StringMeasurement[]>(readStringCalibration(selectedInstrument.value))
+// The demo plays what the default calibration predicts, whatever the player has stored.
+const readCalibration = (): StringMeasurement[] =>
+  props.demo
+    ? STRUDEL_TAB_INSTRUMENTS[selectedInstrument.value].defaultCalibration
+    : readStringCalibration(selectedInstrument.value)
+const stringCalibration = ref<StringMeasurement[]>(readCalibration())
 const readSynthSound = (): string =>
   readStorage(settings.value.synthSoundStorageKey) ?? settings.value.defaultSynthSound
 const pickedSynthSound = ref(readSynthSound())
@@ -205,9 +214,10 @@ const synthPercent = ref([
 const synthSound = computed(() => props.synthSound ?? pickedSynthSound.value)
 // A synth or monitor the host turned off is silent, whatever volume was left stored.
 const synthVolume = computed(() => (props.synth ? toBassSynthLevel(synthPercent.value[0]) : 0))
-const monitorVolume = computed(() =>
-  props.monitor ? toBassMonitorGain(monitorPercent.value[0]) : 0
-)
+// The demo is already at line level, so Monitor's boost for a quiet input would blast it.
+const toMonitorGain = (percent: number): number =>
+  props.demo ? percent / BASS_VOLUME_UNITY_PERCENT : toBassMonitorGain(percent)
+const monitorVolume = computed(() => (props.monitor ? toMonitorGain(monitorPercent.value[0]) : 0))
 const openSections = compact.value ? [CALIBRATION_NOTES_SECTION] : readOpenSections()
 const calibratingStep = ref<FretPosition | null>(null)
 const calibrationMessage = ref('')
@@ -372,6 +382,7 @@ const saveCalibrationPluck = (step: FretPosition, inharmonicity: number): void =
     ...stringCalibration.value.filter((stored) => !isSameStep(stored, step)),
     { ...step, inharmonicity }
   ]
+  if (props.demo) return
   writeStorage(settings.value.calibrationStorageKey, JSON.stringify(stringCalibration.value))
 }
 
@@ -419,6 +430,8 @@ const synthPlayer = createBassSynthPlayer({
   onError: showError
 })
 
+let demoInput: StrudelDemoInput | undefined
+
 const startListening = async (): Promise<void> => {
   synthPlayer.prepare()
   listenStatus.value = 'starting'
@@ -427,8 +440,10 @@ const startListening = async (): Promise<void> => {
   copyStatus.value = ''
   const instrument = selectedInstrument.value
   try {
+    demoInput = props.demo ? createDemoInput(instrument) : undefined
     bassMidi.value = await createBassMidi({
       instrument,
+      stream: demoInput?.stream,
       deviceId:
         selectedDeviceId.value === DEFAULT_DEVICE_VALUE ? undefined : selectedDeviceId.value,
       inputChannel: Number(selectedChannel.value),
@@ -470,6 +485,8 @@ const stopListening = async (): Promise<void> => {
   isTuning.value = false
   stopCalibrating()
   listenStatus.value = 'idle'
+  demoInput?.close()
+  demoInput = undefined
   await running?.stop()
 }
 
@@ -479,9 +496,9 @@ const restartListening = async (): Promise<void> => {
 }
 
 // Calibration, synth sound and take belong to one instrument, and so does the running detector.
-watch(selectedInstrument, () => {
+watch([selectedInstrument, () => props.demo], () => {
   stopCalibrating()
-  stringCalibration.value = readStringCalibration(selectedInstrument.value)
+  stringCalibration.value = readCalibration()
   pickedSynthSound.value = readSynthSound()
   recordedNotes.value = []
   recentFrequencies.value = []
@@ -648,6 +665,9 @@ onBeforeUnmount(() => {
       aria-label="Instrument"
       @update:model-value="onInstrumentChange"
     />
+    <p v-if="demo" class="strudel-bass__label" role="note">
+      Demo: press Play to hear synthetic {{ selectedInstrument }} notes instead of your input.
+    </p>
     <div class="strudel-bass__gate">
       <component
         :is="ui.Slider"

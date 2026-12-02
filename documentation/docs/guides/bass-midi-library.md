@@ -241,6 +241,7 @@ permission if needed, and starts detecting.
 | Option            | Type                                      | Meaning                                                                      |
 | ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------- |
 | `instrument`      | `'bass' \| 'guitar'`                      | Whose pitch range to listen for; `bass` if unset                             |
+| `stream`          | `MediaStream`                             | Audio to listen to instead of an input, such as a test signal                |
 | `deviceId`        | `string`                                  | An input from `listAudioInputs()`; the default input if not                  |
 | `inputChannel`    | `number`                                  | Which input of the interface the bass is on, from 0                          |
 | `params`          | `Partial<BassMidiParameters>`             | Starting calibration, see below                                              |

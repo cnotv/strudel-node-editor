@@ -418,6 +418,8 @@ export type StrudelAddress = {
   advancedName?: string
   /** As written in the address, so possibly not an instrument at all. */
   instrumentName?: string
+  /** As written in the address: any value but `0` or `false` plays the demo input. */
+  demoName?: string
 }
 
 /** A note as a standard MIDI file stores it, timed in seconds from the start of the file. */
@@ -771,4 +773,10 @@ export type StrudelBassSynthPlayer = {
   prepare: () => void
   noteOn: (midiNote: number, velocity: number) => void
   noteOff: () => void
+}
+
+/** Synthetic notes standing in for a plugged in instrument. */
+export type StrudelDemoInput = {
+  stream: MediaStream
+  close: () => void
 }

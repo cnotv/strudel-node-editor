@@ -381,10 +381,12 @@ const onInstrumentPicked = (instrumentName: Instrument): void => {
   void router.replace({ query: writeStrudelAddress(route.query, { instrumentName }) })
 }
 
-const isAdvancedBass = computed(() => {
-  const { advancedName } = readStrudelAddress(route.query)
-  return advancedName !== undefined && advancedName !== '0' && advancedName !== 'false'
-})
+const isSwitchedOn = (value: string | undefined): boolean =>
+  value !== undefined && value !== '0' && value !== 'false'
+
+const isAdvancedBass = computed(() => isSwitchedOn(readStrudelAddress(route.query).advancedName))
+
+const isDemoInput = computed(() => isSwitchedOn(readStrudelAddress(route.query).demoName))
 
 watch(() => readStrudelAddress(route.query).tabName, loadAddressedTab)
 watch(() => readStrudelAddress(route.query).patternId, loadAddressedPattern)
@@ -768,6 +770,7 @@ onBeforeUnmount(() => {
         <BassTab
           v-else-if="activeTab === 'instrument'"
           :advanced="isAdvancedBass"
+          :demo="isDemoInput"
           :instrument="addressedInstrument"
           @update:instrument="onInstrumentPicked"
           :voice-groups="voiceGroups"

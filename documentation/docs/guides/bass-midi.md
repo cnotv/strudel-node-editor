@@ -15,6 +15,19 @@ it hears, live, as a MIDI note event. The editor's **Instrument** tab
 
 ![The tab set to guitar](/img/bass/bass-tab-guitar.png)
 
+## Trying it without an instrument
+
+Add `demo=1` to the address and press Play: the tab listens to a looping take of synthetic
+plucks instead of your input, on the default calibration.
+
+- Guitar: [strudel.cnotv.xyz/?tab=instrument&instrument=guitar&demo=1](https://strudel.cnotv.xyz/?tab=instrument&instrument=guitar&demo=1)
+  plays `E0 A2 D2 G0 B1 e0 e12`.
+- Bass: [strudel.cnotv.xyz/?tab=instrument&instrument=bass&demo=1](https://strudel.cnotv.xyz/?tab=instrument&instrument=bass&demo=1)
+  plays `E0 E12 A0 D5 G0 G12`.
+
+Monitor plays the take at its own level, without the boost a real input gets. A calibration
+pluck taken in the demo is not saved.
+
 - **Play** (beside the gate) starts and stops listening.
 - The note sounding now shows as its tablature position: `E0` for the open low E, `E17` for A2.
   Pitch alone cannot tell which string was played, so the position is on the lowest string
@@ -209,5 +222,6 @@ module, and fails if the committed one differs. The toolchain version is pinned 
 - One note at a time: chords and double stops are not detected.
 - A 4-string bass (E1 to G4) or a 6-string guitar (E2 to E6), in standard tuning. A 5-string
   bass or a drop tuning needs other open strings, and a low one a longer analysis window.
-- A guitar has no default calibration, so until it is calibrated every note shows on the
-  lowest string that reaches it: the open high e reads as `E24`.
+- The guitar's default calibration is estimated from the stiffness of a 10 to 46 electric
+  string set, not measured on a real guitar, so treat its string guess as a hint and calibrate
+  your own.

@@ -107,6 +107,8 @@ export interface BassMidiExports {
 export interface BassMidiOptions {
   /** What is plugged in; it sets the pitch range listened for. Default `bass`. */
   instrument?: Instrument
+  /** Audio to listen to instead of an input device, such as a test signal; `deviceId` is then ignored. */
+  stream?: MediaStream
   /** An `audioinput` device id from `listAudioInputs`; the default input when left out. */
   deviceId?: string
   /** Which input of the interface the bass is plugged into, from 0. Default 0. */

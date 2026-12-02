@@ -49,7 +49,7 @@ export const createBassMidi = async (options: BassMidiOptions = {}): Promise<Bas
     onPitch,
     monitorVolume = 0
   } = options
-  const stream = await openBassInput(deviceId)
+  const stream = options.stream ?? (await openBassInput(deviceId))
   const audioContext = new AudioContext({ latencyHint: 'interactive' })
   const [wasmModule] = await Promise.all([
     WebAssembly.compileStreaming(fetch(wasmUrl)),

@@ -665,7 +665,7 @@ onBeforeUnmount(() => {
       aria-label="Instrument"
       @update:model-value="onInstrumentChange"
     />
-    <p v-if="demo" class="strudel-bass__label" role="note">
+    <p v-if="demo" class="strudel-bass__intro" role="note">
       Demo: press Play to hear synthetic {{ selectedInstrument }} notes instead of your input.
     </p>
     <div class="strudel-bass__gate">

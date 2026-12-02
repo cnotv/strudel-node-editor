@@ -1,8 +1,9 @@
 Closes #
 
-**Preview:** <!-- Full deploy-preview URL, including the route to the view being changed,
-e.g. https://deploy-preview-<pr-number>--cnotv-generative-art.netlify.app/tools/RigAnimator.
-Filled in once `deploy/netlify` succeeds — see the open-pr procedure. -->
+**Preview:** <!-- Full deploy-preview URL, including the query of the view being changed,
+e.g. https://deploy-preview-<pr-number>--strudel-node-editor.netlify.app/?tab=export.
+Every view named anywhere in this body is written as such a full URL, never as a bare path
+or query. Filled in once `deploy/netlify` succeeds — see the open-pr procedure. -->
 
 ## In short
 
@@ -11,7 +12,7 @@ Filled in once `deploy/netlify` succeeds — see the open-pr procedure. -->
      - what changed, in one sentence
      - why it matters to the person using it
      - the one core change that made it work, named outright
-     - how to see it: the route, the button, the setting -->
+     - how to see it: the full preview URL, then the button or setting -->
 
 ## Summary
 

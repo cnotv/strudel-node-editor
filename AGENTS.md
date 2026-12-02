@@ -90,6 +90,8 @@ owes them before the pull request is marked ready.
 - **Commit subjects never reference an issue number**, in subject or body, no exception:
   write `<type>: <summary>`. The PR carries it, linked by GitHub: its title ends with it,
   `<type>: <summary> (#<issue-number>)`, and its body starts `Closes #<issue-number>`.
+- A pull request body ends with its own content, and neither it nor a commit message carries a
+  session link or a "Generated with Claude Code" footer.
 
 ## Where output goes
 
@@ -105,6 +107,9 @@ is never added to generative-art.
 - **Routes:** `/` only, addressed by query (`?tab=`, `?pattern=`, `?mode=`); every other path redirects to `/` and keeps its query
 - **Checks:** `pnpm lint`, `pnpm lint:css`, `pnpm test:unit`, `pnpm type-check:netlify`, `pnpm build`; **Security:** `pnpm audit --prod`, no threat model
 - **Dead code:** `npx knip` (entry points in `knip.json`); tests are outside its project, so check a dependency against the tests before removing it
+- **Preview:** `https://deploy-preview-<pr-number>--strudel-node-editor.netlify.app`. In a pull
+  request body, an issue or a reply, name a view by its full URL on that host, such as
+  `.../?tab=export` written out whole, never by a bare path or query
 - **Render export:** `node scripts/strudel-export.mjs --url <site>` drives `/?tab=export`
 - **Deploy:** a push to `main` builds `ghcr.io/cnotv/strudel-node-editor` and runs it on the Hetzner host, port 3004; the render function deploys on Netlify
 - **Errors:** Sentry, from the `VITE_SENTRY_DSN` secret; no analytics

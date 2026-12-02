@@ -8,8 +8,15 @@ import {
   BASS_STRING_GUESS_MAX_MS,
   BASS_STRING_GUESS_MIN_MS,
   BASS_STRING_GUESS_MS_STORAGE_KEY,
-  BASS_VOLUME_MAX_PERCENT
+  BASS_VOLUME_MAX_PERCENT,
+  BASS_MONITOR_DEFAULT_PERCENT,
+  BASS_MONITOR_GAIN_AT_UNITY,
+  BASS_MONITOR_VOLUME_STORAGE_KEY,
+  BASS_SYNTH_DEFAULT_PERCENT,
+  BASS_SYNTH_VOLUME_STORAGE_KEY,
+  BASS_VOLUME_UNITY_PERCENT
 } from './config'
+import type { StrudelBassPlayback } from './types'
 
 /**
  *
@@ -107,3 +114,33 @@ export const readBassStringSetup = (): { model: StringModel | null; stringGuessM
       BASS_STRING_GUESS_DEFAULT_MS
   }
 }
+
+/**
+ * The gain Monitor plays the raw bass at, boosted since an instrument input arrives quietly.
+ * @param percent - Monitor's slider, in percent
+ * @returns The gain
+ */
+export const toBassMonitorGain = (percent: number): number =>
+  (percent * BASS_MONITOR_GAIN_AT_UNITY) / BASS_VOLUME_UNITY_PERCENT
+
+/**
+ * The level Synth plays notes at.
+ * @param percent - Synth's slider, in percent
+ * @returns The level, 1 at 100 percent
+ */
+export const toBassSynthLevel = (percent: number): number => percent / BASS_VOLUME_UNITY_PERCENT
+
+/**
+ * The playback the player set in the Bass tab, so a game can play the bass the same way.
+ * @param defaults - The percents to use until the player moves a slider; the tab's own by default
+ * @returns The monitor gain and synth level, both 0 when off
+ */
+export const readBassPlayback = ({
+  monitorPercent = BASS_MONITOR_DEFAULT_PERCENT,
+  synthPercent = BASS_SYNTH_DEFAULT_PERCENT
+}: { monitorPercent?: number; synthPercent?: number } = {}): StrudelBassPlayback => ({
+  monitorVolume: toBassMonitorGain(
+    readBassVolumePercent(BASS_MONITOR_VOLUME_STORAGE_KEY, monitorPercent)
+  ),
+  synthVolume: toBassSynthLevel(readBassVolumePercent(BASS_SYNTH_VOLUME_STORAGE_KEY, synthPercent))
+})

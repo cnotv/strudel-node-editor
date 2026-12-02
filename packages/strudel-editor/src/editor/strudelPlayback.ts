@@ -23,6 +23,7 @@ import { createVolumeControl } from './playbackVolume'
 import { groupHapsIntoLanes } from './timeline/timelineLanes'
 import { findLoopBars, findPatternRepetition } from './patternRepetition'
 import { isRecordModule, requireCallable, requireRecordModule, toCallable } from './strudelModules'
+import { createSoundMute } from './soundMute'
 import { createRenderQueue } from './renderQueue'
 import { useInstruments } from './instruments/useInstruments'
 import { loadStrudelSoundLibrary } from './strudelSoundLibrary'
@@ -414,6 +415,7 @@ export const loadDefaultStrudelPlayback = async (
   let latestPattern: unknown = null
   let latestCode = ''
   const volumeControl = createVolumeControl(() => readAudioController(engine.audioModule))
+  const soundMute = createSoundMute()
   const callbacks: ReplCallbacks = {
     beforeEval: cleanupVisuals,
     // The REPL reports a failed evaluation here and never rejects, so a typo would
@@ -441,7 +443,7 @@ export const loadDefaultStrudelPlayback = async (
   const replInstance: unknown = await engine.replFactory({
     // Pinned @strudel/core 1.2.6 schedules through defaultOutput; newer Strudel renamed
     // it to onSchedule, so this key has to move with the pinned version.
-    defaultOutput: engine.scheduleHandler,
+    defaultOutput: soundMute.muteOutput(requireCallable(engine.scheduleHandler)),
     getTime: () => readAudioTime(audioContext),
     transpiler: engine.codeTranspiler,
     ...callbacks
@@ -450,11 +452,8 @@ export const loadDefaultStrudelPlayback = async (
     throw new Error('Strudel modules failed to load')
   }
   replScheduler = replInstance.scheduler
-  const evaluateFunction = toCallable(replInstance.evaluate)
-  const stopFunction = toCallable(replInstance.stop)
-  if (evaluateFunction === undefined || stopFunction === undefined) {
-    throw new Error('Strudel modules failed to load')
-  }
+  const evaluateFunction = requireCallable(replInstance.evaluate)
+  const stopFunction = requireCallable(replInstance.stop)
 
   // Exporting evaluates without starting the scheduler, so nothing plays while a file renders.
   const evaluateForExport = async (patternCode: string): Promise<unknown> => {
@@ -512,6 +511,7 @@ export const loadDefaultStrudelPlayback = async (
     ...createSchedulerControls(() => replScheduler),
     readPosition: () => readSchedulerPosition(replScheduler),
     setVolume: volumeControl.setVolume,
+    muteSounds: soundMute.muteSounds,
     measureLoop: (): number | null =>
       latestPattern === null
         ? null
@@ -839,15 +839,20 @@ export const renderStrudelCodeToNotes = (
 /**
  * Starts a song playing live, the way the editor's Play does, and reports how far in it is.
  * @param songCode - Strudel code that sets its own tempo
+ * @param options - `mutedSounds`: sounds to leave unheard, named as the song's MIDI tracks
  * @returns where the song is, or null until it plays, and a function that stops it
  * @throws {Error} when the code does not evaluate
  */
-export const playStrudelSong = (songCode: string): Promise<StrudelLiveSong> =>
+export const playStrudelSong = (
+  songCode: string,
+  { mutedSounds = [] }: { mutedSounds?: string[] } = {}
+): Promise<StrudelLiveSong> =>
   runSongWorkInTurn(
     async () => {
       const patternCode = fromDefaultTempo(songCode)
       await prepareInstrumentsForCode(patternCode)
       const playback = await loadSilentPlayback()
+      playback.muteSounds(mutedSounds)
       const result = await playback.evaluateCode(patternCode)
       if (!result.success) throw new Error(result.errorMessage ?? 'The song did not play.')
       return {

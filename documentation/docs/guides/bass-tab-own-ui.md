@@ -130,3 +130,45 @@ components too. The animation below ticks All frets and MIDI and drags the delay
 games-lobby does the same with its LobbyUI components: a `Button` wrapper over `LobbyUIButton`, a
 `Slider` wrapper over `LobbyUISlider` and so on, so the Bass section under the Rhythm controls
 looks like the rest of the lobby.
+
+## Playing the bass during a round
+
+The tab stops listening when it is closed, so a game that reads the bass during a round opens
+its own input with `createBassMidi`. These helpers let the round sound as the tab did:
+
+| Helper                                   | Gives                                                                                   |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `readBassPlayback(defaults?)`            | The Monitor gain and Synth level the player set; `defaults` apply until a slider moves  |
+| `createBassSynthPlayer(options)`         | The tab's own note by note synth: `prepare()` from a click, then `noteOn` and `noteOff` |
+| `playStrudelSong(code, { mutedSounds })` | The song live with some sounds unheard, named as its MIDI tracks                        |
+
+```ts
+import { createBassMidi } from '@webgamekit/bass-midi'
+import {
+  createBassSynthPlayer,
+  playStrudelSong,
+  readBassPlayback
+} from '@webgamekit/strudel-editor/helpers'
+
+const { monitorVolume, synthVolume } = readBassPlayback({ monitorPercent: 0, synthPercent: 100 })
+const synth = createBassSynthPlayer({
+  readSound: () => 'gm_electric_bass_finger',
+  readVolume: () => synthVolume,
+  onError: console.error
+})
+synth.prepare()
+
+// The player's bass replaces the song's own when it can be heard; otherwise the song plays whole.
+const isHeard = monitorVolume > 0 || synthVolume > 0
+await playStrudelSong(songCode, { mutedSounds: isHeard ? [bassTrackName] : [] })
+
+await createBassMidi({
+  monitorVolume,
+  onNoteOn: ({ midi, velocity }) => synth.noteOn(midi, velocity),
+  onNoteOff: () => synth.noteOff()
+})
+```
+
+`bassTrackName` is the track's name in the MIDI from `renderStrudelCodeToNotes`: the sound it
+plays, such as `gm_electric_bass_finger`. Drums share one `drums` track and cannot be muted this
+way.

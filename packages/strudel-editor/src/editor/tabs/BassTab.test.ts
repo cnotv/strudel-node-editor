@@ -585,6 +585,16 @@ describe('BassTab', () => {
     expect(listenRow.find('[aria-label="Audio input device"]').exists()).toBe(true)
   })
 
+  it('draws stop as a filled square', async () => {
+    const wrapper = mount(BassTab)
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    expect(findButton(wrapper, 'Stop listening')?.find('svg').attributes('fill')).toBe(
+      'currentColor'
+    )
+  })
+
   it('asks for a calibration while none is stored', async () => {
     const wrapper = mount(BassTab, { props: { advanced: true } })
     await flushPromises()

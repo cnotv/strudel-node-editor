@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const engine = vi.hoisted(() => ({
   calls: [] as string[],
   holdFirstExport: null as Promise<void> | null,
-  schedulerCalls: [] as string[]
+  schedulerCalls: [] as string[],
+  heard: [] as string[],
+  output: undefined as ((hap: unknown) => unknown) | undefined
 }))
 
 vi.mock('./instruments/useInstruments', () => ({
@@ -25,12 +27,13 @@ vi.mock('@strudel/webaudio', () => ({
   initAudio: async () => undefined,
   getAudioContext: () => ({ currentTime: 0 }),
   setAudioContext: () => undefined,
-  webaudioOutput: () => undefined,
+  webaudioOutput: (hap: { value: { s: string } }) => engine.heard.push(hap.value.s),
   getSuperdoughAudioController: () => undefined
 }))
 vi.mock('@strudel/core', () => ({
   evalScope: async () => undefined,
-  repl: () => ({
+  repl: ({ defaultOutput }: { defaultOutput: (hap: unknown) => unknown }) => ({
+    ...((engine.output = defaultOutput) && {}),
     scheduler: {
       cps: 0.5,
       now: () => 0,
@@ -67,6 +70,26 @@ describe('playStrudelSong and renderStrudelCodeToNotes', () => {
     engine.holdFirstExport = null
     engine.schedulerCalls.length = 0
   })
+
+  it.each([
+    { mutedSounds: ['gm_electric_bass_finger'], heard: ['bd'] },
+    { mutedSounds: undefined, heard: ['gm_electric_bass_finger', 'bd'] }
+  ])(
+    'leaves the muted sounds of a live song unheard: $mutedSounds',
+    async ({ mutedSounds, heard }) => {
+      // Arrange
+      const { playStrudelSong } = await import('./strudelPlayback')
+      await playStrudelSong('live', { mutedSounds })
+      engine.heard.length = 0
+
+      // Act
+      engine.output?.({ value: { s: 'gm_electric_bass_finger' } })
+      engine.output?.({ value: { s: 'bd' } })
+
+      // Assert
+      expect(engine.heard).toEqual(heard)
+    }
+  )
 
   it('holds a live song where it is and carries on from there', async () => {
     // Arrange

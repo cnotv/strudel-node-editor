@@ -11,6 +11,7 @@ import {
   STRUDEL_SAVED_CODE_STORAGE_KEY,
   STRUDEL_SAVED_PATTERNS_STORAGE_KEY
 } from './config'
+import BassTab from './tabs/BassTab.vue'
 import { ELECTRO_TUNES } from './songs'
 import type { StrudelCodeMirrorOptions } from './types'
 
@@ -231,7 +232,7 @@ describe('StrudelEditor view', () => {
       'Import',
       'Export',
       'MIDI',
-      'Bass',
+      'Bass and guitar',
       'Sounds',
       'Instruments',
       'Compose',
@@ -387,6 +388,29 @@ describe('StrudelEditor view', () => {
     await vi.waitFor(() => {
       expect(readEditorCode(wrapper)).toBe(pattern?.code)
     })
+  })
+
+  it('opens the Bass tab on the instrument the address names, and writes the pick back', async () => {
+    // Arrange
+    // jsdom has no audio inputs, which the tab lists as soon as it is shown.
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { enumerateDevices: async () => [] }
+    })
+    await router.push({ query: { tab: 'bass', instrument: 'guitar' } })
+    const wrapper = await mountEditorView()
+    const bassTab = wrapper.findComponent(BassTab)
+
+    // Act
+    const addressed = bassTab.props('instrument')
+    bassTab.vm.$emit('update:instrument', 'bass')
+
+    // Assert
+    expect(addressed).toBe('guitar')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.query.instrument).toBe('bass')
+    })
+    Reflect.deleteProperty(navigator, 'mediaDevices')
   })
 
   it('plays a song as soon as it is clicked', async () => {

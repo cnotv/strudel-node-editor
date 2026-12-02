@@ -21,6 +21,9 @@ type SelectOption = {
   icon?: Component
 }
 
+// The trigger is the control, so attributes such as aria-label belong on it.
+defineOptions({ inheritAttrs: false })
+
 const props = defineProps<{
   modelValue?: string
   options: SelectOption[]
@@ -45,6 +48,7 @@ const selectedLabel = computed(
     @update:model-value="emit('update:modelValue', $event)"
   >
     <SelectTrigger
+      v-bind="$attrs"
       :class="cn('select__trigger', { 'select__trigger--icon': !!$slots.icon }, $props.class)"
       :title="$slots.icon ? (selectedLabel ?? placeholder) : undefined"
     >

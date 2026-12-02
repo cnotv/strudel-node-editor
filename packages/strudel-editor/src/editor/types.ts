@@ -416,6 +416,8 @@ export type StrudelAddress = {
   modeName?: string
   /** As written in the address: any value but `0` or `false` opens the advanced Bass tab. */
   advancedName?: string
+  /** As written in the address, so possibly not an instrument at all. */
+  instrumentName?: string
 }
 
 /** A note as a standard MIDI file stores it, timed in seconds from the start of the file. */

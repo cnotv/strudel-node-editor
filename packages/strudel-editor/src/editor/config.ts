@@ -197,6 +197,7 @@ export const STRUDEL_TAB_QUERY_KEY = 'tab'
 export const STRUDEL_MODE_QUERY_KEY = 'mode'
 /** `?advanced=1` opens the Bass tab with everything: the log, export, import and delay. */
 export const STRUDEL_ADVANCED_QUERY_KEY = 'advanced'
+export const STRUDEL_INSTRUMENT_QUERY_KEY = 'instrument'
 /** Starts every saved pattern's id, so none can collide with an example's or a tune's. */
 export const STRUDEL_SAVED_PATTERN_ID_PREFIX = 'saved-'
 /** The id of a saved pattern whose name has no letters or digits to make one from. */
@@ -404,7 +405,7 @@ export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
   { id: 'import', label: 'Import' },
   { id: 'export', label: 'Export' },
   { id: 'midi', label: 'MIDI' },
-  { id: 'bass', label: 'Bass' },
+  { id: 'bass', label: 'Bass and guitar' },
   { id: 'sounds', label: 'Sounds' },
   { id: 'instruments', label: 'Instruments' },
   { id: 'compose', label: 'Compose' },
@@ -1635,9 +1636,6 @@ export const BASS_SYNTH_DEFAULT_PERCENT = 0
 /** Monitor gain at 100%: an instrument input is far quieter than a mixed sound, so it is boosted. */
 export const BASS_MONITOR_GAIN_AT_UNITY = 30
 
-/** The Strudel sound the synth plays each detected note on, until the player picks another. */
-export const BASS_SYNTH_SOUND_STORAGE_KEY = 'strudel-editor-bass-synth-sound'
-export const BASS_SYNTH_DEFAULT_SOUND = 'gm_electric_bass_finger'
 /** Longest a synth note is held; it is released sooner, when the note heard ends. */
 export const BASS_SYNTH_HOLD_SECONDS = 8
 /** Time constant, in seconds, of a synth note's fade once the note heard ends. */
@@ -1649,23 +1647,47 @@ export const BASS_SYNTH_LEAD_SECONDS = 0.01
 
 export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
 export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'
-export const BASS_STRING_CALIBRATION_STORAGE_KEY = 'strudel-editor-bass-string-calibration'
 export const BASS_SHOW_CALIBRATION_NOTES_STORAGE_KEY = 'strudel-editor-bass-show-calibration-notes'
 export const BASS_SHOW_LOG_STORAGE_KEY = 'strudel-editor-bass-show-log'
+export const BASS_INSTRUMENT_STORAGE_KEY = 'strudel-editor-bass-instrument'
 
-export const BASS_CALIBRATION_FILE_NAME = 'bass-calibration.json'
-
-/** The calibration of the player's own bass, used until they measure their own. */
-export const BASS_DEFAULT_CALIBRATION = [
-  { stringIndex: 0, fret: 0, inharmonicity: 0.00013971910811960697 },
-  { stringIndex: 1, fret: 0, inharmonicity: 0.00006995719013502821 },
-  { stringIndex: 2, fret: 0, inharmonicity: 0.000054871325119165704 },
-  { stringIndex: 3, fret: 0, inharmonicity: 0.00004764716504723765 },
-  { stringIndex: 0, fret: 12, inharmonicity: 0.000417274801293388 },
-  { stringIndex: 1, fret: 12, inharmonicity: 0.0003350427432451397 },
-  { stringIndex: 2, fret: 12, inharmonicity: 0.0002453033230267465 },
-  { stringIndex: 3, fret: 12, inharmonicity: 0.00013927067629992962 }
+export const BASS_INSTRUMENT_OPTIONS = [
+  { value: 'bass', label: 'Bass' },
+  { value: 'guitar', label: 'Guitar' }
 ]
+
+/**
+ * What the Bass tab keeps apart for each instrument. The synth sound is the Strudel sound each
+ * detected note plays on until the player picks another, and the default calibration is the
+ * player's own bass, used until they measure theirs; a guitar has none.
+ */
+export const STRUDEL_TAB_INSTRUMENTS = {
+  bass: {
+    synthSoundStorageKey: 'strudel-editor-bass-synth-sound',
+    defaultSynthSound: 'gm_electric_bass_finger',
+    calibrationStorageKey: 'strudel-editor-bass-string-calibration',
+    calibrationFileName: 'bass-calibration.json',
+    exportFileName: 'bass-take',
+    defaultCalibration: [
+      { stringIndex: 0, fret: 0, inharmonicity: 0.00013971910811960697 },
+      { stringIndex: 1, fret: 0, inharmonicity: 0.00006995719013502821 },
+      { stringIndex: 2, fret: 0, inharmonicity: 0.000054871325119165704 },
+      { stringIndex: 3, fret: 0, inharmonicity: 0.00004764716504723765 },
+      { stringIndex: 0, fret: 12, inharmonicity: 0.000417274801293388 },
+      { stringIndex: 1, fret: 12, inharmonicity: 0.0003350427432451397 },
+      { stringIndex: 2, fret: 12, inharmonicity: 0.0002453033230267465 },
+      { stringIndex: 3, fret: 12, inharmonicity: 0.00013927067629992962 }
+    ]
+  },
+  guitar: {
+    synthSoundStorageKey: 'strudel-editor-guitar-synth-sound',
+    defaultSynthSound: 'gm_electric_guitar_clean',
+    calibrationStorageKey: 'strudel-editor-guitar-string-calibration',
+    calibrationFileName: 'guitar-calibration.json',
+    exportFileName: 'guitar-take',
+    defaultCalibration: []
+  }
+}
 
 export const BASS_STRING_GUESS_MS_STORAGE_KEY = 'strudel-editor-bass-string-guess-ms'
 
@@ -1679,8 +1701,6 @@ export const BASS_CALIBRATION_LISTEN_MS = 3000
 
 /** Tempo written into a downloaded bass take; notes keep their real timing in seconds. */
 export const BASS_EXPORT_BEATS_PER_MINUTE = 120
-
-export const BASS_EXPORT_FILE_NAME = 'bass-take'
 
 /** Cents either side of an open string within which the tuner calls it in tune. */
 export const BASS_IN_TUNE_CENTS = 3

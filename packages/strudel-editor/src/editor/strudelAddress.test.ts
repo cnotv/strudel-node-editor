@@ -10,6 +10,7 @@ describe('readStrudelAddress', () => {
     ['a tab', { tab: 'export' }, { patternId: undefined, tabName: 'export' }],
     ['a mode', { mode: 'flow' }, { patternId: undefined, tabName: undefined, modeName: 'flow' }],
     ['the advanced Bass tab', { advanced: '1' }, { advancedName: '1' }],
+    ['an instrument', { instrument: 'guitar' }, { instrumentName: 'guitar' }],
     [
       'a pattern and a tab',
       { pattern: 'lift-off', tab: 'export' },
@@ -56,6 +57,12 @@ describe('writeStrudelAddress', () => {
       { tab: 'import', pattern: 'scope' },
       { tabName: undefined },
       { tab: undefined, pattern: 'scope' }
+    ],
+    [
+      'sets the instrument beside the tab',
+      { tab: 'bass' },
+      { instrumentName: 'guitar' },
+      { tab: 'bass', instrument: 'guitar' }
     ],
     [
       'sets the mode beside the others',

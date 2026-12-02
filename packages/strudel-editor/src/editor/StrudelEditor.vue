@@ -73,6 +73,8 @@ import PatternLibrary from './tabs/PatternLibrary.vue'
 import SoundsTab from './tabs/SoundsTab.vue'
 import ImportTab from './tabs/ImportTab.vue'
 import MidiTab from './tabs/MidiTab.vue'
+import { isInstrument } from '@webgamekit/bass-midi'
+import type { Instrument } from '@webgamekit/bass-midi'
 import BassTab from './tabs/BassTab.vue'
 import StrudelCodeEditor from './StrudelCodeEditor.vue'
 import ExportTab from './tabs/ExportTab.vue'
@@ -370,6 +372,15 @@ const loadAddressedMode = (modeName: string | undefined): void => {
   }
 }
 
+const addressedInstrument = computed(() => {
+  const { instrumentName } = readStrudelAddress(route.query)
+  return isInstrument(instrumentName) ? instrumentName : undefined
+})
+
+const onInstrumentPicked = (instrumentName: Instrument): void => {
+  void router.replace({ query: writeStrudelAddress(route.query, { instrumentName }) })
+}
+
 const isAdvancedBass = computed(() => {
   const { advancedName } = readStrudelAddress(route.query)
   return advancedName !== undefined && advancedName !== '0' && advancedName !== 'false'
@@ -486,7 +497,7 @@ const toolbarTools = [
   { id: 'import', label: 'Import', icon: Music },
   { id: 'export', label: 'Export', icon: Save },
   { id: 'midi', label: 'MIDI', icon: Cable },
-  { id: 'bass', label: 'Bass', icon: Mic },
+  { id: 'bass', label: 'Bass and guitar', icon: Mic },
   { id: 'sounds', label: 'Sounds', icon: Volume2, wideOnly: true },
   { id: 'instruments', label: 'Instruments', icon: Guitar },
   { id: 'compose', label: 'Compose', icon: Sparkles },
@@ -757,6 +768,8 @@ onBeforeUnmount(() => {
         <BassTab
           v-else-if="activeTab === 'bass'"
           :advanced="isAdvancedBass"
+          :instrument="addressedInstrument"
+          @update:instrument="onInstrumentPicked"
           :voice-groups="voiceGroups"
         />
         <ExportTab

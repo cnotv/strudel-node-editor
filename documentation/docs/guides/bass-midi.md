@@ -6,7 +6,14 @@ sidebar_position: 32
 
 `@webgamekit/bass-midi` listens to a bass plugged into an audio interface and reports each note
 it hears, live, as a MIDI note event. The editor's **Bass** tab
-(`?tab=bass`) is a small front end for it:
+(`?tab=bass`) is a small front end for it, for a bass or a guitar:
+
+- The **Instrument** dropdown picks **Bass** (the default) or **Guitar**; the page remembers
+  it. A link can name it too: `?tab=bass&instrument=guitar`. The calibration, synth sound,
+  tuner, fretboard and downloaded take follow the instrument. What follows describes the bass;
+  a guitar works the same on its six strings.
+
+![The tab set to guitar](/img/bass/bass-tab-guitar.png)
 
 - **Play** (beside the gate) starts and stops listening.
 - The note sounding now shows as its tablature position: `E0` for the open low E, `E17` for A2.
@@ -200,5 +207,7 @@ module, and fails if the committed one differs. The toolchain version is pinned 
 ## Limits
 
 - One note at a time: chords and double stops are not detected.
-- E1 to G4, a 4-string bass in standard tuning. A 5-string or a drop tuning needs a longer
-  analysis window.
+- A 4-string bass (E1 to G4) or a 6-string guitar (E2 to E6), in standard tuning. A 5-string
+  bass or a drop tuning needs other open strings, and a low one a longer analysis window.
+- A guitar has no default calibration, so until it is calibrated every note shows on the
+  lowest string that reaches it: the open high e reads as `E24`.

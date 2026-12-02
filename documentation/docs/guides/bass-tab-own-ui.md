@@ -31,6 +31,8 @@ The Bass tab's props, beside `ui` and `advanced`:
 
 | Prop                    | Default | Meaning                                                                                       |
 | ----------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `instrument`            | none    | `bass` or `guitar`; the tab follows it. Without it, the player's last pick, else the bass     |
+| `instrumentPicker`      | `true`  | Shows the instrument dropdown. `update:instrument` reports each pick                          |
 | `monitor`               | `true`  | Offers Monitor, the raw bass through the speakers. `false` neither shows nor plays it         |
 | `synth`                 | `true`  | Offers Synth, each note played on a Strudel sound. `false` neither shows nor plays it         |
 | `soundPicker`           | `true`  | Shows the synth's instrument picker. Turn it off when the host chooses the sound              |

@@ -1,12 +1,13 @@
 import {
-  BASS_OPEN_STRING_MIDI,
   IDEAL_INHARMONICITY_GROWTH_PER_FRET,
+  INSTRUMENTS,
   MIN_STRING_GUESS_CONFIDENCE,
   STRING_CALIBRATION_FRETS
 } from './config'
 import { fretPositions, lowestStringPosition } from './fretboard'
 import type {
   FretPosition,
+  Instrument,
   StringGuess,
   StringInharmonicity,
   StringMeasurement,
@@ -15,10 +16,11 @@ import type {
 
 /**
  * The plucks a string calibration asks for, in order: each open string and its 12th fret.
+ * @param instrument Default `bass`.
  * @returns One position per pluck, low string first.
  */
-export const stringCalibrationSteps = (): FretPosition[] =>
-  BASS_OPEN_STRING_MIDI.flatMap((_openStringMidi, stringIndex) =>
+export const stringCalibrationSteps = (instrument: Instrument = 'bass'): FretPosition[] =>
+  INSTRUMENTS[instrument].openStringMidi.flatMap((_openStringMidi, stringIndex) =>
     STRING_CALIBRATION_FRETS.map((fret) => ({ stringIndex, fret }))
   )
 
@@ -39,18 +41,22 @@ const fitString = (measurements: StringMeasurement[]): StringInharmonicity | nul
  * exponentially with the fret as the sounding length shrinks; the open and 12th-fret plucks
  * fix the curve, and the ideal stiff-string growth stands in when only the open one was played.
  * @param measurements Calibration plucks with the inharmonicity each note off reported.
+ * @param instrument Default `bass`.
  * @returns One curve per string, or null until every open string has been measured.
  */
-export const buildStringModel = (measurements: StringMeasurement[]): StringModel | null => {
+export const buildStringModel = (
+  measurements: StringMeasurement[],
+  instrument: Instrument = 'bass'
+): StringModel | null => {
   const valid = measurements.filter((measurement) => measurement.inharmonicity > 0)
-  const strings = BASS_OPEN_STRING_MIDI.map((_openStringMidi, stringIndex) =>
+  const strings = INSTRUMENTS[instrument].openStringMidi.map((_openStringMidi, stringIndex) =>
     fitString(valid.filter((measurement) => measurement.stringIndex === stringIndex))
   )
   return strings.every((string): string is StringInharmonicity => string !== null) ? strings : null
 }
 
 /**
- * The inharmonicity a calibrated bass should show at one position.
+ * The inharmonicity a calibrated instrument should show at one position.
  * @param model Curves from `buildStringModel`.
  * @param position Where the note is played.
  * @returns The predicted B.
@@ -65,15 +71,17 @@ export const predictInharmonicity = (model: StringModel, { stringIndex, fret }: 
  * @param midiNote MIDI note number.
  * @param inharmonicity B from the note off; 0 when unmeasured.
  * @param model Curves from `buildStringModel`.
+ * @param instrument The one the model was built for. Default `bass`.
  * @returns The guess, or null when no string reaches the note.
  */
 export const guessStringPosition = (
   midiNote: number,
   inharmonicity: number,
-  model: StringModel
+  model: StringModel,
+  instrument: Instrument = 'bass'
 ): StringGuess | null => {
-  const positions = fretPositions(midiNote)
-  const fallback = lowestStringPosition(midiNote)
+  const positions = fretPositions(midiNote, instrument)
+  const fallback = lowestStringPosition(midiNote, instrument)
   if (!fallback) return null
   if (positions.length === 1) return { position: fallback, confidence: 1 }
   if (!(inharmonicity > 0)) return { position: fallback, confidence: 0 }

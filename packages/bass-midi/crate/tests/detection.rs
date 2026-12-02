@@ -478,3 +478,28 @@ fn reports_no_inharmonicity_for_a_note_too_short_to_measure() {
     let signal = [stiff_string_pluck(45, 4.0e-4, 0.03), silence(0.3)].concat();
     assert_eq!(measured_inharmonicity(&signal), 0.0);
 }
+
+fn run_guitar_detector(signal: &[f32]) -> Vec<NoteEvent> {
+    let mut detector = Detector::new(SAMPLE_RATE);
+    detector.set_param(INSTRUMENT_PARAM, 1.0);
+    signal
+        .chunks(RENDER_QUANTUM)
+        .flat_map(|render_quantum| detector.process(render_quantum).to_vec())
+        .collect()
+}
+
+const INSTRUMENT_PARAM: u32 = 8;
+
+#[test]
+fn detects_guitar_range_notes_without_octave_errors() {
+    [40u8, 45, 50, 55, 59, 64, 69, 76, 81, 86, 88]
+        .iter()
+        .for_each(|&midi_note| {
+            let signal = [silence(0.1), pluck(midi_note, 0.6, 0.5), silence(0.2)].concat();
+            let onsets: Vec<u8> = note_ons(&run_guitar_detector(&signal))
+                .iter()
+                .map(|event| event.midi)
+                .collect();
+            assert_eq!(onsets, vec![midi_note], "guitar pluck at MIDI {midi_note}");
+        });
+}

@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  BASS_FRET_COUNT,
-  BASS_OPEN_STRING_MIDI,
-  formatFretPosition,
-  midiToNoteName
-} from '@webgamekit/bass-midi'
-import type { FretPosition } from '@webgamekit/bass-midi'
+import { formatFretPosition, FRET_COUNT, INSTRUMENTS, midiToNoteName } from '@webgamekit/bass-midi'
+import type { FretPosition, Instrument } from '@webgamekit/bass-midi'
 
 const props = defineProps<{
+  instrument: Instrument
   /** Where to mark the note sounding now; empty between notes. */
   positions: FretPosition[]
   /** The one the note is taken to be played at; the other positions are drawn fainter. */
@@ -22,45 +18,45 @@ const STRING_GAP = 20
 const DOT_RADIUS = 7
 const STRING_LABEL_X = 4
 const OPEN_STRING_X = NUT_X - 9
-const BOARD_RIGHT = NUT_X + BASS_FRET_COUNT * FRET_WIDTH
-const STRING_COUNT = BASS_OPEN_STRING_MIDI.length
-const BOARD_BOTTOM = TOP_Y + (STRING_COUNT - 1) * STRING_GAP
-const FRET_NUMBER_Y = BOARD_BOTTOM + 16
-const VIEW_BOX = `0 0 ${BOARD_RIGHT + 4} ${FRET_NUMBER_Y + 4}`
+const BOARD_RIGHT = NUT_X + FRET_COUNT * FRET_WIDTH
+const INSTRUMENT_NAMES = { bass: 'Bass', guitar: 'Guitar' }
 const INLAY_FRETS = [3, 5, 7, 9, 15, 17, 19, 21]
 const DOUBLE_INLAY_FRETS = [12, 24]
 
+const stringCount = computed(() => INSTRUMENTS[props.instrument].openStringMidi.length)
+const boardBottom = computed(() => TOP_Y + (stringCount.value - 1) * STRING_GAP)
+const fretNumberY = computed(() => boardBottom.value + 16)
+const viewBox = computed(() => `0 0 ${BOARD_RIGHT + 4} ${fretNumberY.value + 4}`)
+
 /**
- * Vertical position of a string, with the low E at the bottom as in tablature.
- * @param stringIndex 0 for the low E string.
+ * Vertical position of a string, with the lowest at the bottom as in tablature.
+ * @param stringIndex 0 for the lowest string.
  * @returns The y coordinate in the SVG's view box.
  */
 const stringY = (stringIndex: number): number =>
-  TOP_Y + (STRING_COUNT - 1 - stringIndex) * STRING_GAP
+  TOP_Y + (stringCount.value - 1 - stringIndex) * STRING_GAP
 
 const fretLineX = (fret: number): number => NUT_X + fret * FRET_WIDTH
 
 const noteX = (fret: number): number =>
   fret === 0 ? OPEN_STRING_X : NUT_X + (fret - 0.5) * FRET_WIDTH
 
-const strings = BASS_OPEN_STRING_MIDI.map((openStringMidi, stringIndex) => ({
-  y: stringY(stringIndex),
-  label: midiToNoteName(openStringMidi).replace(/\d+$/, '')
-}))
-
-const fretLines = Array.from({ length: BASS_FRET_COUNT }, (_, fretIndex) =>
-  fretLineX(fretIndex + 1)
+const strings = computed(() =>
+  INSTRUMENTS[props.instrument].stringNames.map((label, stringIndex) => ({
+    y: stringY(stringIndex),
+    label
+  }))
 )
 
-const middleY = (TOP_Y + BOARD_BOTTOM) / 2
+const fretLines = Array.from({ length: FRET_COUNT }, (_, fretIndex) => fretLineX(fretIndex + 1))
 
-const inlays = [
-  ...INLAY_FRETS.map((fret) => ({ x: noteX(fret), y: middleY })),
+const inlays = computed(() => [
+  ...INLAY_FRETS.map((fret) => ({ x: noteX(fret), y: (TOP_Y + boardBottom.value) / 2 })),
   ...DOUBLE_INLAY_FRETS.flatMap((fret) => [
     { x: noteX(fret), y: TOP_Y + STRING_GAP / 2 },
-    { x: noteX(fret), y: BOARD_BOTTOM - STRING_GAP / 2 }
+    { x: noteX(fret), y: boardBottom.value - STRING_GAP / 2 }
   ])
-]
+])
 
 const fretNumbers = [...INLAY_FRETS, ...DOUBLE_INLAY_FRETS].map((fret) => ({
   fret,
@@ -80,19 +76,21 @@ const heardDots = computed(() =>
   }))
 )
 
-const description = computed(() =>
-  props.positions.length === 0
-    ? 'Bass fretboard, no note sounding'
-    : `Bass fretboard marking ${props.positions.map(formatFretPosition).join(', ')}${
-        props.playedPosition && props.positions.length > 1
-          ? `, played at ${formatFretPosition(props.playedPosition)}`
-          : ''
-      }`
-)
+const label = (position: FretPosition): string => formatFretPosition(position, props.instrument)
+
+const description = computed(() => {
+  const board = `${INSTRUMENT_NAMES[props.instrument]} fretboard`
+  if (props.positions.length === 0) return `${board}, no note sounding`
+  const played =
+    props.playedPosition && props.positions.length > 1
+      ? `, played at ${label(props.playedPosition)}`
+      : ''
+  return `${board} marking ${props.positions.map(label).join(', ')}${played}`
+})
 </script>
 
 <template>
-  <svg class="strudel-fretboard" :viewBox="VIEW_BOX" role="img" :aria-label="description">
+  <svg class="strudel-fretboard" :viewBox="viewBox" role="img" :aria-label="description">
     <line
       v-for="fretX in fretLines"
       :key="fretX"
@@ -100,7 +98,7 @@ const description = computed(() =>
       :x1="fretX"
       :x2="fretX"
       :y1="TOP_Y"
-      :y2="BOARD_BOTTOM"
+      :y2="boardBottom"
     />
     <circle
       v-for="inlay in inlays"
@@ -110,8 +108,8 @@ const description = computed(() =>
       :cy="inlay.y"
       r="2"
     />
-    <line class="strudel-fretboard__nut" :x1="NUT_X" :x2="NUT_X" :y1="TOP_Y" :y2="BOARD_BOTTOM" />
-    <g v-for="string in strings" :key="string.label">
+    <line class="strudel-fretboard__nut" :x1="NUT_X" :x2="NUT_X" :y1="TOP_Y" :y2="boardBottom" />
+    <g v-for="string in strings" :key="string.y">
       <line
         class="strudel-fretboard__string"
         :x1="NUT_X"
@@ -128,7 +126,7 @@ const description = computed(() =>
       :key="number.fret"
       class="strudel-fretboard__label"
       :x="number.x"
-      :y="FRET_NUMBER_Y"
+      :y="fretNumberY"
       text-anchor="middle"
     >
       {{ number.fret }}

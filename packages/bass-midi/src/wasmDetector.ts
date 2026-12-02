@@ -1,5 +1,17 @@
-import { BASS_MIDI_PARAMETER_IDS, FLOATS_PER_EVENT, INPUT_CAPACITY } from './config'
-import type { BassMidiExports, DetectorEvent, DetectorEventKind, WasmDetector } from './types'
+import {
+  BASS_MIDI_PARAMETER_IDS,
+  FLOATS_PER_EVENT,
+  INPUT_CAPACITY,
+  INSTRUMENT_PARAMETER_ID,
+  INSTRUMENTS
+} from './config'
+import type {
+  BassMidiExports,
+  DetectorEvent,
+  DetectorEventKind,
+  Instrument,
+  WasmDetector
+} from './types'
 
 /** Indexed by the kind float of crate/src/lib.rs. */
 const DETECTOR_EVENT_KINDS: DetectorEventKind[] = ['off', 'on', 'inharmonicity']
@@ -28,11 +40,13 @@ const readExports = (exports: WebAssembly.Exports): BassMidiExports => {
  * Instantiates the bass detector synchronously, as an AudioWorklet needs, and wraps its C ABI.
  * @param wasmModule The compiled `bass_midi.wasm`.
  * @param sampleRate Sample rate of the audio that will be fed in.
+ * @param instrument Whose pitch range to listen for. Default `bass`.
  * @returns A detector that turns sample blocks into note events.
  */
 export const createWasmDetector = (
   wasmModule: WebAssembly.Module,
-  sampleRate: number
+  sampleRate: number,
+  instrument: Instrument = 'bass'
 ): WasmDetector => {
   const exports = readExports(new WebAssembly.Instance(wasmModule, {}).exports)
   const detector = exports.bass_midi_create(sampleRate)
@@ -42,6 +56,7 @@ export const createWasmDetector = (
     exports.bass_midi_input_ptr(detector),
     INPUT_CAPACITY
   )
+  exports.bass_midi_set_param(detector, INSTRUMENT_PARAMETER_ID, INSTRUMENTS[instrument].detectorId)
   const eventsPointer = exports.bass_midi_events_ptr(detector)
 
   const process = (samples: Float32Array, startFrame: number): DetectorEvent[] => {

@@ -31,13 +31,14 @@ const openBassInput = (deviceId: string | undefined): Promise<MediaStream> =>
   })
 
 /**
- * Listens to a bass on an audio interface input and reports each note it hears, live. It can pass
+ * Listens to a bass or guitar on an audio interface input and reports each note it hears, live. It can pass
  * the bass through to the speakers too, at `monitorVolume`; silent by default.
  * @param options Input device and channel, calibration, monitor volume and note callbacks.
  * @returns A handle to retune the detector or stop listening.
  */
 export const createBassMidi = async (options: BassMidiOptions = {}): Promise<BassMidiHandle> => {
   const {
+    instrument = 'bass',
     deviceId,
     inputChannel = 0,
     params = {},
@@ -58,7 +59,7 @@ export const createBassMidi = async (options: BassMidiOptions = {}): Promise<Bas
   const source = audioContext.createMediaStreamSource(stream)
   const inputChannelCount = stream.getAudioTracks()[0]?.getSettings().channelCount ?? 1
   const splitter = audioContext.createChannelSplitter(inputChannelCount)
-  const processorOptions: BassMidiProcessorOptions = { wasmModule, params }
+  const processorOptions: BassMidiProcessorOptions = { wasmModule, instrument, params }
   const detectorNode = new AudioWorkletNode(audioContext, BASS_MIDI_PROCESSOR_NAME, {
     processorOptions
   })

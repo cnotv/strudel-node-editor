@@ -514,6 +514,77 @@ describe('BassTab', () => {
     expect(wrapper.findComponent({ name: 'StrudelFlowSamplePicker' }).exists()).toBe(false)
   })
 
+  it('leaves the monitor out when the host turns it off', async () => {
+    const wrapper = mount(BassTab, { props: { monitor: false } })
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    expect(findSlider(wrapper, 'Monitor volume in percent')).toBeUndefined()
+    expect(createBassMidi).toHaveBeenCalledWith(expect.objectContaining({ monitorVolume: 0 }))
+  })
+
+  it('leaves the synth out when the host turns it off', async () => {
+    localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, '50')
+    const wrapper = mount(BassTab, { props: { synth: false } })
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    expect(findSlider(wrapper, 'Synth volume in percent')).toBeUndefined()
+    expect(wrapper.findComponent({ name: 'StrudelFlowSamplePicker' }).exists()).toBe(false)
+    expect(startStrudelSoundNote).not.toHaveBeenCalled()
+  })
+
+  it('plays the sound the host sets, with the picker hidden', async () => {
+    localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, '50')
+    localStorage.setItem(BASS_SYNTH_SOUND_STORAGE_KEY, 'gm_slap_bass_1')
+    const wrapper = mount(BassTab, { props: { soundPicker: false, synthSound: 'gm_piano' } })
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    expect(findSlider(wrapper, 'Synth volume in percent')).toBeDefined()
+    expect(wrapper.findComponent({ name: 'StrudelFlowSamplePicker' }).exists()).toBe(false)
+    expect(startStrudelSoundNote).toHaveBeenCalledWith('gm_piano', 28, 0.35)
+  })
+
+  it.each([
+    { stored: null, monitorVolume: 0, synthLevel: 0.7 },
+    { stored: ['40', '20'], monitorVolume: 12, synthLevel: 0.14 }
+  ])(
+    'starts at the volumes the host sets until the player changes them: $stored',
+    async ({ stored, monitorVolume, synthLevel }) => {
+      if (stored) {
+        localStorage.setItem(BASS_MONITOR_VOLUME_STORAGE_KEY, stored[0])
+        localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, stored[1])
+      }
+      const wrapper = mount(BassTab, {
+        props: { defaultMonitorPercent: 0, defaultSynthPercent: 100 }
+      })
+      await findButton(wrapper, 'Start listening')?.trigger('click')
+      await flushPromises()
+
+      expect(createBassMidi).toHaveBeenCalledWith(expect.objectContaining({ monitorVolume }))
+      expect(vi.mocked(startStrudelSoundNote).mock.calls[0][2]).toBeCloseTo(synthLevel)
+    }
+  )
+
+  it('starts listening by itself when asked', async () => {
+    vi.mocked(createBassMidi).mockClear()
+    mount(BassTab, { props: { autoStart: true } })
+    await flushPromises()
+
+    expect(createBassMidi).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps start, tune and the input together when compact', async () => {
+    const wrapper = mount(BassTab)
+    await flushPromises()
+
+    const listenRow = wrapper.find('.strudel-bass__listen')
+    expect(listenRow.find('[aria-label="Start listening"]').exists()).toBe(true)
+    expect(listenRow.find('[aria-label="Tune the bass"]').exists()).toBe(true)
+    expect(listenRow.find('[aria-label="Audio input device"]').exists()).toBe(true)
+  })
+
   it('asks for a calibration while none is stored', async () => {
     const wrapper = mount(BassTab, { props: { advanced: true } })
     await flushPromises()

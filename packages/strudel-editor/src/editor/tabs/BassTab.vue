@@ -114,13 +114,7 @@ const stringGuessMs = ref([
   validStringGuessMs(Number(readStorage(BASS_STRING_GUESS_MS_STORAGE_KEY))) ??
     BASS_STRING_GUESS_DEFAULT_MS
 ])
-const monitorPercent = ref([
-  readBassVolumePercent(BASS_MONITOR_VOLUME_STORAGE_KEY, BASS_MONITOR_DEFAULT_PERCENT)
-])
-const synthPercent = ref([
-  readBassVolumePercent(BASS_SYNTH_VOLUME_STORAGE_KEY, BASS_SYNTH_DEFAULT_PERCENT)
-])
-const synthSound = ref(readStorage(BASS_SYNTH_SOUND_STORAGE_KEY) ?? BASS_SYNTH_DEFAULT_SOUND)
+const pickedSynthSound = ref(readStorage(BASS_SYNTH_SOUND_STORAGE_KEY) ?? BASS_SYNTH_DEFAULT_SOUND)
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
 const heardMidi = ref<number | null>(null)
@@ -130,14 +124,37 @@ const showAllPositions = ref(readStorage(BASS_ALL_FRETS_STORAGE_KEY) === 'true')
 const showMidi = ref(readStorage(BASS_SHOW_MIDI_STORAGE_KEY) === 'true')
 const isTuning = ref(false)
 const stringCalibration = ref<StringMeasurement[]>(readStringCalibration())
-const props = defineProps<{
-  /** Components a host draws the controls with instead of the editor's own, such as its own UI kit's; see `StrudelBassTabUi` for what each receives. */
-  ui?: StrudelBassTabUi
-  /** Shows everything: the log, export, import, delay and the calibration collapsible. Without it the tab is compact, as a game's controls need it. */
-  advanced?: boolean
-  /** The Strudel sounds the synth can play the bass on, under their headings; without them only the current one is listed. */
-  voiceGroups?: StrudelFlowSampleGroup[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** Components a host draws the controls with instead of the editor's own, such as its own UI kit's; see `StrudelBassTabUi` for what each receives. */
+    ui?: StrudelBassTabUi
+    /** Shows everything: the log, export, import, delay and the calibration collapsible. Without it the tab is compact, as a game's controls need it. */
+    advanced?: boolean
+    /** The Strudel sounds the synth can play the bass on, under their headings; without them only the current one is listed. */
+    voiceGroups?: StrudelFlowSampleGroup[]
+    /** Offers Monitor, the raw bass through the speakers. Off, it is neither shown nor heard. */
+    monitor?: boolean
+    /** Offers Synth, each note played on a Strudel sound. Off, it is neither shown nor heard. */
+    synth?: boolean
+    /** Shows the synth's instrument picker; off when the host chooses the sound itself. */
+    soundPicker?: boolean
+    /** The sound the synth plays, chosen by the host; the player's own pick is used without it. */
+    synthSound?: string
+    /** Starts listening as soon as the tab is shown, without waiting for Play. */
+    autoStart?: boolean
+    /** Monitor's volume in percent until the player moves it. */
+    defaultMonitorPercent?: number
+    /** Synth's volume in percent until the player moves it. */
+    defaultSynthPercent?: number
+  }>(),
+  {
+    monitor: true,
+    synth: true,
+    soundPicker: true,
+    defaultMonitorPercent: BASS_MONITOR_DEFAULT_PERCENT,
+    defaultSynthPercent: BASS_SYNTH_DEFAULT_PERCENT
+  }
+)
 
 // The tab is compact unless asked for the advanced one. A compact tab cannot collapse its
 // calibration, so it starts open whatever was left stored.
@@ -150,6 +167,18 @@ const ui = computed(() => ({
   SoundPicker: props.ui?.SoundPicker ?? StrudelFlowSamplePicker
 }))
 const compact = computed(() => props.advanced !== true)
+const monitorPercent = ref([
+  readBassVolumePercent(BASS_MONITOR_VOLUME_STORAGE_KEY, props.defaultMonitorPercent)
+])
+const synthPercent = ref([
+  readBassVolumePercent(BASS_SYNTH_VOLUME_STORAGE_KEY, props.defaultSynthPercent)
+])
+const synthSound = computed(() => props.synthSound ?? pickedSynthSound.value)
+// A synth or monitor the host turned off is silent, whatever volume was left stored.
+const synthVolume = computed(() =>
+  props.synth ? synthPercent.value[0] / BASS_VOLUME_UNITY_PERCENT : 0
+)
+const monitorVolume = computed(() => (props.monitor ? monitorGainOf(monitorPercent.value[0]) : 0))
 const openSections = compact.value ? [CALIBRATION_NOTES_SECTION] : readOpenSections()
 const calibratingStep = ref<FretPosition | null>(null)
 const calibrationMessage = ref('')
@@ -345,7 +374,7 @@ const showError = (error: unknown): void => {
 
 // Called from the click or drag that turns the synth on, so Strudel's audio is unlocked by it.
 const prepareSynth = (): void => {
-  if (synthPercent.value[0] > 0) prepareStrudelSoundNotes().catch(showError)
+  if (synthVolume.value > 0) prepareStrudelSoundNotes().catch(showError)
 }
 
 const monitorGainOf = (percent: number): number =>
@@ -361,7 +390,7 @@ const releaseSynthNote = (): void => {
 
 const playSynthNote = (midiNote: number, velocity: number): void => {
   releaseSynthNote()
-  const volume = synthPercent.value[0] / BASS_VOLUME_UNITY_PERCENT
+  const volume = synthVolume.value
   if (volume === 0) return
   synthNote.value = startStrudelSoundNote(synthSound.value, midiNote, volume * velocity).catch(
     (error: unknown) => {
@@ -383,7 +412,7 @@ const startListening = async (): Promise<void> => {
         selectedDeviceId.value === DEFAULT_DEVICE_VALUE ? undefined : selectedDeviceId.value,
       inputChannel: Number(selectedChannel.value),
       params: { gateDb: gateDecibels.value[0], stringGuessMs: stringGuessMs.value[0] },
-      monitorVolume: monitorGainOf(monitorPercent.value[0]),
+      monitorVolume: monitorVolume.value,
       onNoteOn: (note) => {
         playSynthNote(note.midi, note.velocity)
         heardMidi.value = note.midi
@@ -490,7 +519,7 @@ const onStringGuessMsChange = (value: number[]): void => {
 
 const onMonitorChange = (value: number[]): void => {
   monitorPercent.value = value
-  bassMidi.value?.setMonitorVolume(monitorGainOf(value[0]))
+  bassMidi.value?.setMonitorVolume(monitorVolume.value)
   writeStorage(BASS_MONITOR_VOLUME_STORAGE_KEY, String(value[0]))
 }
 
@@ -501,7 +530,7 @@ const onSynthChange = (value: number[]): void => {
 }
 
 const onSynthSoundChange = (soundName: string): void => {
-  synthSound.value = soundName
+  pickedSynthSound.value = soundName
   writeStorage(BASS_SYNTH_SOUND_STORAGE_KEY, soundName)
 }
 
@@ -534,6 +563,7 @@ const importCalibration = async (event: Event): Promise<void> => {
 
 onMounted(() => {
   void refreshDevices()
+  if (props.autoStart) void startListening()
 })
 
 onBeforeUnmount(() => {
@@ -550,30 +580,6 @@ onBeforeUnmount(() => {
   >
     <div class="strudel-bass__gate">
       <component
-        :is="ui.IconButton"
-        :title="isListening ? 'Stop listening' : 'Start listening'"
-        :aria-label="isListening ? 'Stop listening' : 'Start listening'"
-        :active="isListening"
-        variant="outline"
-        :disabled="listenStatus === 'starting'"
-        @click="toggleListening"
-      >
-        <Square v-if="isListening" aria-hidden="true" />
-        <Play v-else aria-hidden="true" />
-      </component>
-      <component
-        :is="ui.IconButton"
-        :title="isTuning ? 'Stop tuning' : 'Tune the bass'"
-        :aria-label="isTuning ? 'Stop tuning' : 'Tune the bass'"
-        :aria-pressed="isTuning"
-        :active="isTuning"
-        variant="outline"
-        :disabled="listenStatus === 'starting'"
-        @click="toggleTuning"
-      >
-        <Gauge aria-hidden="true" />
-      </component>
-      <component
         :is="ui.Slider"
         :model-value="gateDecibels"
         :min="BASS_GATE_MIN_DB"
@@ -584,7 +590,7 @@ onBeforeUnmount(() => {
       />
       <span class="strudel-bass__label">Gate {{ gateDecibels[0] }} dB</span>
     </div>
-    <div class="strudel-bass__output" title="Play the raw bass through the speakers">
+    <div v-if="monitor" class="strudel-bass__output" title="Play the raw bass through the speakers">
       <component
         :is="ui.Slider"
         :model-value="monitorPercent"
@@ -596,7 +602,11 @@ onBeforeUnmount(() => {
       />
       <span class="strudel-bass__label">Monitor {{ monitorPercent[0] }}%</span>
     </div>
-    <div class="strudel-bass__output" title="Play each detected note on a Strudel sound">
+    <div
+      v-if="synth"
+      class="strudel-bass__output"
+      title="Play each detected note on a Strudel sound"
+    >
       <component
         :is="ui.Slider"
         :model-value="synthPercent"
@@ -609,6 +619,7 @@ onBeforeUnmount(() => {
       <span class="strudel-bass__label">Synth {{ synthPercent[0] }}%</span>
       <component
         :is="ui.SoundPicker"
+        v-if="soundPicker"
         label="Synth instrument"
         :model-value="synthSound"
         :groups="voiceGroups ?? []"
@@ -647,7 +658,10 @@ onBeforeUnmount(() => {
       <component :is="ui.Checkbox" id="strudel-bass-show-midi" v-model="showMidi" />
       <label for="strudel-bass-show-midi" title="Show each note's MIDI number">MIDI</label>
     </div>
-    <AccordionItem :value="CALIBRATION_NOTES_SECTION">
+    <AccordionItem
+      :value="CALIBRATION_NOTES_SECTION"
+      :class="{ 'strudel-bass__section--plain': compact }"
+    >
       <AccordionTrigger v-if="!compact">Calibration</AccordionTrigger>
       <AccordionContent>
         <div class="strudel-bass__calibration">
@@ -740,15 +754,44 @@ onBeforeUnmount(() => {
         </div>
       </AccordionContent>
     </AccordionItem>
-    <component
-      :is="ui.Select"
-      v-if="compact"
-      v-model="selectedDeviceId"
-      :options="deviceOptions"
-      :disabled="isListening"
-      aria-label="Audio input device"
-    />
-    <AccordionItem v-else value="input">
+    <div
+      class="strudel-bass__listen"
+      :class="compact ? 'strudel-bass__listen--with-input' : 'strudel-bass__listen--first'"
+    >
+      <component
+        :is="ui.IconButton"
+        :title="isListening ? 'Stop listening' : 'Start listening'"
+        :aria-label="isListening ? 'Stop listening' : 'Start listening'"
+        :active="isListening"
+        variant="outline"
+        :disabled="listenStatus === 'starting'"
+        @click="toggleListening"
+      >
+        <Square v-if="isListening" aria-hidden="true" />
+        <Play v-else aria-hidden="true" />
+      </component>
+      <component
+        :is="ui.IconButton"
+        :title="isTuning ? 'Stop tuning' : 'Tune the bass'"
+        :aria-label="isTuning ? 'Stop tuning' : 'Tune the bass'"
+        :aria-pressed="isTuning"
+        :active="isTuning"
+        variant="outline"
+        :disabled="listenStatus === 'starting'"
+        @click="toggleTuning"
+      >
+        <Gauge aria-hidden="true" />
+      </component>
+      <component
+        :is="ui.Select"
+        v-if="compact"
+        v-model="selectedDeviceId"
+        :options="deviceOptions"
+        :disabled="isListening"
+        aria-label="Audio input device"
+      />
+    </div>
+    <AccordionItem v-if="!compact" value="input">
       <AccordionTrigger>Input</AccordionTrigger>
       <AccordionContent>
         <div class="strudel-bass__input">
@@ -831,6 +874,7 @@ onBeforeUnmount(() => {
 .strudel-bass__label,
 .strudel-bass__option {
   margin: 0;
+  font-family: var(--strudel-bass-label-font, inherit);
   font-size: var(--font-size-sm);
   color: var(--color-muted-foreground);
 }
@@ -840,6 +884,7 @@ onBeforeUnmount(() => {
 }
 
 .strudel-bass__gate,
+.strudel-bass__listen,
 .strudel-bass__output,
 .strudel-bass__delay,
 .strudel-bass__option,
@@ -853,6 +898,21 @@ onBeforeUnmount(() => {
 
 .strudel-bass__option {
   gap: var(--spacing-2);
+}
+
+/* The input fills the row beside start and tune. */
+.strudel-bass__listen--with-input > :last-child {
+  flex: 1;
+}
+
+/* With every option shown, start and tune lead the tab rather than sit by the input. */
+.strudel-bass__listen--first {
+  order: -1;
+}
+
+/* Compact, nothing follows the calibration that its rule would separate. */
+.strudel-bass .strudel-bass__section--plain {
+  border-bottom-width: 0;
 }
 
 .strudel-bass__calibration {
@@ -899,7 +959,7 @@ onBeforeUnmount(() => {
 }
 
 .strudel-bass__heard {
-  font-family: var(--font-mono);
+  font-family: var(--strudel-bass-note-font, var(--font-mono));
   font-size: var(--font-size-xl);
   font-weight: 600;
   color: var(--color-foreground);

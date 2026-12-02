@@ -25,6 +25,41 @@ kit. The type is `StrudelBassTabUi`.
 | `Checkbox`    | `modelValue` (a boolean)                                                                    | `update:modelValue`                    | All frets and MIDI, in the advanced tab                             |
 | `SoundPicker` | `label`, `modelValue` (a sound name), `groups` (`{ label, samples: { value, label }[] }[]`) | `update:modelValue` with a sound name  | The synth instrument; the editor passes its sounds as `voiceGroups` |
 
+## Turning parts off
+
+The Bass tab's props, beside `ui` and `advanced`:
+
+| Prop                    | Default | Meaning                                                                                       |
+| ----------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `monitor`               | `true`  | Offers Monitor, the raw bass through the speakers. `false` neither shows nor plays it         |
+| `synth`                 | `true`  | Offers Synth, each note played on a Strudel sound. `false` neither shows nor plays it         |
+| `soundPicker`           | `true`  | Shows the synth's instrument picker. Turn it off when the host chooses the sound              |
+| `synthSound`            | none    | The sound the synth plays, chosen by the host, such as `gm_acoustic_grand_piano`              |
+| `voiceGroups`           | none    | The sounds the picker lists, under headings; `useStrudelSounds()` from the helpers gives them |
+| `autoStart`             | `false` | Starts listening as soon as the tab is shown, without waiting for its start button            |
+| `defaultMonitorPercent` | `100`   | Monitor's volume until the player moves it, 0 to 200                                          |
+| `defaultSynthPercent`   | `0`     | Synth's volume until the player moves it, 0 to 200                                            |
+
+## Fonts
+
+The tab reads two CSS custom properties, so a host sets its own type without reaching into the
+tab's classes:
+
+| Property                    | Used for                                                      | Default       |
+| --------------------------- | ------------------------------------------------------------- | ------------- |
+| `--strudel-bass-note-font`  | The note heard, the tuner and the fretboard's string names    | the mono font |
+| `--strudel-bass-label-font` | The slider labels, such as Gate, Monitor and Synth, and notes | inherited     |
+
+```css
+.my-bass-panel {
+  --strudel-bass-note-font: 'My Game Font', sans-serif;
+  --strudel-bass-label-font: 'My Game Font', sans-serif;
+}
+```
+
+The text colours come from the editor's theme tokens, `--color-foreground` and
+`--color-muted-foreground`, which a host can set on the same element.
+
 ## The example
 
 The files are in [`documentation/examples/bass-tab-ui`](https://github.com/cnotv/strudel-node-editor/tree/main/documentation/examples/bass-tab-ui):

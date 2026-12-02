@@ -6,6 +6,7 @@ import ExampleCheckbox from './ExampleCheckbox.vue'
 import ExampleIconButton from './ExampleIconButton.vue'
 import ExampleSelect from './ExampleSelect.vue'
 import ExampleSlider from './ExampleSlider.vue'
+import ExampleSoundPicker from './ExampleSoundPicker.vue'
 
 defineProps<{ advanced?: boolean }>()
 
@@ -15,7 +16,8 @@ const ui: StrudelBassTabUi = {
   IconButton: ExampleIconButton,
   Select: ExampleSelect,
   Slider: ExampleSlider,
-  Checkbox: ExampleCheckbox
+  Checkbox: ExampleCheckbox,
+  SoundPicker: ExampleSoundPicker
 }
 </script>
 

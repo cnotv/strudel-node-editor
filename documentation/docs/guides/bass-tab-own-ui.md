@@ -4,7 +4,7 @@ sidebar_position: 33
 
 # Drawing the Bass tab with your own UI
 
-`StrudelBassTab` draws its buttons, select, slider and checkbox with the editor's own
+`StrudelBassTab` draws its buttons, select, sliders, checkbox and instrument picker with the editor's own
 components. A host with a UI kit of its own passes the ones it wants in the `ui` prop, and
 anything left out keeps the editor's. The tab is compact by default; add `advanced` for the whole
 tab (see [Embedding the Strudel editor](./embedding-the-strudel-editor.md)).
@@ -16,13 +16,14 @@ tab (see [Embedding the Strudel editor](./embedding-the-strudel-editor.md)).
 Each one is a component with the editor's own props and events, so a wrapper maps them onto your
 kit. The type is `StrudelBassTabUi`.
 
-| Key          | Props it receives                                                                      | Events and slots                       | Used for                                 |
-| ------------ | -------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------- |
-| `Button`     | `variant` (`default` or `outline`), `size` (`sm`), `disabled`, `title`, `aria-pressed` | `click`, a default slot with the label | The calibration notes, export and import |
-| `IconButton` | `title`, `aria-label`, `active`, `size`, `variant`                                     | `click`, a default slot with an icon   | Play and the tuner                       |
-| `Select`     | `modelValue` (a string), `options` (`{ value, label }`), `disabled`                    | `update:modelValue`                    | The audio input                          |
-| `Slider`     | `modelValue` (a list of one number), `min`, `max`, `step`, `label`                     | `update:modelValue` with a list        | The gate and the string guess delay      |
-| `Checkbox`   | `modelValue` (a boolean)                                                               | `update:modelValue`                    | All frets and MIDI, in the advanced tab  |
+| Key           | Props it receives                                                                           | Events and slots                       | Used for                                                            |
+| ------------- | ------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------- |
+| `Button`      | `variant` (`default` or `outline`), `size` (`sm`), `disabled`, `title`, `aria-pressed`      | `click`, a default slot with the label | The calibration notes, export and import                            |
+| `IconButton`  | `title`, `aria-label`, `active`, `size`, `variant`                                          | `click`, a default slot with an icon   | Play and the tuner                                                  |
+| `Select`      | `modelValue` (a string), `options` (`{ value, label }`), `disabled`                         | `update:modelValue`                    | The audio input                                                     |
+| `Slider`      | `modelValue` (a list of one number), `min`, `max`, `step`, `label`                          | `update:modelValue` with a list        | The gate, Monitor, Synth and the string guess delay                 |
+| `Checkbox`    | `modelValue` (a boolean)                                                                    | `update:modelValue`                    | All frets and MIDI, in the advanced tab                             |
+| `SoundPicker` | `label`, `modelValue` (a sound name), `groups` (`{ label, samples: { value, label }[] }[]`) | `update:modelValue` with a sound name  | The synth instrument; the editor passes its sounds as `voiceGroups` |
 
 ## The example
 
@@ -38,6 +39,7 @@ import ExampleCheckbox from './ExampleCheckbox.vue'
 import ExampleIconButton from './ExampleIconButton.vue'
 import ExampleSelect from './ExampleSelect.vue'
 import ExampleSlider from './ExampleSlider.vue'
+import ExampleSoundPicker from './ExampleSoundPicker.vue'
 
 defineProps<{ advanced?: boolean }>()
 
@@ -47,7 +49,8 @@ const ui: StrudelBassTabUi = {
   IconButton: ExampleIconButton,
   Select: ExampleSelect,
   Slider: ExampleSlider,
-  Checkbox: ExampleCheckbox
+  Checkbox: ExampleCheckbox,
+  SoundPicker: ExampleSoundPicker
 }
 </script>
 

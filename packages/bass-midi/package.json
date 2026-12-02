@@ -1,6 +1,6 @@
 {
   "name": "@webgamekit/bass-midi",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Live bass guitar to MIDI in the browser: a Rust pitch tracker compiled to WebAssembly, run in an AudioWorklet, with a tuner and fretboard positions.",
   "type": "module",
   "files": [

@@ -105,10 +105,11 @@ describe('BassTab', () => {
   })
 
   it.each([
-    { stored: null, monitorVolume: 0 },
+    { stored: null, monitorVolume: 30 },
+    { stored: '0', monitorVolume: 0 },
     { stored: '40', monitorVolume: 12 },
     { stored: '150', monitorVolume: 45 },
-    { stored: '500', monitorVolume: 0 }
+    { stored: '500', monitorVolume: 30 }
   ])(
     'passes the bass through at the remembered volume: $stored',
     async ({ stored, monitorVolume }) => {
@@ -489,6 +490,28 @@ describe('BassTab', () => {
     expect(wrapper.findAll('.host-button')).toHaveLength(8)
     expect(wrapper.findAll('.host-select')).toHaveLength(1)
     expect(findTextButton(wrapper, 'E0')?.classes()).toContain('host-button')
+  })
+
+  it('draws the synth instrument picker with the one a host gives it', async () => {
+    const HostSoundPicker = defineComponent({
+      props: { label: String, modelValue: String, groups: Array },
+      setup: (props) => () =>
+        h(
+          'div',
+          { class: 'host-sound-picker', 'data-groups': String(props.groups?.length) },
+          props.modelValue
+        )
+    })
+    const voiceGroups = [
+      { label: 'Bass', samples: [{ value: 'gm_fretless_bass', label: 'Fretless' }] }
+    ]
+    const wrapper = mount(BassTab, { props: { voiceGroups, ui: { SoundPicker: HostSoundPicker } } })
+    await flushPromises()
+
+    const picker = wrapper.find('.host-sound-picker')
+    expect(picker.text()).toBe('gm_electric_bass_finger')
+    expect(picker.attributes('data-groups')).toBe('1')
+    expect(wrapper.findComponent({ name: 'StrudelFlowSamplePicker' }).exists()).toBe(false)
   })
 
   it('asks for a calibration while none is stored', async () => {

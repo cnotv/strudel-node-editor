@@ -27,8 +27,8 @@ it hears, live, as a MIDI note event. The editor's **Bass** tab
   quieter than a mixed sound. Synth plays each detected note on a Strudel sound picked beside it,
   Electric bass finger until another is chosen; any synth, soundfont or instrument preset works.
   A synth note starts when the note is detected, a little after the pluck, and fades out when it
-  ends. Both sliders go to 200% and start at 0, so nothing is heard until one is raised; the page
-  remembers them and the sound.
+  ends. Both sliders go to 200%. Monitor starts at 100%, so the bass is heard as soon as listening
+  starts, and Synth at 0; the page remembers them and the sound.
 
 ![Monitor and Synth raised](/img/bass/bass-output.png)
 

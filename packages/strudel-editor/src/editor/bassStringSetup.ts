@@ -73,13 +73,15 @@ export const validStringGuessMs = (value: unknown): number | null =>
     : null
 
 /**
- * A playback volume the Bass tab saved, kept only inside 0 to 100 percent.
+ * A playback volume the Bass tab saved, kept only inside the sliders' range.
  * @param storageKey - Where the volume is stored
- * @returns The volume in percent, 0 when missing or damaged
+ * @param defaultPercent - The volume until one is saved, or when the saved one is damaged
+ * @returns The volume in percent
  */
-export const readBassVolumePercent = (storageKey: string): number => {
-  const stored = Number(readStorage(storageKey))
-  return stored >= 0 && stored <= BASS_VOLUME_MAX_PERCENT ? stored : 0
+export const readBassVolumePercent = (storageKey: string, defaultPercent: number): number => {
+  const stored = readStorage(storageKey)
+  const percent = stored === null || stored.trim() === '' ? Number.NaN : Number(stored)
+  return percent >= 0 && percent <= BASS_VOLUME_MAX_PERCENT ? percent : defaultPercent
 }
 
 /**

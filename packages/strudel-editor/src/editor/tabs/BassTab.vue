@@ -64,7 +64,9 @@ import {
   BASS_TUNER_SMOOTHING_READINGS,
   BASS_VOLUME_MAX_PERCENT,
   BASS_VOLUME_UNITY_PERCENT,
-  BASS_MONITOR_GAIN_AT_UNITY
+  BASS_MONITOR_GAIN_AT_UNITY,
+  BASS_MONITOR_DEFAULT_PERCENT,
+  BASS_SYNTH_DEFAULT_PERCENT
 } from '../config'
 import BassFretboard from './BassFretboard.vue'
 import type { StrudelBassTabUi } from '../types'
@@ -112,8 +114,12 @@ const stringGuessMs = ref([
   validStringGuessMs(Number(readStorage(BASS_STRING_GUESS_MS_STORAGE_KEY))) ??
     BASS_STRING_GUESS_DEFAULT_MS
 ])
-const monitorPercent = ref([readBassVolumePercent(BASS_MONITOR_VOLUME_STORAGE_KEY)])
-const synthPercent = ref([readBassVolumePercent(BASS_SYNTH_VOLUME_STORAGE_KEY)])
+const monitorPercent = ref([
+  readBassVolumePercent(BASS_MONITOR_VOLUME_STORAGE_KEY, BASS_MONITOR_DEFAULT_PERCENT)
+])
+const synthPercent = ref([
+  readBassVolumePercent(BASS_SYNTH_VOLUME_STORAGE_KEY, BASS_SYNTH_DEFAULT_PERCENT)
+])
 const synthSound = ref(readStorage(BASS_SYNTH_SOUND_STORAGE_KEY) ?? BASS_SYNTH_DEFAULT_SOUND)
 const listenStatus = ref<'idle' | 'starting' | 'listening' | 'error'>('idle')
 const errorMessage = ref('')
@@ -140,7 +146,8 @@ const ui = computed(() => ({
   IconButton: props.ui?.IconButton ?? IconButton,
   Select: props.ui?.Select ?? Select,
   Slider: props.ui?.Slider ?? Slider,
-  Checkbox: props.ui?.Checkbox ?? Checkbox
+  Checkbox: props.ui?.Checkbox ?? Checkbox,
+  SoundPicker: props.ui?.SoundPicker ?? StrudelFlowSamplePicker
 }))
 const compact = computed(() => props.advanced !== true)
 const openSections = compact.value ? [CALIBRATION_NOTES_SECTION] : readOpenSections()
@@ -600,7 +607,8 @@ onBeforeUnmount(() => {
         @update:model-value="onSynthChange"
       />
       <span class="strudel-bass__label">Synth {{ synthPercent[0] }}%</span>
-      <StrudelFlowSamplePicker
+      <component
+        :is="ui.SoundPicker"
         label="Synth instrument"
         :model-value="synthSound"
         :groups="voiceGroups ?? []"

@@ -1626,6 +1626,9 @@ export const BASS_SYNTH_VOLUME_STORAGE_KEY = 'strudel-editor-bass-synth-volume'
 /** The percent that plays at the sound's own level; the sliders go to double it, for a quiet input. */
 export const BASS_VOLUME_UNITY_PERCENT = 100
 export const BASS_VOLUME_MAX_PERCENT = 200
+/** The bass is heard as soon as listening starts; the synth stays silent until raised. */
+export const BASS_MONITOR_DEFAULT_PERCENT = 100
+export const BASS_SYNTH_DEFAULT_PERCENT = 0
 /** Monitor gain at 100%: an instrument input is far quieter than a mixed sound, so it is boosted. */
 export const BASS_MONITOR_GAIN_AT_UNITY = 30
 

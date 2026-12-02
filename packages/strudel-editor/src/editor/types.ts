@@ -743,4 +743,6 @@ export type StrudelBassTabUi = {
   Select?: Component
   Slider?: Component
   Checkbox?: Component
+  /** The synth instrument: receives `label`, `modelValue` (a sound name) and `groups` (`{ label, samples: { value, label }[] }[]`), emits `update:modelValue`. */
+  SoundPicker?: Component
 }

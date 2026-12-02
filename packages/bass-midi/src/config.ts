@@ -35,3 +35,6 @@ export const IDEAL_INHARMONICITY_GROWTH_PER_FRET = 0.11552453009332421
 
 /** Below this a string guess falls back to the lowest string. */
 export const MIN_STRING_GUESS_CONFIDENCE = 0.2
+
+/** Time constant, in seconds, of a monitor volume change, so a slider move never clicks. */
+export const BASS_MONITOR_RAMP_SECONDS = 0.02

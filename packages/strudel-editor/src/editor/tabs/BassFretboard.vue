@@ -170,7 +170,7 @@ const description = computed(() =>
 
 .strudel-fretboard__label {
   fill: var(--color-muted-foreground);
-  font-family: var(--font-mono);
+  font-family: var(--strudel-bass-note-font, var(--font-mono));
   font-size: 10px;
 }
 

@@ -68,7 +68,7 @@ try {
     .getByLabel('Name', { exact: true })
     .fill(basename(outputPath, extension))
   await page.getByLabel('Start cycle').fill(values.start)
-  await page.getByLabel('Cycles').fill(values.cycles)
+  await page.getByLabel('Cycles', { exact: true }).fill(values.cycles)
   if (values.once) {
     await page.getByRole('button', { name: 'One repetition' }).click()
     const measured = page.getByText(/One repetition lasts/)

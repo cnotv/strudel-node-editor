@@ -7,7 +7,8 @@ import {
   BASS_STRING_GUESS_DEFAULT_MS,
   BASS_STRING_GUESS_MAX_MS,
   BASS_STRING_GUESS_MIN_MS,
-  BASS_STRING_GUESS_MS_STORAGE_KEY
+  BASS_STRING_GUESS_MS_STORAGE_KEY,
+  BASS_VOLUME_MAX_PERCENT
 } from './config'
 
 /**
@@ -70,6 +71,18 @@ export const validStringGuessMs = (value: unknown): number | null =>
   value <= BASS_STRING_GUESS_MAX_MS
     ? value
     : null
+
+/**
+ * A playback volume the Bass tab saved, kept only inside the sliders' range.
+ * @param storageKey - Where the volume is stored
+ * @param defaultPercent - The volume until one is saved, or when the saved one is damaged
+ * @returns The volume in percent
+ */
+export const readBassVolumePercent = (storageKey: string, defaultPercent: number): number => {
+  const stored = readStorage(storageKey)
+  const percent = stored === null || stored.trim() === '' ? Number.NaN : Number(stored)
+  return percent >= 0 && percent <= BASS_VOLUME_MAX_PERCENT ? percent : defaultPercent
+}
 
 /**
  * The calibration measurements the Bass tab saved.

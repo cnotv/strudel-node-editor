@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readHapSourceOffsets, readPreviewSoundValue } from './strudelPlayback'
+import { readHapSourceOffsets, readPreviewSoundValue, readSoundNoteValue } from './strudelPlayback'
 
 describe('readHapSourceOffsets', () => {
   it('reads the start of every location of each hap, in order', () => {
@@ -57,6 +57,26 @@ describe('readPreviewSoundValue', () => {
 
     // Act
     const value = readPreviewSoundValue(pickedName, soundType)
+
+    // Assert
+    expect(value).toEqual(expected)
+  })
+})
+
+describe('readSoundNoteValue', () => {
+  it.each([
+    [
+      'a soundfont bass',
+      'gm_electric_bass_finger',
+      { s: 'gm_electric_bass_finger', n: undefined, note: 37, clip: 1, duration: 8 }
+    ],
+    ['an indexed sample', 'bass:2', { s: 'bass', n: 2, note: 37, clip: 1, duration: 8 }]
+  ])('holds %s at the pitch heard until it is released', (_case, soundName, expected) => {
+    // Arrange
+    const midiNote = 37
+
+    // Act
+    const value = readSoundNoteValue(soundName, midiNote)
 
     // Assert
     expect(value).toEqual(expected)

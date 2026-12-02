@@ -60,9 +60,9 @@ describe('writeStrudelAddress', () => {
     ],
     [
       'sets the instrument beside the tab',
-      { tab: 'bass' },
+      { tab: 'instrument' },
       { instrumentName: 'guitar' },
-      { tab: 'bass', instrument: 'guitar' }
+      { tab: 'instrument', instrument: 'guitar' }
     ],
     [
       'sets the mode beside the others',

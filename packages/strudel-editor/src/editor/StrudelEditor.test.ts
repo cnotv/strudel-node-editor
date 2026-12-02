@@ -397,7 +397,7 @@ describe('StrudelEditor view', () => {
       configurable: true,
       value: { enumerateDevices: async () => [] }
     })
-    await router.push({ query: { tab: 'bass', instrument: 'guitar' } })
+    await router.push({ query: { tab: 'instrument', instrument: 'guitar' } })
     const wrapper = await mountEditorView()
     const bassTab = wrapper.findComponent(BassTab)
 

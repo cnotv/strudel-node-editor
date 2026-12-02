@@ -497,9 +497,9 @@ const toolbarTools = [
   { id: 'import', label: 'Import', icon: Music },
   { id: 'export', label: 'Export', icon: Save },
   { id: 'midi', label: 'MIDI', icon: Cable },
-  { id: 'bass', label: 'Instrument', icon: Mic },
+  { id: 'instrument', label: 'Instrument', icon: Mic },
   { id: 'sounds', label: 'Sounds', icon: Volume2, wideOnly: true },
-  { id: 'instruments', label: 'Synth', icon: Guitar },
+  { id: 'synth', label: 'Synth', icon: Guitar },
   { id: 'compose', label: 'Compose', icon: Sparkles },
   { id: 'console', label: 'Console', icon: Terminal },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -757,7 +757,7 @@ onBeforeUnmount(() => {
           :sounds-status="soundsStatus"
           @preview="onSoundPreview"
         />
-        <InstrumentsTab v-else-if="activeTab === 'instruments'" />
+        <InstrumentsTab v-else-if="activeTab === 'synth'" />
         <ComposeTab
           v-else-if="activeTab === 'compose'"
           :code="patternCode"
@@ -766,7 +766,7 @@ onBeforeUnmount(() => {
         />
         <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />
         <BassTab
-          v-else-if="activeTab === 'bass'"
+          v-else-if="activeTab === 'instrument'"
           :advanced="isAdvancedBass"
           :instrument="addressedInstrument"
           @update:instrument="onInstrumentPicked"

@@ -194,7 +194,7 @@ const guess = guessStringPosition(note.midi, note.inharmonicity ?? 0, model!)
 formatBassNote(note.midi, [guess!.position]) // such as "A12 · MIDI 45"
 ```
 
-The Instrument tab is compact by default, with the fretboard, the calibration notes and the input; add `?advanced=1` to the editor's address ([strudel.cnotv.xyz/?tab=bass&advanced=1](https://strudel.cnotv.xyz/?tab=bass&advanced=1)) for the whole tab with the log, export, import and delay. It does this for the note shown, the fretboard and the log, always: it starts with a
+The Instrument tab is compact by default, with the fretboard, the calibration notes and the input; add `?advanced=1` to the editor's address ([strudel.cnotv.xyz/?tab=instrument&advanced=1](https://strudel.cnotv.xyz/?tab=instrument&advanced=1)) for the whole tab with the log, export, import and delay. It does this for the note shown, the fretboard and the log, always: it starts with a
 default calibration (the open strings and the 12th frets of one bass), so a string is guessed
 from the first note, and your own measurements replace it note by note. A note appears only once
 its string has been guessed, so it never jumps from one string to another. With **All frets** on,

@@ -6,10 +6,10 @@ sidebar_position: 32
 
 `@webgamekit/bass-midi` listens to a bass plugged into an audio interface and reports each note
 it hears, live, as a MIDI note event. The editor's **Instrument** tab
-(`?tab=bass`) is a small front end for it, for a bass or a guitar:
+(`?tab=instrument`) is a small front end for it, for a bass or a guitar:
 
 - The **Instrument** dropdown picks **Bass** (the default) or **Guitar**; the page remembers
-  it. A link can name it too: `?tab=bass&instrument=guitar`. The calibration, synth sound,
+  it. A link can name it too: `?tab=instrument&instrument=guitar`. The calibration, synth sound,
   tuner, fretboard and downloaded take follow the instrument. What follows describes the bass;
   a guitar works the same on its six strings.
 

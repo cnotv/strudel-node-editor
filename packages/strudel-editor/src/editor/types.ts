@@ -438,10 +438,10 @@ export type StrudelTabId =
   | 'export'
   | 'console'
   | 'settings'
-  | 'instruments'
+  | 'synth'
   | 'compose'
   | 'flow'
-  | 'bass'
+  | 'instrument'
 
 export type StrudelSoundEntry = {
   /** What code plays it by, as in `s("rolandtr909_bd")`. */

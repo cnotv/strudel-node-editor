@@ -1,7 +1,10 @@
 import { createPinia, getActivePinia } from 'pinia'
 import type { Pinia } from 'pinia'
 import {
-  BASS_SYNTH_NOTE_SECONDS,
+  BASS_SYNTH_HOLD_SECONDS,
+  BASS_SYNTH_LEAD_SECONDS,
+  BASS_SYNTH_RELEASE_SECONDS,
+  BASS_SYNTH_RELEASE_SPAN,
   DEFAULT_CPS,
   EXPORT_DEFAULT_OPTIONS,
   STRUDEL_DRAW_TIME,
@@ -667,20 +670,18 @@ export const previewStrudelSound = async (soundName: string, soundType: string):
 }
 
 /**
- * The value superdough plays for one sound at a given pitch and level.
+ * The value a sound is triggered with to hold one pitch until it is released.
  * @param soundName - a registered sound, with an optional sample index such as "bass:2"
  * @param midiNote - the pitch, where c4 is 60
- * @param gain - the level, from 0
- * @returns the sound, its index when there is one, the note, the gain and a clip
+ * @returns the sound, its index when there is one, the note, a clip and the longest hold
  */
 export const readSoundNoteValue = (
   soundName: string,
-  midiNote: number,
-  gain: number
+  midiNote: number
 ): Record<string, unknown> => ({
   ...readPreviewSoundValue(soundName, 'synth'),
   note: midiNote,
-  gain
+  duration: BASS_SYNTH_HOLD_SECONDS
 })
 
 const soundNotes: { ready: Promise<Record<string, unknown>> | null } = { ready: null }
@@ -699,26 +700,64 @@ export const prepareStrudelSoundNotes = (): Promise<Record<string, unknown>> => 
   return soundNotes.ready
 }
 
+// The editor's master volume sits on this node, so a held note follows it as songs do.
+const readMasterOutput = (webaudioModule: Record<string, unknown>, audioContext: AudioContext) => {
+  const controller = readAudioController(webaudioModule)
+  const output = isRecordModule(controller) ? controller.output : undefined
+  const destinationGain = isRecordModule(output) ? output.destinationGain : undefined
+  return destinationGain instanceof AudioNode ? destinationGain : audioContext.destination
+}
+
+const readSoundHandle = (handle: unknown): { node: AudioNode; stop: (time: number) => void } => {
+  const node = isRecordModule(handle) ? handle.node : undefined
+  const stop = isRecordModule(handle) ? toCallable(handle.stop) : undefined
+  if (!(node instanceof AudioNode)) {
+    throw new Error('The sound gave nothing to play.')
+  }
+  return { node, stop: (time) => stop?.(time) }
+}
+
 /**
- * Plays one note on a Strudel sound now, for a note heard live. superdough cannot stop a sound
- * once started, so it rings for a fixed length rather than until the note ends.
+ * Starts one note on a Strudel sound now and holds it until released, for a note heard live.
+ * The sound is triggered directly rather than through superdough, which keeps no hold of what it
+ * plays and so could not end it with the string; a fade on its own gain ends it on any sound.
  * @param soundName - a registered sound, such as "gm_electric_bass_finger"
  * @param midiNote - the pitch, where c4 is 60
  * @param gain - the level, from 0
- * @throws {Error} when the browser keeps the audio context suspended
+ * @returns the note, to release when the note heard ends
+ * @throws {Error} when the browser keeps the audio context suspended or the sound is unknown
  */
-export const playStrudelSoundNote = async (
+export const startStrudelSoundNote = async (
   soundName: string,
   midiNote: number,
   gain: number
-): Promise<void> => {
+): Promise<{ release: () => void }> => {
   const webaudioModule = await prepareStrudelSoundNotes()
-  await playSoundValue(
-    webaudioModule,
-    soundName,
-    readSoundNoteValue(soundName, midiNote, gain),
-    BASS_SYNTH_NOTE_SECONDS
+  // Quoted, since the scan finds a bare preset name only inside a pattern string.
+  await prepareInstrumentsForCode(`s("${soundName}")`)
+  const soundValue = readSoundNoteValue(soundName, midiNote)
+  await loadPreviewSound(webaudioModule, soundValue)
+  const audioContext = requireCallable(webaudioModule.getAudioContext)()
+  if (!(audioContext instanceof AudioContext)) {
+    throw new Error('Strudel has no audio context.')
+  }
+  const sound = requireCallable(webaudioModule.getSound)(soundValue.s)
+  const trigger = requireCallable(isRecordModule(sound) ? sound.onTrigger : undefined)
+  const noteGain = new GainNode(audioContext, { gain })
+  noteGain.connect(readMasterOutput(webaudioModule, audioContext))
+  const handle = readSoundHandle(
+    await trigger(audioContext.currentTime + BASS_SYNTH_LEAD_SECONDS, soundValue, () =>
+      noteGain.disconnect()
+    )
   )
+  handle.node.connect(noteGain)
+  return {
+    release: () => {
+      const releaseTime = audioContext.currentTime
+      noteGain.gain.setTargetAtTime(0, releaseTime, BASS_SYNTH_RELEASE_SECONDS)
+      handle.stop(releaseTime + BASS_SYNTH_RELEASE_SECONDS * BASS_SYNTH_RELEASE_SPAN)
+    }
+  }
 }
 
 const SILENT_PLAYBACK_HOOKS: StrudelPlaybackHooks = {

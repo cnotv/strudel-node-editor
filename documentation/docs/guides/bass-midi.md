@@ -23,12 +23,12 @@ it hears, live, as a MIDI note event. The editor's **Bass** tab
   collapsed.
 
 - **Monitor** and **Synth** play the bass back through the default output. Monitor passes the
-  raw input through. Synth plays each detected note on a Strudel sound picked beside it, Electric
-  bass finger until another is chosen; any synth, soundfont or instrument preset works. Strudel
-  cannot stop a sound once started, so each synth note rings for 1.5 seconds rather than ending
-  with the string, and it comes in a little after the pluck, by the time detection takes. Both
-  sliders start at 0, so nothing is heard until one is raised, and the page remembers them and
-  the sound.
+  raw input through, boosted 30 times at 100%, since an instrument input reaches the browser far
+  quieter than a mixed sound. Synth plays each detected note on a Strudel sound picked beside it,
+  Electric bass finger until another is chosen; any synth, soundfont or instrument preset works.
+  A synth note starts when the note is detected, a little after the pluck, and fades out when it
+  ends. Both sliders go to 200% and start at 0, so nothing is heard until one is raised; the page
+  remembers them and the sound.
 
 ![Monitor and Synth raised](/img/bass/bass-output.png)
 

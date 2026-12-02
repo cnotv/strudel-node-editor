@@ -62,13 +62,15 @@ import {
   BASS_TUNER_HOLD_READINGS,
   BASS_TUNER_METER_CENTS,
   BASS_TUNER_SMOOTHING_READINGS,
-  BASS_VOLUME_MAX_PERCENT
+  BASS_VOLUME_MAX_PERCENT,
+  BASS_VOLUME_UNITY_PERCENT,
+  BASS_MONITOR_GAIN_AT_UNITY
 } from '../config'
 import BassFretboard from './BassFretboard.vue'
 import type { StrudelBassTabUi } from '../types'
 import { StrudelFlowSamplePicker } from '@webgamekit/strudel-flow'
 import type { StrudelFlowSampleGroup } from '@webgamekit/strudel-flow'
-import { playStrudelSoundNote, prepareStrudelSoundNotes } from '../strudelPlayback'
+import { prepareStrudelSoundNotes, startStrudelSoundNote } from '../strudelPlayback'
 import {
   measurementsFrom,
   parseJson,
@@ -339,10 +341,27 @@ const prepareSynth = (): void => {
   if (synthPercent.value[0] > 0) prepareStrudelSoundNotes().catch(showError)
 }
 
+const monitorGainOf = (percent: number): number =>
+  (percent * BASS_MONITOR_GAIN_AT_UNITY) / BASS_VOLUME_UNITY_PERCENT
+
+// One synth note sounds at a time, as on a bass string; it may still be starting when released.
+const synthNote = shallowRef<Promise<{ release: () => void } | null>>(Promise.resolve(null))
+
+const releaseSynthNote = (): void => {
+  void synthNote.value.then((note) => note?.release())
+  synthNote.value = Promise.resolve(null)
+}
+
 const playSynthNote = (midiNote: number, velocity: number): void => {
-  const volume = synthPercent.value[0] / BASS_VOLUME_MAX_PERCENT
-  if (volume > 0)
-    playStrudelSoundNote(synthSound.value, midiNote, volume * velocity).catch(showError)
+  releaseSynthNote()
+  const volume = synthPercent.value[0] / BASS_VOLUME_UNITY_PERCENT
+  if (volume === 0) return
+  synthNote.value = startStrudelSoundNote(synthSound.value, midiNote, volume * velocity).catch(
+    (error: unknown) => {
+      showError(error)
+      return null
+    }
+  )
 }
 
 const startListening = async (): Promise<void> => {
@@ -357,7 +376,7 @@ const startListening = async (): Promise<void> => {
         selectedDeviceId.value === DEFAULT_DEVICE_VALUE ? undefined : selectedDeviceId.value,
       inputChannel: Number(selectedChannel.value),
       params: { gateDb: gateDecibels.value[0], stringGuessMs: stringGuessMs.value[0] },
-      monitorVolume: monitorPercent.value[0] / BASS_VOLUME_MAX_PERCENT,
+      monitorVolume: monitorGainOf(monitorPercent.value[0]),
       onNoteOn: (note) => {
         playSynthNote(note.midi, note.velocity)
         heardMidi.value = note.midi
@@ -367,6 +386,7 @@ const startListening = async (): Promise<void> => {
         if (event.midi === heardMidi.value) heardInharmonicity.value = event.inharmonicity
       },
       onNoteOff: (note) => {
+        releaseSynthNote()
         recordCalibrationPluck(note)
         recordedNotes.value = [...recordedNotes.value, note]
         heardMidi.value = null
@@ -385,6 +405,7 @@ const startListening = async (): Promise<void> => {
 const stopListening = async (): Promise<void> => {
   const running = bassMidi.value
   bassMidi.value = undefined
+  releaseSynthNote()
   heardMidi.value = null
   recentFrequencies.value = []
   isTuning.value = false
@@ -462,7 +483,7 @@ const onStringGuessMsChange = (value: number[]): void => {
 
 const onMonitorChange = (value: number[]): void => {
   monitorPercent.value = value
-  bassMidi.value?.setMonitorVolume(value[0] / BASS_VOLUME_MAX_PERCENT)
+  bassMidi.value?.setMonitorVolume(monitorGainOf(value[0]))
   writeStorage(BASS_MONITOR_VOLUME_STORAGE_KEY, String(value[0]))
 }
 

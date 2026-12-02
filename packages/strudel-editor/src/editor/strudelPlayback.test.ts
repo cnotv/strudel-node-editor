@@ -68,15 +68,15 @@ describe('readSoundNoteValue', () => {
     [
       'a soundfont bass',
       'gm_electric_bass_finger',
-      { s: 'gm_electric_bass_finger', n: undefined, note: 37, gain: 0.4, clip: 1 }
+      { s: 'gm_electric_bass_finger', n: undefined, note: 37, clip: 1, duration: 8 }
     ],
-    ['an indexed sample', 'bass:2', { s: 'bass', n: 2, note: 37, gain: 0.4, clip: 1 }]
-  ])('plays %s at the pitch heard', (_case, soundName, expected) => {
+    ['an indexed sample', 'bass:2', { s: 'bass', n: 2, note: 37, clip: 1, duration: 8 }]
+  ])('holds %s at the pitch heard until it is released', (_case, soundName, expected) => {
     // Arrange
     const midiNote = 37
 
     // Act
-    const value = readSoundNoteValue(soundName, midiNote, 0.4)
+    const value = readSoundNoteValue(soundName, midiNote)
 
     // Assert
     expect(value).toEqual(expected)

@@ -15,7 +15,7 @@ import {
   BASS_SYNTH_SOUND_STORAGE_KEY,
   BASS_SYNTH_VOLUME_STORAGE_KEY
 } from '../config'
-import { playStrudelSoundNote } from '../strudelPlayback'
+import { startStrudelSoundNote } from '../strudelPlayback'
 import Slider from '../../components/ui/slider/Slider.vue'
 import BassTab from './BassTab.vue'
 
@@ -27,9 +27,11 @@ vi.mock('@webgamekit/bass-midi', async (importOriginal) => {
 const stopBassMidi = vi.fn()
 const setMonitorVolume = vi.fn()
 
+const releaseSynthNote = vi.fn()
+
 vi.mock('../strudelPlayback', () => ({
   prepareStrudelSoundNotes: vi.fn().mockResolvedValue(undefined),
-  playStrudelSoundNote: vi.fn().mockResolvedValue(undefined)
+  startStrudelSoundNote: vi.fn()
 }))
 
 const findSlider = (wrapper: ReturnType<typeof mount>, label: string) =>
@@ -53,7 +55,9 @@ describe('BassTab', () => {
     localStorage.removeItem(BASS_MONITOR_VOLUME_STORAGE_KEY)
     localStorage.removeItem(BASS_SYNTH_VOLUME_STORAGE_KEY)
     localStorage.removeItem(BASS_SYNTH_SOUND_STORAGE_KEY)
-    vi.mocked(playStrudelSoundNote).mockClear()
+    vi.mocked(startStrudelSoundNote).mockReset()
+    vi.mocked(startStrudelSoundNote).mockResolvedValue({ release: releaseSynthNote })
+    releaseSynthNote.mockClear()
     vi.mocked(listAudioInputs).mockResolvedValue([])
     vi.mocked(createBassMidi).mockImplementation(async (options: BassMidiOptions = {}) => {
       options.onNoteOn?.({ midi: 28, time: 1, velocity: 0.7 })
@@ -102,7 +106,8 @@ describe('BassTab', () => {
 
   it.each([
     { stored: null, monitorVolume: 0 },
-    { stored: '40', monitorVolume: 0.4 },
+    { stored: '40', monitorVolume: 12 },
+    { stored: '150', monitorVolume: 45 },
     { stored: '500', monitorVolume: 0 }
   ])(
     'passes the bass through at the remembered volume: $stored',
@@ -124,7 +129,7 @@ describe('BassTab', () => {
     findSlider(wrapper, 'Monitor volume in percent')?.vm.$emit('update:modelValue', [60])
     await flushPromises()
 
-    expect(setMonitorVolume).toHaveBeenCalledWith(0.6)
+    expect(setMonitorVolume).toHaveBeenCalledWith(18)
     expect(localStorage.getItem(BASS_MONITOR_VOLUME_STORAGE_KEY)).toBe('60')
   })
 
@@ -133,7 +138,7 @@ describe('BassTab', () => {
     await findButton(wrapper, 'Start listening')?.trigger('click')
     await flushPromises()
 
-    expect(playStrudelSoundNote).not.toHaveBeenCalled()
+    expect(startStrudelSoundNote).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -148,10 +153,46 @@ describe('BassTab', () => {
       await findButton(wrapper, 'Start listening')?.trigger('click')
       await flushPromises()
 
-      expect(playStrudelSoundNote).toHaveBeenCalledWith(soundName, 28, 0.35)
-      expect(playStrudelSoundNote).toHaveBeenCalledWith(soundName, 37, 0.35)
+      expect(startStrudelSoundNote).toHaveBeenCalledWith(soundName, 28, 0.35)
+      expect(startStrudelSoundNote).toHaveBeenCalledWith(soundName, 37, 0.35)
     }
   )
+
+  it('ends each synth note with the note heard, so nothing rings on', async () => {
+    localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, '50')
+    const wrapper = mount(BassTab)
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    expect(releaseSynthNote).toHaveBeenCalledTimes(1)
+  })
+
+  it('releases the sounding synth note when listening stops', async () => {
+    localStorage.setItem(BASS_SYNTH_VOLUME_STORAGE_KEY, '50')
+    const wrapper = mount(BassTab)
+    await findButton(wrapper, 'Start listening')?.trigger('click')
+    await flushPromises()
+
+    await findButton(wrapper, 'Stop listening')?.trigger('click')
+    await flushPromises()
+
+    expect(releaseSynthNote).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    {
+      label: 'Monitor volume in percent',
+      stored: '180',
+      storageKey: BASS_MONITOR_VOLUME_STORAGE_KEY
+    },
+    { label: 'Synth volume in percent', stored: '200', storageKey: BASS_SYNTH_VOLUME_STORAGE_KEY }
+  ])('lets the $label go up to double', ({ label, stored, storageKey }) => {
+    localStorage.setItem(storageKey, stored)
+    const wrapper = mount(BassTab)
+
+    expect(findSlider(wrapper, label)?.props('max')).toBe(200)
+    expect(findSlider(wrapper, label)?.props('modelValue')).toEqual([Number(stored)])
+  })
 
   it('remembers the instrument picked for the synth', async () => {
     const wrapper = mount(BassTab, {

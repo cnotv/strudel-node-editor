@@ -1623,13 +1623,23 @@ export const BASS_GATE_MAX_DB = -20
 /** Playback volumes, in percent, of the raw bass and of the synth playing its notes; silent by default. */
 export const BASS_MONITOR_VOLUME_STORAGE_KEY = 'strudel-editor-bass-monitor-volume'
 export const BASS_SYNTH_VOLUME_STORAGE_KEY = 'strudel-editor-bass-synth-volume'
-export const BASS_VOLUME_MAX_PERCENT = 100
+/** The percent that plays at the sound's own level; the sliders go to double it, for a quiet input. */
+export const BASS_VOLUME_UNITY_PERCENT = 100
+export const BASS_VOLUME_MAX_PERCENT = 200
+/** Monitor gain at 100%: an instrument input is far quieter than a mixed sound, so it is boosted. */
+export const BASS_MONITOR_GAIN_AT_UNITY = 30
 
 /** The Strudel sound the synth plays each detected note on, until the player picks another. */
 export const BASS_SYNTH_SOUND_STORAGE_KEY = 'strudel-editor-bass-synth-sound'
 export const BASS_SYNTH_DEFAULT_SOUND = 'gm_electric_bass_finger'
-/** How long each synth note rings: superdough cannot stop a sound early, so it cannot follow the string. */
-export const BASS_SYNTH_NOTE_SECONDS = 1.5
+/** Longest a synth note is held; it is released sooner, when the note heard ends. */
+export const BASS_SYNTH_HOLD_SECONDS = 8
+/** Time constant, in seconds, of a synth note's fade once the note heard ends. */
+export const BASS_SYNTH_RELEASE_SECONDS = 0.03
+/** Time constants after which a faded synth note is silent enough to stop. */
+export const BASS_SYNTH_RELEASE_SPAN = 6
+/** How far ahead a synth note is started, just enough for the sound to be set up in time. */
+export const BASS_SYNTH_LEAD_SECONDS = 0.01
 
 export const BASS_ALL_FRETS_STORAGE_KEY = 'strudel-editor-bass-all-frets'
 export const BASS_SHOW_MIDI_STORAGE_KEY = 'strudel-editor-bass-show-midi'

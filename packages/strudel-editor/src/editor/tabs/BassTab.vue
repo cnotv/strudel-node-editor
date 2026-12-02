@@ -485,7 +485,7 @@ watch(selectedInstrument, () => {
   pickedSynthSound.value = readSynthSound()
   recordedNotes.value = []
   recentFrequencies.value = []
-  releaseSynthNote()
+  synthPlayer.noteOff()
   heardMidi.value = null
   if (isListening.value) void restartListening()
 })

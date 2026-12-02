@@ -119,7 +119,7 @@ export const toBassMonitorGain = (percent: number): number =>
 export const toBassSynthLevel = (percent: number): number => percent / BASS_VOLUME_UNITY_PERCENT
 
 /**
- * The playback the player set in the Bass tab, so a game can play the bass the same way.
+ * The playback the player set in the Instrument tab, so a game can play the bass the same way.
  * @param defaults - The percents to use until the player moves a slider; the tab's own by default
  * @returns The monitor gain and synth level, both 0 when off
  */

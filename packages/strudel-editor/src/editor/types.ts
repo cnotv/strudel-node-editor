@@ -751,7 +751,7 @@ export type StrudelBassTabUi = {
   SoundPicker?: Component
 }
 
-/** What the Bass tab plays back, as a game needs it to play the bass during a round. */
+/** What the Instrument tab plays back, as a game needs it to play the bass during a round. */
 export type StrudelBassPlayback = {
   /** The gain of the raw bass passed through, for `createBassMidi`'s `monitorVolume`; 0 mutes it. */
   monitorVolume: number

@@ -1,3 +1,4 @@
+import { guardSpeechVoices } from './guardSpeechVoices'
 import { resumeOnTap } from '@webgamekit/bass-midi'
 import { createPinia, getActivePinia } from 'pinia'
 import type { Pinia } from 'pinia'
@@ -67,6 +68,9 @@ const readAudioTime = (audioContext: unknown): number => {
   }
   return 0
 }
+
+// Every Strudel import is lazy and comes after this module, so none reads the voices unguarded.
+guardSpeechVoices(typeof window === 'undefined' ? undefined : window.speechSynthesis)
 
 const resumeAudioContext = async (audioContext: unknown): Promise<void> => {
   if (!isRecordModule(audioContext)) {

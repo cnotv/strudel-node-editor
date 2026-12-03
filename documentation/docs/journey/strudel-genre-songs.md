@@ -192,3 +192,7 @@ Acid Doom (psytrance doom) and Late Fusion (jazz funk) joined the list, and Neon
 
 - **Acid Doom** plays a rolling psytrance bass of three sixteenths between each kick against a half time square fuzz riff on the same roots. A sawtooth acid arpeggio opens the filter in the drop, and a distorted clean guitar wails slowly over the breakdown and the drop. Every part derives from one chord a bar, `Em F Em Bb`.
 - **Late Fusion** stacks a slap bass with root, octave pop and ghost note layers over a LinnDrum groove with a displaced kick and ghosted snares. Electric piano stabs change rhythm between choruses, a tenor sax states a motif and then solos on the chord plan, and a clean guitar solo and a string pad come in for the return of the head. It is a funk groove on jazz chords, so it sits beside Blue Hour rather than replacing it.
+
+## Four songs removed
+
+Lift Off, Wire Fence, Neon Drive and Blue Hour left the list; the tables above still record them.

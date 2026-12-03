@@ -329,15 +329,11 @@ describe('StrudelEditor view', () => {
 
     // Assert
     expect(labels).toEqual([
-      'Lift Off (trance)',
-      'Wire Fence (breakbeat)',
-      'Neon Drive (synthwave)',
       'Dust and Diesel (stoner rock)',
       'Sun Bleached (stoner rock)',
       'Rust and Rain (grunge)',
       'Paper Skies (grunge)',
       'Uptown Strut (funk)',
-      'Blue Hour (jazz)',
       'Acid Doom (psytrance doom)',
       'Late Fusion (jazz funk)',
       'Psy Funk Jazz (psytrance funk jazz)',

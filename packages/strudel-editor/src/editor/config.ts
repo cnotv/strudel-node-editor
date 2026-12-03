@@ -189,7 +189,7 @@ export const STRUDEL_SAVED_CODE_STORAGE_KEY = 'strudel-editor-code'
 export const STRUDEL_SAVED_PATTERNS_STORAGE_KEY = 'strudel-editor-saved-patterns'
 /** Where the order the player dragged the songs into is kept. */
 export const STRUDEL_SONG_ORDER_STORAGE_KEY = 'strudel-editor-song-order'
-/** The query key naming the pattern on screen, as in `?pattern=lift-off`. */
+/** The query key naming the pattern on screen, as in `?pattern=dust-and-diesel`. */
 export const STRUDEL_PATTERN_QUERY_KEY = 'pattern'
 /** The query key naming the open drawer tab, as in `?tab=export`. */
 export const STRUDEL_TAB_QUERY_KEY = 'tab'

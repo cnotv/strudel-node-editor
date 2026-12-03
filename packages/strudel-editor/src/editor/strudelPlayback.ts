@@ -27,6 +27,7 @@ import { findLoopBars, findPatternRepetition } from './patternRepetition'
 import { isRecordModule, requireCallable, requireRecordModule, toCallable } from './strudelModules'
 import { createSoundMute } from './soundMute'
 import { createRenderQueue } from './renderQueue'
+import { readSongSoundValues } from './songSounds'
 import { useInstruments } from './instruments/useInstruments'
 import { loadStrudelSoundLibrary } from './strudelSoundLibrary'
 import type {
@@ -149,6 +150,14 @@ const readHapsFromStart = (
     { ...EXPORT_DEFAULT_OPTIONS, startCycle: 0, endCycle: cycleCount },
     cyclesPerSecond
   )
+
+const createSongSoundReader =
+  (
+    evaluate: (patternCode: string) => Promise<unknown>,
+    readHaps: (pattern: unknown, cycleCount: number) => StrudelScheduledHap[]
+  ) =>
+  async (patternCode: string): Promise<Record<string, unknown>[]> =>
+    readSongSoundValues(readHaps(await evaluate(patternCode), STRUDEL_MAX_SONG_CYCLES))
 
 const readAudioController = (audioModule: Record<string, unknown>): unknown =>
   toCallable(audioModule.getSuperdoughAudioController)?.call(audioModule)
@@ -527,6 +536,7 @@ export const loadDefaultStrudelPlayback = async (
       latestPattern === null
         ? []
         : groupHapsIntoLanes(readOpeningHaps(latestPattern, cycleCount), latestCode),
+    readSongSounds: createSongSoundReader(evaluateForExport, readOpeningHaps),
     measureRepetition: async (patternCode: string): Promise<number | null> =>
       findPatternRepetition(
         readOpeningHaps(await evaluateForExport(patternCode), SONG_SCAN_CYCLES),
@@ -572,7 +582,7 @@ const loadPreviewSound = async (
   soundValue: Record<string, unknown>
 ): Promise<void> => {
   // A pitched sound keeps one file per sampled note, so each note is loaded on its own.
-  const soundName = `${String(soundValue.s)}:${String(soundValue.note ?? '')}:${String(soundValue.n ?? '')}`
+  const soundName = [soundValue.bank, soundValue.s, soundValue.note, soundValue.n].join(':')
   if (loadedPreviewSounds.has(soundName)) {
     return
   }
@@ -842,6 +852,37 @@ export const renderStrudelCodeToNotes = (
     }
     return { midi: midi.file, cyclesPerSecond: playback.readPosition().cyclesPerSecond }
   })
+
+/**
+ * Fetches every recording a song plays before it starts. Superdough drops a note whose file is
+ * still downloading, so on a slow connection a song started cold plays silent for a long while.
+ * Call it after a tap, which the audio engine needs. A file that cannot be fetched is skipped.
+ * @param songCode - Strudel code for the song
+ * @param onProgress - told how many of the song's recordings are in, from none to all
+ * @throws {Error} when the code does not evaluate
+ */
+export const preloadStrudelSong = async (
+  songCode: string,
+  onProgress: (loadedCount: number, totalCount: number) => void = () => undefined
+): Promise<void> => {
+  const soundValues = await runSongWorkInTurn(async (signal) => {
+    const patternCode = fromDefaultTempo(songCode)
+    await prepareInstrumentsForCode(patternCode)
+    const playback = await loadSilentPlayback()
+    signal.throwIfAborted()
+    return playback.readSongSounds(patternCode)
+  })
+  const webaudioModule = requireRecordModule(await import('@strudel/webaudio'))
+  const progress = { loadedCount: 0 }
+  onProgress(0, soundValues.length)
+  await Promise.all(
+    soundValues.map(async (soundValue) => {
+      await loadPreviewSound(webaudioModule, soundValue).catch(() => undefined)
+      progress.loadedCount += 1
+      onProgress(progress.loadedCount, soundValues.length)
+    })
+  )
+}
 
 /**
  * Starts a song playing live, the way the editor's Play does, and reports how far in it is.

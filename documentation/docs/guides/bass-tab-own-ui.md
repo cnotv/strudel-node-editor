@@ -147,6 +147,7 @@ its own input with `createBassMidi`. These helpers let the round sound as the ta
 | `readBassPlayback(defaults?)`            | The Monitor gain and Synth level the player set; `defaults` apply until a slider moves  |
 | `createBassSynthPlayer(options)`         | The tab's own note by note synth: `prepare()` from a click, then `noteOn` and `noteOff` |
 | `playStrudelSong(code, { mutedSounds })` | The song live with some sounds unheard, named as its MIDI tracks                        |
+| `preloadStrudelSong(code, onProgress)`   | Fetches the song's recordings ahead, so it sounds from its first note                   |
 
 ```ts
 import { createBassMidi } from '@webgamekit/bass-midi'

@@ -175,6 +175,11 @@ await song.stop()
 | `renderStrudelCodeToNotes(code)` | `{ midi: ArrayBuffer, cyclesPerSecond: number }`                        | Renders notes only, never audio, so it takes a fraction of a second. Throws when the code does not evaluate.                                                                                     |
 | `playStrudelSong(code)`          | `StrudelLiveSong`: `readPosition()`, `pause()`, `resume()` and `stop()` | `readPosition()` gives `{ cycle, cyclesPerSecond }`. `pause()` holds the song at its cycle and `resume()` carries on from there, where `stop()` rewinds. Throws when the code does not evaluate. |
 
+`preloadStrudelSong(code, onProgress)` fetches every recording a song plays before it starts, and
+reports `(loadedCount, totalCount)`. Superdough drops a note whose file is still downloading, so on
+a slow connection a song started cold stays silent for a long while. Await it after a tap and hold
+the start button until it resolves.
+
 Both queue behind each other, because Strudel renders swap the single audio context the engine
 plays on. A song that sets no tempo starts from 0.5 cycles per second.
 

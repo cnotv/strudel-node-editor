@@ -28,7 +28,11 @@ flow tab:
 - **hints**: what the pattern is missing for its style (below)
 - **welcome**: intro and about
 - **patterns**: your saved patterns, then the examples, then the songs:
-  four traditional tunes and original songs in several hint styles. The traditional ones are
+  ten playable songs, four traditional tunes and original songs in several hint styles. The ten
+  playable ones are Harbor Lights (city pop), Copper Coast (bossa nova), Corner Booth (blues),
+  Island Post (reggae), Mirror Floor (disco), Spark Plug (rock), Tin Roof (country), Paper Lantern
+  (lofi), Pogo Parade (ska) and Summit Run (synthwave), each with drums, bass, piano, guitar and a
+  lead. The traditional ones are
   Korobeiniki and Bella Ciao (folk), When the Saints (swing) and Drunken Sailor (shanty): public
   domain melodies in arrangements under CC BY-SA 4.0, each with bass, piano and a melody track to
   chart in a rhythm game. The originals include Dust and Diesel and Sun Bleached (stoner rock),

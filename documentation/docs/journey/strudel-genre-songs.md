@@ -215,3 +215,32 @@ drum track. The songs have been measured, not listened to.
 ![Spectrograms, top to bottom: Korobeiniki, Bella Ciao, When the Saints and Drunken Sailor](/img/sound-check/traditional-songs-spectrogram.jpg)
 
 ![Waveforms in the same order](/img/sound-check/traditional-songs-waveform.png)
+
+## Ten original songs to play
+
+Ten new songs in ten styles, written for this editor. Each has the default drum kit, bass, piano,
+guitar and one more melody instrument, and runs forty bars: intro, verse, chorus, a guitar solo,
+chorus and ending. Every pitched part has its own sound, so a rhythm game can chart any one of
+them. The drums export on the General MIDI drum channel, which the game does not chart.
+
+| Song          | Style         | BPM | Bass                    | Guitar                   | Lead                 | Loudness   | True peak |
+| ------------- | ------------- | --- | ----------------------- | ------------------------ | -------------------- | ---------- | --------- |
+| Harbor Lights | city pop      | 104 | gm_electric_bass_finger | gm_electric_guitar_clean | gm_tenor_sax         | -18.0 LUFS | -1.3 dBFS |
+| Copper Coast  | bossa nova    | 124 | gm_acoustic_bass        | gm_acoustic_guitar_nylon | gm_flute             | -17.9 LUFS | -1.9 dBFS |
+| Corner Booth  | blues shuffle | 96  | gm_acoustic_bass        | gm_electric_guitar_jazz  | gm_harmonica         | -17.4 LUFS | -1.4 dBFS |
+| Island Post   | reggae        | 80  | gm_electric_bass_finger | gm_electric_guitar_muted | gm_drawbar_organ     | -18.7 LUFS | -1.1 dBFS |
+| Mirror Floor  | disco         | 118 | gm_slap_bass_1          | gm_electric_guitar_clean | gm_string_ensemble_1 | -17.5 LUFS | -1.8 dBFS |
+| Spark Plug    | rock          | 138 | gm_electric_bass_pick   | gm_overdriven_guitar     | square               | -17.7 LUFS | -3.4 dBFS |
+| Tin Roof      | country       | 112 | gm_acoustic_bass        | gm_acoustic_guitar_steel | gm_fiddle            | -17.6 LUFS | -1.4 dBFS |
+| Paper Lantern | lofi          | 76  | gm_fretless_bass        | gm_electric_guitar_jazz  | gm_vibraphone        | -18.3 LUFS | -2.1 dBFS |
+| Pogo Parade   | ska           | 150 | gm_electric_bass_pick   | gm_electric_guitar_clean | gm_trombone          | -18.0 LUFS | -2.4 dBFS |
+| Summit Run    | synthwave     | 128 | gm_synth_bass_1         | gm_distortion_guitar     | sawtooth             | -16.4 LUFS | -2.0 dBFS |
+
+The harmony check still lists beats in Harbor Lights, Copper Coast, Corner Booth, Island Post and
+Tin Roof. They are fifths the piano voicing leaves out, sixths in the blues and swing walks, and
+passing notes. One real clash turned up and was fixed: a ska bass walking through a major third
+under a minor chord. The songs have been measured, not listened to.
+
+![Spectrograms of the ten songs, top to bottom in the order of the table](/img/sound-check/ten-songs-spectrogram.jpg)
+
+![Waveforms in the same order](/img/sound-check/ten-songs-waveform.png)

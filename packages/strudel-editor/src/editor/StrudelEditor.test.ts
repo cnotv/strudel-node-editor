@@ -329,6 +329,16 @@ describe('StrudelEditor view', () => {
 
     // Assert
     expect(labels).toEqual([
+      'Harbor Lights (city pop)',
+      'Copper Coast (bossa nova)',
+      'Corner Booth (blues shuffle)',
+      'Island Post (reggae)',
+      'Mirror Floor (disco)',
+      'Spark Plug (rock)',
+      'Tin Roof (country)',
+      'Paper Lantern (lofi)',
+      'Pogo Parade (ska)',
+      'Summit Run (synthwave)',
       'Korobeiniki (folk)',
       'Bella Ciao (folk)',
       'When the Saints (swing)',

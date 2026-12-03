@@ -1384,6 +1384,29 @@ describe('ELECTRO_TUNES', () => {
     expect(soundNames.some((name) => name.includes('bass'))).toBe(true)
   })
 
+  it.each([
+    ['harbor-lights', 'gm_electric_bass_finger', 'gm_electric_guitar_clean', 'gm_tenor_sax'],
+    ['copper-coast', 'gm_acoustic_bass', 'gm_acoustic_guitar_nylon', 'gm_flute'],
+    ['corner-booth', 'gm_acoustic_bass', 'gm_electric_guitar_jazz', 'gm_harmonica'],
+    ['island-post', 'gm_electric_bass_finger', 'gm_electric_guitar_muted', 'gm_drawbar_organ'],
+    ['mirror-floor', 'gm_slap_bass_1', 'gm_electric_guitar_clean', 'gm_string_ensemble_1'],
+    ['spark-plug', 'gm_electric_bass_pick', 'gm_overdriven_guitar', 'square'],
+    ['tin-roof', 'gm_acoustic_bass', 'gm_acoustic_guitar_steel', 'gm_fiddle'],
+    ['paper-lantern', 'gm_fretless_bass', 'gm_electric_guitar_jazz', 'gm_vibraphone'],
+    ['pogo-parade', 'gm_electric_bass_pick', 'gm_electric_guitar_clean', 'gm_trombone'],
+    ['summit-run', 'gm_synth_bass_1', 'gm_distortion_guitar', 'sawtooth']
+  ])('"%s" has drums and bass, piano, guitar and lead tracks', (tuneId, bass, guitar, lead) => {
+    // Arrange
+    const code = ELECTRO_TUNES.find((tune) => tune.id === tuneId)?.code ?? ''
+
+    // Act
+    const soundNames = [...code.matchAll(/\.s\("([\d_a-z]+)"\)/g)].map((match) => match[1])
+
+    // Assert
+    expect(code).toContain('s("bd")')
+    expect(soundNames).toEqual(expect.arrayContaining([bass, 'piano', guitar, lead]))
+  })
+
   it('keeps every electro tune id unique', () => {
     // Arrange
     const tuneIds = ELECTRO_TUNES.map((tune) => tune.id)

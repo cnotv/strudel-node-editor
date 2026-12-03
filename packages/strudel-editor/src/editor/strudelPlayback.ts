@@ -1,3 +1,4 @@
+import { resumeOnTap } from '@webgamekit/bass-midi'
 import { createPinia, getActivePinia } from 'pinia'
 import type { Pinia } from 'pinia'
 import {
@@ -165,6 +166,8 @@ const unlockPageAudioContext = (): AudioContext | null => {
   }
   requestPlaybackAudioSession()
   const audioContext = pageAudio.context ?? new AudioContext()
+  // Reached without a tap, as when a host starts a song from a timer, a later tap unlocks it.
+  if (pageAudio.context === null) resumeOnTap(audioContext)
   pageAudio.context = audioContext
   void audioContext.resume()
   playSilentSound(audioContext)

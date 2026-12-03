@@ -48,3 +48,6 @@ export const MIN_STRING_GUESS_CONFIDENCE = 0.2
 
 /** Time constant, in seconds, of a monitor volume change, so a slider move never clicks. */
 export const BASS_MONITOR_RAMP_SECONDS = 0.02
+
+/** The events a browser counts as a tap that may start audio. */
+export const TAP_EVENTS = ['pointerup', 'touchend', 'click', 'keydown']

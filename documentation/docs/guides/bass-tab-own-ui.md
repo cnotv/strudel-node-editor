@@ -43,6 +43,9 @@ The Instrument tab's props, beside `ui` and `advanced`:
 | `defaultMonitorPercent` | `100`   | Monitor's volume until the player moves it, 0 to 200                                          |
 | `defaultSynthPercent`   | `0`     | Synth's volume until the player moves it, 0 to 200                                            |
 
+With `autoStart` there may have been no tap yet, and a phone then keeps the sound off. The first
+tap anywhere on the page turns it on.
+
 ## Fonts
 
 The tab reads two CSS custom properties, so a host sets its own type without reaching into the

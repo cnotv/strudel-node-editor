@@ -1,3 +1,4 @@
+import { resumeOnTap } from './resumeOnTap'
 import wasmUrl from './bass_midi.wasm?url'
 import workletUrl from './bassMidi.worklet.ts?worker&url'
 import { BASS_MIDI_PROCESSOR_NAME, BASS_MONITOR_RAMP_SECONDS } from './config'
@@ -51,6 +52,7 @@ export const createBassMidi = async (options: BassMidiOptions = {}): Promise<Bas
   } = options
   const stream = options.stream ?? (await openBassInput(deviceId))
   const audioContext = new AudioContext({ latencyHint: 'interactive' })
+  resumeOnTap(audioContext)
   const [wasmModule] = await Promise.all([
     WebAssembly.compileStreaming(fetch(wasmUrl)),
     audioContext.audioWorklet.addModule(workletUrl)

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { INSTRUMENT_STORAGE_KEY } from './editor/instruments/config'
 import {
   playStrudelSong,
+  preloadStrudelSong,
   readStrudelSavedSongs,
   renderStrudelCodeToNotes,
   saveStrudelSavedSong
@@ -13,8 +14,10 @@ function createFakeDrawer() {
   return { setDrawTime: vi.fn(), invalidate: vi.fn(), start: vi.fn(), stop: vi.fn() }
 }
 
-const { mockRegister, engine } = vi.hoisted(() => ({
+const { mockRegister, mockHaps, mockSuperdough, engine } = vi.hoisted(() => ({
   mockRegister: vi.fn(),
+  mockHaps: vi.fn((): { value: unknown }[] => []),
+  mockSuperdough: vi.fn(async (_value: Record<string, unknown>) => undefined),
   engine: {
     evaluate: vi.fn(),
     stop: vi.fn(),
@@ -28,7 +31,7 @@ vi.mock('./editor/strudelSoundLibrary', () => ({
 }))
 vi.mock('./editor/strudelOfflineRender', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  readScheduledHaps: () => []
+  readScheduledHaps: mockHaps
 }))
 vi.mock('@strudel/core', () => ({
   evalScope: vi.fn(async () => undefined),
@@ -43,6 +46,7 @@ vi.mock('@strudel/webaudio', () => ({
   registerSound: vi.fn(),
   soundMap: { get: () => ({}) },
   webaudioOutput: vi.fn(),
+  superdough: mockSuperdough,
   initAudio: vi.fn(async () => undefined),
   getAudioContext: () => ({ currentTime: 0, state: 'running', resume: vi.fn() }),
   setAudioContext: vi.fn()
@@ -192,6 +196,42 @@ describe('helpers entry, as a host app uses it', () => {
 
       // Assert
       await expect(outcome).rejects.toThrow('x is not defined')
+    })
+  })
+
+  describe('preloadStrudelSong', () => {
+    it('loads each sound the song plays once, silently, and reports how far it is', async () => {
+      // Arrange
+      const kick = { value: { s: 'bd', bank: 'RolandTR909' } }
+      const bass = { value: { s: 'gm_electric_bass_finger', note: 'c2', gain: 0.8 } }
+      mockHaps.mockReturnValueOnce([kick, bass, kick, { value: 'c3' }])
+      const progress = vi.fn()
+
+      // Act
+      await preloadStrudelSong('s("bd")', progress)
+
+      // Assert
+      expect(mockSuperdough.mock.calls.map(([value]) => value)).toEqual([
+        { s: 'bd', bank: 'RolandTR909', gain: 0 },
+        { s: 'gm_electric_bass_finger', note: 'c2', gain: 0 }
+      ])
+      expect(progress.mock.calls).toEqual([
+        [0, 2],
+        [1, 2],
+        [2, 2]
+      ])
+    })
+
+    it('finishes when a sound cannot be loaded', async () => {
+      // Arrange
+      mockHaps.mockReturnValueOnce([{ value: { s: 'missing' } }])
+      mockSuperdough.mockRejectedValueOnce(new Error('404'))
+
+      // Act
+      const outcome = preloadStrudelSong('s("missing")')
+
+      // Assert
+      await expect(outcome).resolves.toBeUndefined()
     })
   })
 })

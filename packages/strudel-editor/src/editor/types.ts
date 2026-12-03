@@ -101,6 +101,8 @@ export type StrudelPlayback = {
     patternCode: string,
     exportOptions: StrudelExportOptions
   ) => Promise<StrudelRenderResult>
+  /** The distinct recordings the code's notes need, read without playing it. */
+  readSongSounds: (patternCode: string) => Promise<Record<string, unknown>[]>
   /**
    * How many cycles one play of the whole code lasts, every section included, read without
    * playing it; null when it does not repeat within `STRUDEL_MAX_SONG_CYCLES`.

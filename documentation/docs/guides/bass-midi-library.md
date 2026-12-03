@@ -41,6 +41,9 @@ pnpm add @webgamekit/bass-midi
   microphone input there.
 - **A click or key press before starting.** Browsers only start audio after the user
   interacts with the page, so call `createBassMidi` from a button handler.
+- Called without a tap, as a host that starts listening by itself does, a phone keeps the audio
+  suspended. The next tap or key press anywhere on the page resumes it. `resumeOnTap(audioContext)`
+  does the same for an audio context of your own.
 - **A browser with AudioWorklet**: current Chrome, Edge, Firefox and Safari all have it.
 - **A clean signal.** Plug the bass into an audio interface rather than holding it near a
   microphone. The library turns off the browser's echo cancellation, noise suppression and

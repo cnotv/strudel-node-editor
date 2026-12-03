@@ -192,3 +192,26 @@ Acid Doom (psytrance doom) and Late Fusion (jazz funk) joined the list, and Neon
 
 - **Acid Doom** plays a rolling psytrance bass of three sixteenths between each kick against a half time square fuzz riff on the same roots. A sawtooth acid arpeggio opens the filter in the drop, and a distorted clean guitar wails slowly over the breakdown and the drop. Every part derives from one chord a bar, `Em F Em Bb`.
 - **Late Fusion** stacks a slap bass with root, octave pop and ghost note layers over a LinnDrum groove with a displaced kick and ghosted snares. Electric piano stabs change rhythm between choruses, a tenor sax states a motif and then solos on the chord plan, and a clean guitar solo and a string pad come in for the return of the head. It is a funk groove on jazz chords, so it sits beside Blue Hour rather than replacing it.
+
+## Traditional songs for the rhythm game
+
+Lift Off, Wire Fence, Neon Drive and Blue Hour left the list; the tables above still record them.
+Four traditional tunes took their place. A search turned up no verified copyleft song with bass,
+piano and a third melodic part as note data, so each is a public domain melody in a new
+arrangement under CC BY-SA 4.0, credited in the first comment of its code. A rhythm game charts
+one pitched track at a time, so every part has its own sound and therefore its own MIDI track.
+
+| Song            | BPM | Bass                    | Keys  | Melody                   | Loudness   | True peak |
+| --------------- | --- | ----------------------- | ----- | ------------------------ | ---------- | --------- |
+| Korobeiniki     | 136 | gm_electric_bass_finger | piano | square                   | -16.5 LUFS | -2.0 dBFS |
+| Bella Ciao      | 112 | gm_acoustic_bass        | piano | gm_acoustic_guitar_nylon | -17.7 LUFS | -1.2 dBFS |
+| When the Saints | 126 | gm_acoustic_bass        | piano | gm_trumpet               | -17.6 LUFS | -2.5 dBFS |
+| Drunken Sailor  | 112 | gm_acoustic_bass        | piano | gm_fiddle                | -16.5 LUFS | -2.3 dBFS |
+
+No bass note on a beat falls outside its chord; the melody notes that do are passing notes and
+pickups. Korobeiniki's drum machine samples have no General MIDI key, so its MIDI export has no
+drum track. The songs have been measured, not listened to.
+
+![Spectrograms, top to bottom: Korobeiniki, Bella Ciao, When the Saints and Drunken Sailor](/img/sound-check/traditional-songs-spectrogram.jpg)
+
+![Waveforms in the same order](/img/sound-check/traditional-songs-waveform.png)

@@ -6,7 +6,7 @@ import type { StrudelAddress } from './types'
 describe('readStrudelAddress', () => {
   it.each<[string, LocationQuery, StrudelAddress]>([
     ['nothing', {}, { patternId: undefined, tabName: undefined }],
-    ['a pattern', { pattern: 'lift-off' }, { patternId: 'lift-off', tabName: undefined }],
+    ['a pattern', { pattern: 'korobeiniki' }, { patternId: 'korobeiniki', tabName: undefined }],
     ['a tab', { tab: 'export' }, { patternId: undefined, tabName: 'export' }],
     ['a mode', { mode: 'flow' }, { patternId: undefined, tabName: undefined, modeName: 'flow' }],
     ['the advanced Instrument tab', { advanced: '1' }, { advancedName: '1' }],
@@ -14,8 +14,8 @@ describe('readStrudelAddress', () => {
     ['the demo input', { demo: '1' }, { demoName: '1' }],
     [
       'a pattern and a tab',
-      { pattern: 'lift-off', tab: 'export' },
-      { patternId: 'lift-off', tabName: 'export' }
+      { pattern: 'korobeiniki', tab: 'export' },
+      { patternId: 'korobeiniki', tabName: 'export' }
     ],
     [
       'the first of a repeated key',
@@ -99,7 +99,7 @@ describe('readLegacyStrudelAnchor', () => {
   it.each<[string, string, StrudelAddress | null]>([
     ['no anchor', '', null],
     ['a tab', '#export', { tabName: 'export' }],
-    ['a pattern', '#lift-off', { patternId: 'lift-off' }],
+    ['a pattern', '#korobeiniki', { patternId: 'korobeiniki' }],
     ['an encoded pattern', '#saved-night%20drive', { patternId: 'saved-night drive' }]
   ])('reads %s', (_case, hash, expectedAddress) => {
     // Arrange

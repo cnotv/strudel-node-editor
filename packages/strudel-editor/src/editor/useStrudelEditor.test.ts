@@ -1176,7 +1176,7 @@ describe('useStrudelEditor', () => {
 
     // Assert
     expect(tuneCount).toBe(ELECTRO_TUNES.length)
-    expect(electroTunes.map((tune) => tune.id)).toContain('lift-off')
+    expect(electroTunes.map((tune) => tune.id)).toContain('korobeiniki')
     expect(electroTunes.map((tune) => tune.label)).toEqual(ELECTRO_TUNES.map((tune) => tune.label))
   })
 
@@ -1365,6 +1365,24 @@ describe('ELECTRO_TUNES', () => {
       expect(hasCode).toBe(true)
     }
   )
+
+  it.each([
+    ['korobeiniki', 'square'],
+    ['bella-ciao', 'gm_acoustic_guitar_nylon'],
+    ['when-the-saints', 'gm_trumpet'],
+    ['drunken-sailor', 'gm_fiddle']
+  ])('"%s" is copyleft and has bass, piano and %s tracks', (tuneId, melodySound) => {
+    // Arrange
+    const code = ELECTRO_TUNES.find((tune) => tune.id === tuneId)?.code ?? ''
+
+    // Act
+    const soundNames = [...code.matchAll(/\.s\("([_a-z]+)"\)/g)].map((match) => match[1])
+
+    // Assert
+    expect(code).toContain('CC BY-SA 4.0')
+    expect(soundNames).toEqual(expect.arrayContaining(['piano', melodySound]))
+    expect(soundNames.some((name) => name.includes('bass'))).toBe(true)
+  })
 
   it('keeps every electro tune id unique', () => {
     // Arrange

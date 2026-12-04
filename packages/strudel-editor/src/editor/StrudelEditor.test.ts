@@ -338,7 +338,22 @@ describe('StrudelEditor view', () => {
       'Late Fusion (jazz funk)',
       'Psy Funk Jazz (psytrance funk jazz)',
       'Doom Thrash Psy (psytrance doom thrash)',
-      'Black Neon (drum and bass synthwave)'
+      'Black Neon (drum and bass synthwave)',
+      'Velvet Hours (neo-soul)',
+      'After Midnight Call (quiet storm)',
+      'River of Mercy (gospel ballad)',
+      'Blue Lantern (cool jazz ballad)',
+      'Rooftop Strut (jazz-funk)',
+      'Last Train Blues (slow blues)',
+      'Mare Calma (bossa nova)',
+      'Rainy Desk (lo-fi hip-hop)',
+      'Corner Crate (boom-bap jazz rap)',
+      'Drowned Streetlight (trip-hop)',
+      'Paper Letters (soft rock ballad)',
+      'Slow Snowfall (dream pop)',
+      'County Line (country ballad)',
+      'Sweet Harbour (roots reggae)',
+      'Echo Chamber (dub)'
     ])
   })
 

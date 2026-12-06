@@ -28,7 +28,7 @@ composing habits the editor's own songs use.
 | [Music Hack Space, live coding in Strudel with Lizzie Wilson](https://musichackspace.org/courses/live-coding-compositions-in-strudel) | A paid course on building compositions live                                         |
 | [Hackaday on live coding techno](https://hackaday.com/2025/10/16/live-coding-techno-with-strudel)                                     | A short overview of why the pattern model works                                     |
 
-Watch one Switch Angel video after chapter 5. You will recognise every move: a few lines,
+Watch one Switch Angel video after chapter 6. You will recognise every move: a few lines,
 a filter that opens, a layer added every few bars.
 
 ## Chapter 1: the cycle
@@ -121,13 +121,161 @@ A melody that sticks has three parts:
    the line a fifth up and a little late.
 3. **Rests.** Phrases breathe. A line that never stops is a scale run, not a melody.
 
-Pick the scale for the mood: `minor` and `dorian` for dark and cool, `major` for bright,
-`pentatonic` when you cannot go wrong, `phrygian` for tense and Eastern.
+Which scale to pick, and why, is the next chapter.
 
 **Exercise.** Write a four note motif, then play it again one step higher on the second bar
 with `.add`.
 
-## Chapter 5: harmony and the chord plan
+## Chapter 5: scales and modes
+
+A scale is the set of notes a song is allowed to use. Choose it before you write a note, because
+it sets the mood more than the tempo or the sound does.
+
+### A mode is a scale with a different home
+
+Play the white keys from C to C and you have C major: C D E F G A B. Play the same keys from D
+to D and you have **D dorian**: D E F G A B C. Same notes, different home note, different
+feeling. Starting on each of the seven notes gives the seven modes.
+
+| Mode              | Steps from the root | Against plain major or minor | Mood                       | Reach for it in                               |
+| ----------------- | ------------------- | ---------------------------- | -------------------------- | --------------------------------------------- |
+| `ionian` (major)  | 1 2 3 4 5 6 7       | the major scale              | bright, settled            | pop, folk, bright house, children's tunes     |
+| `dorian`          | 1 2 b3 4 5 6 b7     | minor with a raised 6th      | cool, soulful, hopeful     | funk, jazz, house, soul, lofi, boom bap       |
+| `phrygian`        | 1 b2 b3 4 5 b6 b7   | minor with a lowered 2nd     | dark, tense, Spanish       | doom, metal, psytrance, flamenco, film menace |
+| `lydian`          | 1 2 3 #4 5 6 7      | major with a raised 4th      | floating, wonder           | film scores, ambient, dream pop               |
+| `mixolydian`      | 1 2 3 4 5 6 b7      | major with a lowered 7th     | relaxed, bluesy, swagger   | funk, blues rock, reggae, Celtic tunes        |
+| `aeolian` (minor) | 1 2 b3 4 5 b6 b7    | the natural minor scale      | sad, serious               | techno, trance, synthwave, trap, ballads      |
+| `locrian`         | 1 b2 b3 4 b5 b6 b7  | minor with a lowered 5th     | unstable, no place to rest | rarely a home; a tense passage in metal       |
+
+A `b` before a number means a semitone lower than in the major scale, a `#` a semitone higher.
+
+Other scales you will meet:
+
+| Scale                      | Strudel name          | Sound                                     | Reach for it in                       |
+| -------------------------- | --------------------- | ----------------------------------------- | ------------------------------------- |
+| major pentatonic (5 notes) | `C:major:pentatonic`  | open, happy, no wrong notes               | folk, country, easy hooks             |
+| minor pentatonic (5 notes) | `A:minor:pentatonic`  | rock and blues, safe                      | stoner rock, blues, doom riffs        |
+| blues                      | `A:blues`             | minor pentatonic plus a bent fifth        | blues, rock, funk bass lines          |
+| harmonic minor             | `A:harmonic:minor`    | minor with a raised 7th, dramatic         | trance arpeggios, neoclassical, tango |
+| phrygian dominant          | `E:phrygian:dominant` | Arabic or flamenco, a major 3rd over a b2 | psytrance leads, surf, film exotica   |
+| melodic minor              | `A:melodic:minor`     | minor that sounds smooth going up         | jazz solos, thrillers                 |
+| whole tone                 | `C:whole:tone`        | dreamy, no home note                      | dream sequences, transitions          |
+
+In a scale name Strudel wants a colon where the name has a space, so `minor pentatonic`
+becomes `minor:pentatonic`.
+
+### Hear the difference
+
+Keep the root and change one word. This is the fastest way to learn the modes.
+
+```js
+$: n('0 2 4 6 4 2 0 -1').scale('D:dorian').s('sawtooth').lpf(1800)
+```
+
+Replace `dorian` with `aeolian`, then `phrygian`, then `lydian`. Only one or two notes move,
+and the whole mood moves with them. D dorian has a B natural; D aeolian has a Bb; D phrygian
+has an Eb and a Bb.
+
+### Which one to choose
+
+Ask what you want the listener to feel, then take the first match:
+
+- **Minor, but not sad.** Dorian. It is the minor mode with a lift.
+- **Menacing, heavy, hypnotic.** Phrygian. The note a semitone above the root does the work.
+- **Major, but not cheesy.** Mixolydian for swagger, lydian for wonder.
+- **Sad, serious, driving.** Aeolian, the plain minor scale.
+- **No idea yet.** Minor pentatonic. Five notes, nothing clashes.
+- **A hook that sounds exotic.** Harmonic minor or phrygian dominant, sparingly.
+
+By style, as a tendency and not a rule:
+
+| Style              | First choice               | Second choice                |
+| ------------------ | -------------------------- | ---------------------------- |
+| Funk               | dorian, mixolydian         | blues                        |
+| Jazz               | dorian, mixolydian         | lydian                       |
+| House              | dorian, aeolian            | minor pentatonic             |
+| Techno             | aeolian, phrygian          | minor pentatonic             |
+| Trance             | aeolian                    | harmonic minor               |
+| Psytrance          | phrygian                   | harmonic minor               |
+| Doom, stoner rock  | minor pentatonic, phrygian | blues, aeolian               |
+| Synthwave          | aeolian                    | ionian                       |
+| Lofi, boom bap     | dorian                     | ionian with major 7th chords |
+| Reggae, dub        | aeolian                    | mixolydian                   |
+| Cinematic, ambient | lydian, aeolian            | whole tone                   |
+| Pop                | ionian, aeolian            | mixolydian                   |
+
+### Why it works
+
+Every mode has a **characteristic note**, the one that differs from plain major or minor. That
+note is what the ear hears as the mode:
+
+- dorian: the natural 6th over a minor chord (a B over D minor)
+- phrygian: the b2 (an F over E)
+- lydian: the #4 (an F# over C)
+- mixolydian: the b7 (an F over G)
+
+Use it on purpose. Land on it, make it the top note of the hook, or play a chord built on it.
+Each mode also has a signature chord move, the same note turned into harmony:
+
+| Mode       | Signature move                      | Example in a key |
+| ---------- | ----------------------------------- | ---------------- |
+| dorian     | minor chord up to the major IV      | `Dm9` to `G13`   |
+| phrygian   | root up a semitone to the major bII | `Em` to `F`      |
+| lydian     | root up a tone to the major II      | `Cmaj7` to `D`   |
+| mixolydian | root down a tone to the major bVII  | `G` to `F`       |
+| aeolian    | bVI then bVII                       | `Am` `F` `G`     |
+
+A mode is made by the chords and the melody together. If the melody uses D dorian but the chords
+go `Dm` then `Bb`, the Bb pulls the ear to aeolian. Keep the chords and the scale in one mode.
+
+The three songs in this editor use them this way: Psy Funk Jazz stays in D dorian (`Dm9 G13
+Cmaj9 Fmaj7` are all D dorian chords), Acid Doom's `Em` to `F` is the phrygian bII, and Uptown
+Strut's `A9 E9 B9` are all dominant chords, the mixolydian and blues family.
+
+### Write it in Strudel
+
+`n()` plays steps of a scale, counted from 0 at the root. `7` is an octave up, negative numbers
+go below the root. Put the octave in the scale name: `D2:dorian` for a bass, `D4:dorian` for a
+lead.
+
+Name the mode once, then derive everything from it, as you did with the chord plan:
+
+```js
+setcpm(100 / 4)
+const mode = 'dorian'
+
+$: n('0 ~ 0 4 ~ 0 -3 ~')
+  .scale('D2:' + mode)
+  .s('sawtooth')
+  .lpf(500) // bass
+$: n('0 2 4 6 4 2 0 -1')
+  .scale('D4:' + mode)
+  .s('gm_epiano1')
+  .room(0.3) // lead
+$: chord('<Dm9 G13 Cmaj9 Fmaj7>').voicing().s('gm_epiano1').gain(0.4) // chords in the same mode
+```
+
+Change `"dorian"` to `"phrygian"` and the bass and lead both move together; then change the
+chord line to match (`Dm Eb`, for example) so the harmony agrees.
+
+More ways to use it:
+
+- **Change mode inside the song** for a section contrast. The scale is a pattern, so
+  `.scale("<D:dorian D:aeolian>/4")` plays four bars in dorian, then four in aeolian.
+  Going from dorian to aeolian darkens a section; going the other way brightens it.
+- **Move a motif along the scale** with `scaleTranspose`:
+  `n("0 2 4").scale("D:dorian").scaleTranspose("<0 2 -1 1>")` plays the same shape from a new
+  step each bar and keeps every note in key.
+- **Use the pentatonic as a safety net.** `n("0 1 2 3 4").scale("D:minor:pentatonic")` never
+  clashes with the chords above it.
+- **Spell the key in the chord plan too.** Chords from the same mode (the table above) keep
+  bass, lead and pad in agreement.
+
+**Exercise.** Write one four bar motif in D dorian, then play it in `phrygian`, `lydian` and
+`aeolian` by changing one word. Write one sentence for each on what changed. Then pick a
+style from the table, choose its first scale and write the signature chord move for it.
+
+## Chapter 6: harmony and the chord plan
 
 This is the habit that separates songs from loops: **write the chord plan once and derive
 everything from it.**
@@ -157,7 +305,7 @@ Extended chords (`9`, `13`, `maj9`) sound jazzy. Plain triads sound like pop and
 **Exercise.** Make a four bar plan, then write a pad, a bass and an arpeggio from it without
 typing a note name twice.
 
-## Chapter 6: bass
+## Chapter 7: bass
 
 The bass decides whether the track feels alive. Three rules:
 
@@ -177,7 +325,7 @@ note('e1 ~ ~ e2 ~ ~ e1 ~ b1 ~ d2 ~ e2 ~ g1 g#1').s('gm_slap_bass_1')
 
 **Exercise.** Take the beat from chapter 3 and write a bass that never plays on a kick hit.
 
-## Chapter 7: sound design and movement
+## Chapter 8: sound design and movement
 
 A sound that never changes gets boring in eight seconds. Three tools make it move.
 
@@ -199,7 +347,7 @@ Also try `pan`, `distort`, `crush`, and `jux(rev)` for a stereo trick.
 **Exercise.** Give a saw bass a slow filter sweep, then give a second copy of it a faster one
 at a quieter gain.
 
-## Chapter 8: transform a pattern
+## Chapter 9: transform a pattern
 
 Instead of writing a new bar, bend the one you have.
 
@@ -219,7 +367,7 @@ four bar loop stays interesting for thirty.
 
 **Exercise.** Add a fill to the kick with `.every(8, ...)`.
 
-## Chapter 9: form
+## Chapter 10: form
 
 A song is sections that differ. Everything so far made a loop; form is what makes it a song.
 
@@ -251,7 +399,7 @@ unfinished.
 **Exercise.** Write a 32 bar song as four sections of eight, with the drums in from bar 1 and
 the lead only in the last two sections.
 
-## Chapter 10: mix and finish
+## Chapter 11: mix and finish
 
 - **Gain budget.** Eight loud layers clip. Set the kick and bass loudest, pads and leads
   quiet (`.gain(.3)`), then lower the whole stack with a final `.gain(.3)`.
@@ -263,7 +411,7 @@ the lead only in the last two sections.
   spectrogram, so you can inspect a mix without playing it. See
   [Checking a sound without listening](./sound-check.md).
 
-## Chapter 11: three songs taken apart
+## Chapter 12: three songs taken apart
 
 Open each in the editor's Songs drawer and mute one `$:` block at a time. Listen for what
 each layer adds.
@@ -302,7 +450,7 @@ Fmaj7`), clavinet style chops and an electric piano lead.
 - **Ghost notes.** A sixteenth snare line is almost silent, with only a few steps at gain
   `.15` to `.2`.
 
-## Chapter 12: write your own
+## Chapter 13: write your own
 
 Use this order every time. Each step is a small, testable thing.
 

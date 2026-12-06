@@ -1,3 +1,0 @@
-// lead: sawtooth
-setcpm(100/4)
-$: n("0 2 4 7 4 2").scale("D4:dorian").s("sawtooth").lpf(1800).decay(.2).sustain(.2).gain(.35).off(1/8, x => x.add(4)).room(.2)

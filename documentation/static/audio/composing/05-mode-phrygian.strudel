@@ -1,4 +1,0 @@
-// lead: sawtooth, drone: sawtooth
-setcpm(90/4)
-$: n("0 2 4 6 4 2 0 -1").scale("D4:phrygian").s("sawtooth").lpf(1800).decay(.25).sustain(.2).gain(.3).room(.2)
-$: note("d2").s("sawtooth").lpf(300).gain(.5)

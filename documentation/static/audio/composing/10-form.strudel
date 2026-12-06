@@ -1,7 +1,0 @@
-// drums: RolandTR909, bass: sawtooth
-setcpm(120/4)
-const kick = s("bd*4").bank("RolandTR909").gain(.9)
-const groove = stack(kick, s("~ sd").bank("RolandTR909").gain(.6))
-$: arrange([2, silence], [4, groove], [2, silence], [4, groove])
-$: s("hh*8").bank("RolandTR909").gain(.35).mask("<0 0 1 1 1 1 0 0 1 1 1 1>")
-$: arrange([4, silence], [4, note("<e2 g2>").s("sawtooth").lpf(500).gain(.5)], [4, note("<e2 g2>").s("sawtooth").lpf(500).gain(.5)])

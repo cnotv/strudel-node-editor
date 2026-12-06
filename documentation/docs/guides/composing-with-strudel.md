@@ -11,6 +11,8 @@ Jazz) and give you a method for writing your own.
 
 Press `ctrl+enter` to play and `ctrl+.` to stop. Every example is meant to be changed.
 
+A condensed 18 page version with one exercise per page is a [PDF mini book](/files/compose-with-strudel.pdf).
+
 ## Where this course comes from
 
 Nothing here replaces the sources below. This page orders them into one path and adds the

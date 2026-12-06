@@ -1,0 +1,5 @@
+// pad: gm_string_ensemble_1, bass: square
+setcpm(110/4)
+const plan = "<Em F Em Bb>"
+$: chord(plan).dict("ireal").voicing().s("gm_string_ensemble_1").gain(.4)
+$: plan.rootNotes(2).struct("x ~ ~ x x ~ ~ ~").note().s("square").lpf(600).gain(.5)

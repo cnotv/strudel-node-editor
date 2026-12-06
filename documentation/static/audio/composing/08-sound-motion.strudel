@@ -1,0 +1,3 @@
+// bass: sawtooth
+setcpm(100/4)
+$: note("<d2 g2 c2 f2>").s("sawtooth").lpf(sine.range(250,1400).slow(8)).lpq(8).decay(.12).sustain(0).gain(.7).struct("[~ x x x]*4")

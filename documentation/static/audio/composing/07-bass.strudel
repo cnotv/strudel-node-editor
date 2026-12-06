@@ -1,0 +1,5 @@
+// drums: RolandTR909, bass: sawtooth
+setcpm(145/4)
+const plan = "<Em F Em Bb>"
+$: s("bd*4").bank("RolandTR909").gain(.9)
+$: plan.rootNotes(2).struct("[~ x x x]*4").note().s("sawtooth").lpf(450).gain(.6)

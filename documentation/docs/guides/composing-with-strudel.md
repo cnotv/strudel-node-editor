@@ -2,6 +2,8 @@
 sidebar_position: 34
 ---
 
+import AudioExample from '@site/src/components/AudioExample'
+
 # Composing with Strudel: from first beat to finished song
 
 A course for a person who wants to write songs, not just loops. Each chapter teaches one
@@ -53,6 +55,10 @@ setcpm(120 / 4) // 120 BPM, one bar per cycle
 Counting in bars is the habit that makes arrangement easy later: "eight cycles" means "eight
 bars".
 
+**Listen.**
+
+<AudioExample name="01-cycle" label="A kick and snare with eight hi hats in one cycle" />
+
 **Exercise.** Make `s("bd sd")` play twice as many sounds without typing another word, using
 `.fast(2)`. Then undo it and use `*2` inside the quotes instead.
 
@@ -80,6 +86,10 @@ Use them late in a song for life, never in the groove that has to hold.
 The `< >` bracket is the most useful one for composing. `"<A9 A9 E9 E9>"` is a four bar chord
 plan in one line.
 
+**Listen.**
+
+<AudioExample name="02-mini-notation" label="A Euclidean kick, an offbeat hat and a chord note per cycle" />
+
 **Exercise.** Write a hi hat that plays eight steps, with the fourth and eighth as rests, then
 turn it into an offbeat hat with `[~ hh]*4`.
 
@@ -103,6 +113,10 @@ What makes it groove rather than tick:
 - **Swing.** `.swingBy(1/3, 4)` pushes the off steps late.
 - **Space.** Leave steps empty. Drums that fill every slot leave no room for the bass.
 
+**Listen.**
+
+<AudioExample name="03-drums" label="The beat from this chapter, with ghost snares and hat accents" />
+
 **Exercise.** Write a half time beat: kick on 1, snare on 3, hats on every eighth, and one
 ghost snare at gain `.15`.
 
@@ -124,6 +138,10 @@ A melody that sticks has three parts:
 3. **Rests.** Phrases breathe. A line that never stops is a scale run, not a melody.
 
 Which scale to pick, and why, is the next chapter.
+
+**Listen.**
+
+<AudioExample name="04-melody" label="A dorian motif with a shifted copy layered on it" />
 
 **Exercise.** Write a four note motif, then play it again one step higher on the second bar
 with `.add`.
@@ -177,6 +195,16 @@ $: n('0 2 4 6 4 2 0 -1').scale('D:dorian').s('sawtooth').lpf(1800)
 Replace `dorian` with `aeolian`, then `phrygian`, then `lydian`. Only one or two notes move,
 and the whole mood moves with them. D dorian has a B natural; D aeolian has a Bb; D phrygian
 has an Eb and a Bb.
+
+**Listen.** The same eight note motif over a D drone, one mode at a time:
+
+<AudioExample name="05-mode-dorian" label="D dorian: minor with a lift" />
+
+<AudioExample name="05-mode-aeolian" label="D aeolian: plain minor" />
+
+<AudioExample name="05-mode-phrygian" label="D phrygian: dark, tense" />
+
+<AudioExample name="05-mode-lydian" label="D lydian: floating" />
 
 ### Which one to choose
 
@@ -304,6 +332,10 @@ Progressions worth stealing:
 
 Extended chords (`9`, `13`, `maj9`) sound jazzy. Plain triads sound like pop and rock.
 
+**Listen.**
+
+<AudioExample name="06-harmony" label="A pad and a bass, both read from one chord plan" />
+
 **Exercise.** Make a four bar plan, then write a pad, a bass and an arpeggio from it without
 typing a note name twice.
 
@@ -324,6 +356,10 @@ plan.rootNotes(2).struct('[~ x x x]*4').note().s('sawtooth').lpf(450)
 // funk slap bass: a written line with octave jumps and passing notes
 note('e1 ~ ~ e2 ~ ~ e1 ~ b1 ~ d2 ~ e2 ~ g1 g#1').s('gm_slap_bass_1')
 ```
+
+**Listen.**
+
+<AudioExample name="07-bass" label="A psytrance rolling bass between the kicks" />
 
 **Exercise.** Take the beat from chapter 3 and write a bass that never plays on a kick hit.
 
@@ -346,6 +382,10 @@ and none on the kick and bass.
 
 Also try `pan`, `distort`, `crush`, and `jux(rev)` for a stereo trick.
 
+**Listen.**
+
+<AudioExample name="08-sound-motion" label="A bass with a slow filter sweep over eight bars" />
+
 **Exercise.** Give a saw bass a slow filter sweep, then give a second copy of it a faster one
 at a quieter gain.
 
@@ -366,6 +406,10 @@ Instead of writing a new bar, bend the one you have.
 
 `.every(4, x => x.fast(2))` on a hi hat gives a fill every fourth bar for free. This is how a
 four bar loop stays interesting for thirty.
+
+**Listen.**
+
+<AudioExample name="09-transform" label="A fill every fourth bar and a doubled kick, from one bar each" />
 
 **Exercise.** Add a fill to the kick with `.every(8, ...)`.
 
@@ -398,6 +442,10 @@ What makes sections feel different:
 Always write an ending: a last chord, a fill, or a dropout. A loop that simply stops is
 unfinished.
 
+**Listen.**
+
+<AudioExample name="10-form" label="A twelve bar version of the form: intro, groove, break, drop" />
+
 **Exercise.** Write a 32 bar song as four sections of eight, with the drums in from bar 1 and
 the lead only in the last two sections.
 
@@ -412,6 +460,10 @@ the lead only in the last two sections.
 - **Check muted.** `node scripts/strudel-check.mjs` renders a pattern and writes a
   spectrogram, so you can inspect a mix without playing it. See
   [Checking a sound without listening](./sound-check.md).
+
+**Listen.**
+
+<AudioExample name="11-mix" label="A stacked mix with the gain lowered so nothing clips" />
 
 ## Chapter 12: three songs taken apart
 

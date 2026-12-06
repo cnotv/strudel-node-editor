@@ -1,0 +1,6 @@
+// drums: RolandTR909
+setcpm(100/4)
+$: s("bd ~ ~ bd ~ ~ bd ~").bank("RolandTR909").gain(.9)
+$: s("~ sd ~ sd").bank("RolandTR909").gain(.8)
+$: s("sd*16").bank("RolandTR909").gain("0 0 0 0 0 .15 0 .1 0 .15 0 0 0 .1 .15 0")
+$: s("hh*16").bank("RolandTR909").gain("[.5 .25 .4 .25]*4")

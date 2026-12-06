@@ -1,0 +1,5 @@
+// drums: RolandTR909, chord: sawtooth
+setcpm(120/4)
+$: s("bd(3,8)").bank("RolandTR909")
+$: s("[~ hh]*4").bank("RolandTR909").gain(.5)
+$: note("<c3 e3 g3 b3>").s("sawtooth").lpf(1200).decay(.3).sustain(0).gain(.5)

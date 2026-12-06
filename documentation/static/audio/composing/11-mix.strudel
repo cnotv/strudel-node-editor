@@ -1,0 +1,8 @@
+// drums: RolandTR909, bass: sawtooth, pad: gm_string_ensemble_1
+setcpm(110/4)
+$: stack(
+  s("bd*4").bank("RolandTR909").gain(.9),
+  s("hh*16").bank("RolandTR909").hpf(6000).gain(.2),
+  note("<a1 f1>").s("sawtooth").lpf(400).gain(.6),
+  chord("<Am F>").voicing().s("gm_string_ensemble_1").gain(.3)
+).gain(.5)

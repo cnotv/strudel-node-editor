@@ -4,6 +4,7 @@ import * as rootEntry from './index'
 
 const HELPER_EXPORTS = [
   'STRUDEL_SAVED_CODE_STORAGE_KEY',
+  'STRUDEL_SONGS',
   'readStrudelAddress',
   'playStrudelSong',
   'readStrudelNoteBars',
@@ -41,6 +42,20 @@ describe('package entries', () => {
       // Assert
       expect(inRoot).toBe(true)
       expect(inHelpers).toBe(false)
+    }
+  )
+
+  it.each(['dust-and-diesel', 'sun-bleached', 'rust-and-rain', 'paper-skies'])(
+    'ships the rock song %s in the helpers entry songs',
+    (songId) => {
+      // Arrange
+      const songIds = helpersEntry.STRUDEL_SONGS.map((song) => song.id)
+
+      // Act
+      const isShipped = songIds.includes(songId)
+
+      // Assert
+      expect(isShipped).toBe(true)
     }
   )
 })

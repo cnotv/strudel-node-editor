@@ -1,5 +1,5 @@
 import { guardSpeechVoices } from './guardSpeechVoices'
-import { resumeOnTap } from '@webgamekit/bass-midi'
+import { requestPlaybackAudioSession, resumeOnTap, unlockAudio } from '@webgamekit/bass-midi'
 import { createPinia, getActivePinia } from 'pinia'
 import type { Pinia } from 'pinia'
 import {
@@ -123,23 +123,6 @@ const seekScheduler = (scheduler: unknown, cycle: number): void => {
   Reflect.set(scheduler, 'lastBegin', cycle)
   Reflect.set(scheduler, 'num_ticks_since_cps_change', 0)
 }
-// iOS mutes Web Audio while the ring switch is on silent unless the page declares itself a
-// player. Safari 17 added this switch; older browsers have no audioSession and keep the default.
-const requestPlaybackAudioSession = (): void => {
-  const audioSession: unknown = Reflect.get(navigator, 'audioSession')
-  if (isRecordModule(audioSession) && 'type' in audioSession) {
-    Reflect.set(audioSession, 'type', 'playback')
-  }
-}
-
-// Starting a one-sample silent sound is what older iOS needs, beyond resume(), to unlock audio.
-const playSilentSound = (audioContext: AudioContext): void => {
-  const source = audioContext.createBufferSource()
-  Reflect.set(source, 'buffer', audioContext.createBuffer(1, 1, audioContext.sampleRate || 22050))
-  source.connect(audioContext.destination)
-  source.start(0)
-}
-
 const readHapsFromStart = (
   pattern: unknown,
   cycleCount: number,
@@ -179,11 +162,11 @@ const unlockPageAudioContext = (): AudioContext | null => {
   }
   requestPlaybackAudioSession()
   const audioContext = pageAudio.context ?? new AudioContext()
-  // Reached without a tap, as when a host starts a song from a timer, a later tap unlocks it.
+  // Reached without a tap, as when a host starts a song from a timer or on load, the first tap
+  // anywhere on the page runs this same unlock.
   if (pageAudio.context === null) resumeOnTap(audioContext)
   pageAudio.context = audioContext
-  void audioContext.resume()
-  playSilentSound(audioContext)
+  unlockAudio(audioContext)
   return audioContext
 }
 

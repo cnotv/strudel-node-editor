@@ -2,6 +2,8 @@ export { createBassMidi, listAudioInputs } from './createBassMidi'
 export { alignNotesToStart, createNotePairer, formatNoteLog, midiToNoteName } from './noteEvents'
 export { createWasmDetector } from './wasmDetector'
 export { resumeOnTap } from './resumeOnTap'
+export { requestPlaybackAudioSession, unlockAudio } from './unlockAudio'
+export type { UnlockableAudioContext } from './unlockAudio'
 export {
   formatBassNote,
   formatFretPosition,

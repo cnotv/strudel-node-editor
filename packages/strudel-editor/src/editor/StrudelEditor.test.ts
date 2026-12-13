@@ -826,7 +826,7 @@ describe('host events', () => {
     const queue = wrapper.find('[aria-label="Queue"]')
     expect(queue.text()).toContain(ELECTRO_TUNES[0].label)
     expect(readEditorCode(wrapper)).toBe(codeBefore)
-    await queue.find('button').trigger('click')
+    await queue.find('button[aria-label^="Remove"]').trigger('click')
     expect(wrapper.find('[aria-label="Queue"]').exists()).toBe(false)
   })
 
@@ -843,5 +843,21 @@ describe('host events', () => {
 
     // Assert
     expect(wrapper.find('[aria-label="Queue"]').text()).toContain(ELECTRO_TUNES[0].label)
+  })
+
+  it('plays a queued song when its entry is clicked', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await router.replace('/?tab=import')
+    await vi.waitFor(() => {
+      expect(wrapper.findComponent(PatternLibrary).exists()).toBe(true)
+    })
+    await wrapper.find(`[aria-label="Queue ${ELECTRO_TUNES[0].label}"]`).trigger('click')
+
+    // Act
+    await wrapper.find('[aria-label="Queue"] .strudel-patterns__link').trigger('click')
+
+    // Assert
+    await vi.waitFor(() => expect(readEditorCode(wrapper)).toBe(ELECTRO_TUNES[0].code))
   })
 })

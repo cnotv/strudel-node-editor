@@ -110,6 +110,7 @@ const {
   queuePattern,
   removeQueuedPattern,
   skipSong,
+  playQueuedPattern,
   logEntries,
   appendLog,
   activeTab,
@@ -461,6 +462,11 @@ const onSkipRequested = (step: -1 | 1): void => {
   void skipSong(step)
 }
 
+const onQueuedPicked = (queueIndex: number): void => {
+  rewind()
+  void playQueuedPattern(queueIndex)
+}
+
 const onStopRequested = (): void => {
   void stopPattern()
   rewind()
@@ -758,6 +764,7 @@ onBeforeUnmount(() => {
             :queue-position="queuePosition"
             @queue="queuePattern"
             @unqueue="removeQueuedPattern"
+            @play-queued="onQueuedPicked"
             @select="onPatternSelected"
             @delete="onDeleteSavedPattern"
           />

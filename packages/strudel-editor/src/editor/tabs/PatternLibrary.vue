@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { ListPlus, Save, X } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import IconButton from '../../components/IconButton.vue'
+import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { STRUDEL_SONG_ORDER_STORAGE_KEY } from '../config'
 import {
@@ -40,6 +41,7 @@ const emit = defineEmits<{
   delete: [patternId: string]
   queue: [patternId: string]
   unqueue: [queueIndex: number]
+  playQueued: [queueIndex: number]
 }>()
 
 const route = useRoute()
@@ -193,11 +195,15 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
           :key="`${queueIndex}-${pattern.id}`"
           class="strudel-patterns__item"
         >
-          <span
-            class="strudel-patterns__link"
+          <Button
+            variant="ghost"
+            class="strudel-patterns__link strudel-patterns__queued"
             :aria-current="queueIndex === queuePosition ? 'true' : undefined"
-            >{{ pattern.label }}</span
+            :title="`Play ${pattern.label}`"
+            @click="emit('playQueued', queueIndex)"
           >
+            {{ pattern.label }}
+          </Button>
           <IconButton
             size="sm"
             :title="`Remove ${pattern.label} from the queue`"
@@ -360,7 +366,15 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
   transition: background-color 0.15s;
 }
 
-a.strudel-patterns__link:hover,
+/* The library button's own height and centring give way to the look of the song links. */
+.strudel-patterns__queued.strudel-patterns__link {
+  height: auto;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 400;
+}
+
+.strudel-patterns__link:hover,
 .strudel-patterns__link[aria-current='true'] {
   background: var(--color-secondary);
 }

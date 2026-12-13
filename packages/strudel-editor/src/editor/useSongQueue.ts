@@ -71,6 +71,7 @@ export const useSongQueue = (options: SongQueueOptions) => {
     queuePosition,
     queuePattern,
     removeQueuedPattern,
+    playAt,
     endSong,
     skipSong,
     hasNextSong

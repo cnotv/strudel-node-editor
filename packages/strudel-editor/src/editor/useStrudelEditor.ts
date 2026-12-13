@@ -102,6 +102,7 @@ type StrudelEditorState = StrudelTranscriptionState & {
   queuePosition: Ref<number>
   queuePattern: (patternId: string) => void
   removeQueuedPattern: (queueIndex: number) => void
+  playQueuedPattern: (queueIndex: number) => Promise<void>
   /** Plays the next or previous song in the queue. */
   skipSong: (step: -1 | 1) => Promise<void>
   /** The patterns saved under a name, newest first, as the patterns tab lists them. */
@@ -401,6 +402,7 @@ export const useStrudelEditor = (
     queuePattern: songQueue.queuePattern,
     removeQueuedPattern: songQueue.removeQueuedPattern,
     skipSong: songQueue.skipSong,
+    playQueuedPattern: songQueue.playAt,
     savedPatterns,
     savePattern,
     deleteSavedPattern,

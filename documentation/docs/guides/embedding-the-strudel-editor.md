@@ -130,7 +130,7 @@ saved under a name. A click loads and plays one. Shift+click, or the queue butto
 shows beside it, queues it instead. Once the playing pattern finishes its pass, looping or not,
 the queue takes over and plays in order. Songs stay queued after playing; with Loop on the queue
 starts over after the last one. With two or more queued, previous and next buttons beside Play
-step through it. The queue lasts for the visit. A host can list both, and save and delete like the editor does, from the
+step through it. Clicking a queued song plays it. The queue lasts for the visit. A host can list both, and save and delete like the editor does, from the
 helpers entry:
 
 ```ts

@@ -35,6 +35,7 @@ import IconButton from '../components/IconButton.vue'
 import { Toggle } from '../components/ui/toggle'
 import {
   FLOW_SYNC_DELAY_MS,
+  STRUDEL_MIN_QUEUE_TO_SKIP,
   STRUDEL_BEATS_PER_CYCLE,
   STRUDEL_DOCUMENTATION_URL,
   STRUDEL_OFFICIAL_DOCUMENTATION_URL,
@@ -104,6 +105,12 @@ const {
   errorMessage,
   examples,
   electroTunes,
+  queuedPatterns,
+  queuePosition,
+  queuePattern,
+  removeQueuedPattern,
+  skipSong,
+  playQueuedPattern,
   logEntries,
   appendLog,
   activeTab,
@@ -147,7 +154,13 @@ const {
   holdPlayingPosition,
   playingCode,
   playingSourceOffsets
-} = useStrudelEditor()
+} = useStrudelEditor({
+  // The address names the pattern on screen, so it follows the queue.
+  onQueueAdvance: (patternId) => {
+    editorMode.value = 'code'
+    void router.replace({ query: writeStrudelAddress(route.query, { patternId }) })
+  }
+})
 
 // A host-given code replaces the stored one; either way the host hears the code on screen.
 watch(
@@ -444,6 +457,16 @@ const onPlayRequested = (): void => {
   void playPattern()
 }
 
+const onSkipRequested = (step: -1 | 1): void => {
+  rewind()
+  void skipSong(step)
+}
+
+const onQueuedPicked = (queueIndex: number): void => {
+  rewind()
+  void playQueuedPattern(queueIndex)
+}
+
 const onStopRequested = (): void => {
   void stopPattern()
   rewind()
@@ -671,10 +694,12 @@ onBeforeUnmount(() => {
         :loop-enabled="loopEnabled"
         :is-playing="editorStatus === 'playing'"
         :is-loading="isLoading"
+        :can-skip="queuedPatterns.length >= STRUDEL_MIN_QUEUE_TO_SKIP"
         @seek="seekToCycle"
         @play="onPlayRequested"
         @pause="onPauseRequested"
         @stop="onStopRequested"
+        @skip="onSkipRequested"
         @update:loop-enabled="loopEnabled = $event"
         @update:volume="volume = $event"
         @select-note="onSelectTimelineNote"
@@ -735,6 +760,11 @@ onBeforeUnmount(() => {
             :examples="examples"
             :songs="electroTunes"
             :current-code="patternCode"
+            :queue="queuedPatterns"
+            :queue-position="queuePosition"
+            @queue="queuePattern"
+            @unqueue="removeQueuedPattern"
+            @play-queued="onQueuedPicked"
             @select="onPatternSelected"
             @delete="onDeleteSavedPattern"
           />

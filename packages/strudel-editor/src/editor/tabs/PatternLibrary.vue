@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Save, X } from 'lucide-vue-next'
+import { ListPlus, Save, X } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import IconButton from '../../components/IconButton.vue'
+import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { STRUDEL_SONG_ORDER_STORAGE_KEY } from '../config'
 import {
@@ -30,11 +31,17 @@ const props = defineProps<{
   examples: StrudelExample[]
   songs: StrudelExample[]
   currentCode: string
+  queue: StrudelExample[]
+  /** The queue entry playing or last played, or -1. */
+  queuePosition?: number
 }>()
 
 const emit = defineEmits<{
   select: [patternId: string]
   delete: [patternId: string]
+  queue: [patternId: string]
+  unqueue: [queueIndex: number]
+  playQueued: [queueIndex: number]
 }>()
 
 const route = useRoute()
@@ -155,15 +162,19 @@ const onPatternKeydown = (event: KeyboardEvent, patternId: string, patternIds: s
   storeSongOrder(nextPatternIds)
 }
 
-// The link's own navigation sets the address; loading here as well reloads a pattern already
-// in the address, which would otherwise not change. A modified or middle
+// Shift+click queues. The link's own navigation sets the address; loading here as well reloads a pattern already
+// in the address, which would otherwise not change. Any other modified or middle
 // click is left to the browser, to open the pattern in a new tab.
 const onPatternClick = (event: MouseEvent, patternId: string): void => {
-  const opensElsewhere =
-    event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-  if (!opensElsewhere) {
-    emit('select', patternId)
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey) {
+    return
   }
+  if (event.shiftKey) {
+    event.preventDefault()
+    emit('queue', patternId)
+    return
+  }
+  emit('select', patternId)
 }
 </script>
 
@@ -176,6 +187,34 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
       :aria-label="panel === 'music' ? 'Search music' : 'Search examples'"
       @update:model-value="searchQuery = String($event)"
     />
+    <section v-if="queue.length > 0" class="strudel-patterns__group" aria-label="Queue">
+      <h3 class="strudel-patterns__group-title">Queue ({{ queue.length }})</h3>
+      <ol class="strudel-patterns__list">
+        <li
+          v-for="(pattern, queueIndex) in queue"
+          :key="`${queueIndex}-${pattern.id}`"
+          class="strudel-patterns__item"
+        >
+          <Button
+            variant="ghost"
+            class="strudel-patterns__link strudel-patterns__queued"
+            :aria-current="queueIndex === queuePosition ? 'true' : undefined"
+            :title="`Play ${pattern.label}`"
+            @click="emit('playQueued', queueIndex)"
+          >
+            {{ pattern.label }}
+          </Button>
+          <IconButton
+            size="sm"
+            :title="`Remove ${pattern.label} from the queue`"
+            :aria-label="`Remove ${pattern.label} from the queue`"
+            @click="emit('unqueue', queueIndex)"
+          >
+            <X aria-hidden="true" />
+          </IconButton>
+        </li>
+      </ol>
+    </section>
     <section
       v-for="group in patternGroups"
       :key="group.id"
@@ -210,8 +249,8 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
             "
             :title="
               group.draggable && !isSearching
-                ? 'Drag to reorder. Alt+Arrow keys move it.'
-                : undefined
+                ? 'Shift+click queues it. Drag to reorder. Alt+Arrow keys move it.'
+                : 'Shift+click queues it.'
             "
             @click="onPatternClick($event, pattern.id)"
             @keydown="
@@ -225,6 +264,15 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
           >
             {{ pattern.label }}
           </RouterLink>
+          <IconButton
+            class="strudel-patterns__queue-button"
+            size="sm"
+            :title="`Queue ${pattern.label}`"
+            :aria-label="`Queue ${pattern.label}`"
+            @click="emit('queue', pattern.id)"
+          >
+            <ListPlus aria-hidden="true" />
+          </IconButton>
           <IconButton
             v-if="group.deletable"
             size="sm"
@@ -318,6 +366,14 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
   transition: background-color 0.15s;
 }
 
+/* The library button's own height and centring give way to the look of the song links. */
+.strudel-patterns__queued.strudel-patterns__link {
+  height: auto;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 400;
+}
+
 .strudel-patterns__link:hover,
 .strudel-patterns__link[aria-current='true'] {
   background: var(--color-secondary);
@@ -326,6 +382,13 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
 .strudel-patterns__link:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--color-ring);
+}
+
+/* A mouse comes with a keyboard, where Shift+click queues. */
+@media (pointer: fine) {
+  .strudel-patterns__queue-button {
+    display: none;
+  }
 }
 
 .strudel-patterns__empty {

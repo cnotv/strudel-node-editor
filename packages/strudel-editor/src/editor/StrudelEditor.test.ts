@@ -806,4 +806,58 @@ describe('host events', () => {
     // Assert
     expect(wrapper.emitted('saved')?.[0]).toEqual([[]])
   })
+
+  it('queues a song on shift+click and leaves the code on screen alone', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await router.replace('/?tab=import')
+    await vi.waitFor(() => {
+      expect(wrapper.findComponent(PatternLibrary).exists()).toBe(true)
+    })
+    const codeBefore = readEditorCode(wrapper)
+    const songLink = wrapper
+      .findAll('.strudel-patterns__link')
+      .find((link) => link.text() === ELECTRO_TUNES[0].label)
+
+    // Act
+    await songLink?.trigger('click', { button: 0, shiftKey: true })
+
+    // Assert
+    const queue = wrapper.find('[aria-label="Queue"]')
+    expect(queue.text()).toContain(ELECTRO_TUNES[0].label)
+    expect(readEditorCode(wrapper)).toBe(codeBefore)
+    await queue.find('button[aria-label^="Remove"]').trigger('click')
+    expect(wrapper.find('[aria-label="Queue"]').exists()).toBe(false)
+  })
+
+  it('queues a song from its queue button, for screens without a Shift key', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await router.replace('/?tab=import')
+    await vi.waitFor(() => {
+      expect(wrapper.findComponent(PatternLibrary).exists()).toBe(true)
+    })
+
+    // Act
+    await wrapper.find(`[aria-label="Queue ${ELECTRO_TUNES[0].label}"]`).trigger('click')
+
+    // Assert
+    expect(wrapper.find('[aria-label="Queue"]').text()).toContain(ELECTRO_TUNES[0].label)
+  })
+
+  it('plays a queued song when its entry is clicked', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await router.replace('/?tab=import')
+    await vi.waitFor(() => {
+      expect(wrapper.findComponent(PatternLibrary).exists()).toBe(true)
+    })
+    await wrapper.find(`[aria-label="Queue ${ELECTRO_TUNES[0].label}"]`).trigger('click')
+
+    // Act
+    await wrapper.find('[aria-label="Queue"] .strudel-patterns__link').trigger('click')
+
+    // Assert
+    await vi.waitFor(() => expect(readEditorCode(wrapper)).toBe(ELECTRO_TUNES[0].code))
+  })
 })

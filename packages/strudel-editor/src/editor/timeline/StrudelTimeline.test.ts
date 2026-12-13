@@ -419,3 +419,28 @@ describe('StrudelTimeline', () => {
     ])
   })
 })
+
+describe('StrudelTimeline song buttons', () => {
+  it.each([
+    ['Previous song', -1],
+    ['Next song', 1]
+  ])('asks for another song from %s', async (label, step) => {
+    // Arrange
+    const wrapper = mountTimeline({ canSkip: true })
+
+    // Act
+    await wrapper.find(`[aria-label="${label}"]`).trigger('click')
+
+    // Assert
+    expect(wrapper.emitted('skip')).toEqual([[step]])
+  })
+
+  it('offers no other song without a queue to step through', () => {
+    // Act
+    const wrapper = mountTimeline()
+
+    // Assert
+    expect(wrapper.find('[aria-label="Previous song"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Next song"]').exists()).toBe(false)
+  })
+})

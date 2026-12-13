@@ -14,6 +14,8 @@ import {
   Pause,
   Play,
   Repeat,
+  SkipBack,
+  SkipForward,
   Square,
   Timer
 } from 'lucide-vue-next'
@@ -48,6 +50,8 @@ const props = defineProps<{
   stepsPerCycle: number
   loopEnabled: boolean
   isPlaying: boolean
+  /** True while the queue holds enough songs to step between. */
+  canSkip?: boolean
   /** True while the sounds load after Play, so the button shows progress instead of a dead click. */
   isLoading?: boolean
 }>()
@@ -57,6 +61,7 @@ const emit = defineEmits<{
   play: []
   pause: []
   stop: []
+  skip: [step: -1 | 1]
   'update:loopEnabled': [enabled: boolean]
   'update:volume': [volume: number]
   selectNote: [ranges: StrudelSourceRange[], laneName: string]
@@ -290,6 +295,17 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   <section class="strudel-timeline" aria-label="Timeline">
     <div class="strudel-timeline__controls">
       <IconButton
+        v-if="canSkip"
+        size="sm"
+        variant="ghost"
+        title="Previous song"
+        aria-label="Previous song"
+        :disabled="isLoading"
+        @click="emit('skip', -1)"
+      >
+        <SkipBack aria-hidden="true" />
+      </IconButton>
+      <IconButton
         size="sm"
         variant="ghost"
         :title="playPauseLabel"
@@ -301,6 +317,17 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
         <LoaderCircle v-if="isLoading" class="strudel-timeline__spinner" aria-hidden="true" />
         <Pause v-else-if="isPlaying" aria-hidden="true" />
         <Play v-else aria-hidden="true" />
+      </IconButton>
+      <IconButton
+        v-if="canSkip"
+        size="sm"
+        variant="ghost"
+        title="Next song"
+        aria-label="Next song"
+        :disabled="isLoading"
+        @click="emit('skip', 1)"
+      >
+        <SkipForward aria-hidden="true" />
       </IconButton>
       <IconButton
         size="sm"

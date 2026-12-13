@@ -18,13 +18,18 @@ const buildPlayback = (cycle = 0, loopBars: number | null = 4): StrudelPlayback 
   setVolume: vi.fn()
 })
 
-const buildTimeline = (playback: StrudelPlayback | null, status: StrudelEditorStatus = 'idle') => {
+const buildTimeline = (
+  playback: StrudelPlayback | null,
+  status: StrudelEditorStatus = 'idle',
+  hasNextSong: () => boolean = () => false
+) => {
   const editorStatus = ref<StrudelEditorStatus>(status)
   const frameCallbacks: (() => void)[] = []
   const onSongEnd = vi.fn()
   const timeline = useStrudelTimeline({
     editorStatus,
     onSongEnd,
+    hasNextSong,
     getPlayback: () => playback,
     requestFrame: (callback) => frameCallbacks.push(callback),
     cancelFrame: vi.fn()
@@ -257,4 +262,33 @@ describe('useStrudelTimeline', () => {
     expect(onSongEnd).not.toHaveBeenCalled()
     expect(timeline.playheadCycle.value).toBe(3.9)
   })
+
+  it.each([
+    { cycles: [1, 3.9], endings: 0 },
+    { cycles: [3.9, 4.1, 4.2], endings: 1 },
+    { cycles: [9, 9.5], endings: 0 }
+  ])(
+    'ends a looping song for the next queued one only when a pass finishes, at $cycles',
+    async ({ cycles, endings }) => {
+      // Arrange
+      const playback = buildPlayback(0, 4)
+      const { timeline, editorStatus, runFrame, onSongEnd } = buildTimeline(
+        playback,
+        'idle',
+        () => true
+      )
+      timeline.measurePlayedPattern()
+      editorStatus.value = 'playing'
+      await nextTick()
+
+      // Act
+      cycles.forEach((cycle) => {
+        vi.mocked(playback.readPosition).mockReturnValue({ cycle, cyclesPerSecond: 0.75 })
+        runFrame()
+      })
+
+      // Assert
+      expect(onSongEnd).toHaveBeenCalledTimes(endings)
+    }
+  )
 })

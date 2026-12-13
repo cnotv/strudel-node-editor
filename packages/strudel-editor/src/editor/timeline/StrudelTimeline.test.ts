@@ -419,3 +419,19 @@ describe('StrudelTimeline', () => {
     ])
   })
 })
+
+describe('StrudelTimeline song buttons', () => {
+  it.each([
+    ['Previous song', -1],
+    ['Next song', 1]
+  ])('asks for another song from %s', async (label, step) => {
+    // Arrange
+    const wrapper = mountTimeline()
+
+    // Act
+    await wrapper.find(`[aria-label="${label}"]`).trigger('click')
+
+    // Assert
+    expect(wrapper.emitted('skip')).toEqual([[step]])
+  })
+})

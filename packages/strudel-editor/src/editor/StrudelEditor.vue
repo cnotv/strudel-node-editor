@@ -107,6 +107,7 @@ const {
   queuedPatterns,
   queuePattern,
   removeQueuedPattern,
+  skipSong,
   logEntries,
   appendLog,
   activeTab,
@@ -453,6 +454,11 @@ const onPlayRequested = (): void => {
   void playPattern()
 }
 
+const onSkipRequested = (step: -1 | 1): void => {
+  rewind()
+  void skipSong(step)
+}
+
 const onStopRequested = (): void => {
   void stopPattern()
   rewind()
@@ -684,6 +690,7 @@ onBeforeUnmount(() => {
         @play="onPlayRequested"
         @pause="onPauseRequested"
         @stop="onStopRequested"
+        @skip="onSkipRequested"
         @update:loop-enabled="loopEnabled = $event"
         @update:volume="volume = $event"
         @select-note="onSelectTimelineNote"

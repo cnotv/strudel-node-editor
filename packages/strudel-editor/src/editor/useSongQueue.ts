@@ -6,6 +6,8 @@ type SongQueueOptions = {
   stopPattern: () => Promise<void>
   loadListedPattern: (pattern: StrudelExample) => boolean
   playPattern: () => Promise<void>
+  /** The song before or after the one on screen, as the library lists them. */
+  findNeighbour: (step: -1 | 1) => StrudelExample
   /** Told the id of each queued pattern as it takes over. */
   onAdvance?: (patternId: string) => void
 }
@@ -30,16 +32,26 @@ export const useSongQueue = (options: SongQueueOptions) => {
   }
 
   // Stopped before loading, so the same song queued twice starts over from its first bar.
-  const endSong = async (): Promise<void> => {
+  const switchTo = async (pattern: StrudelExample | undefined): Promise<void> => {
     await options.stopPattern()
-    const [nextPattern] = queuedPatterns.value
-    removeQueuedPattern(0)
-    if (nextPattern !== undefined) {
-      options.loadListedPattern(nextPattern)
-      options.onAdvance?.(nextPattern.id)
+    if (pattern !== undefined) {
+      options.loadListedPattern(pattern)
+      options.onAdvance?.(pattern.id)
       await options.playPattern()
     }
   }
 
-  return { queuedPatterns, queuePattern, removeQueuedPattern, endSong }
+  const takeNext = (): StrudelExample | undefined => {
+    const [nextPattern] = queuedPatterns.value
+    removeQueuedPattern(0)
+    return nextPattern
+  }
+
+  const endSong = (): Promise<void> => switchTo(takeNext())
+
+  // Forward takes what is queued first; back always walks the list.
+  const skipSong = (step: -1 | 1): Promise<void> =>
+    switchTo((step === 1 ? takeNext() : undefined) ?? options.findNeighbour(step))
+
+  return { queuedPatterns, queuePattern, removeQueuedPattern, endSong, skipSong }
 }

@@ -1669,3 +1669,53 @@ describe('useStrudelEditor song queue', () => {
     expect(editor.queuedPatterns.value).toEqual([secondSong])
   })
 })
+
+describe('useStrudelEditor skipping songs', () => {
+  const [firstSong, secondSong, thirdSong] = ELECTRO_TUNES
+  const lastSong = ELECTRO_TUNES[ELECTRO_TUNES.length - 1]
+  const buildEditor = () =>
+    useStrudelEditor({
+      playbackLoader: async () =>
+        ({
+          evaluateCode: async () => ({ success: true }),
+          stopPlayback: async () => undefined,
+          readPosition: () => ({ cycle: 0, cyclesPerSecond: 0.5 }),
+          seekToCycle: () => undefined,
+          measureLoop: () => 4,
+          measureLanes: () => [],
+          setVolume: () => undefined
+        }) as unknown as StrudelPlayback
+    })
+
+  beforeEach(() => localStorage.clear())
+
+  it.each([
+    { from: firstSong, step: 1 as const, to: secondSong },
+    { from: firstSong, step: -1 as const, to: lastSong },
+    { from: lastSong, step: 1 as const, to: firstSong }
+  ])('skips $step from $from.id to $to.id and plays it', async ({ from, step, to }) => {
+    // Arrange
+    const editor = buildEditor()
+    editor.selectPattern(from.id)
+
+    // Act
+    await editor.skipSong(step)
+
+    // Assert
+    expect(editor.playingCode.value).toBe(to.code)
+  })
+
+  it('takes the queued song before the next in the list', async () => {
+    // Arrange
+    const editor = buildEditor()
+    editor.selectPattern(firstSong.id)
+    editor.queuePattern(thirdSong.id)
+
+    // Act
+    await editor.skipSong(1)
+
+    // Assert
+    expect(editor.playingCode.value).toBe(thirdSong.code)
+    expect(editor.queuedPatterns.value).toEqual([])
+  })
+})

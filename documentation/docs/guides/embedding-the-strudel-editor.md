@@ -127,10 +127,10 @@ them should clear them when it closes the editor, as the Sound panel does with
 
 The Pattern library inside the editor lists the songs that ship with it and the songs the player
 saved under a name. A click loads and plays one. Shift+click, or the queue button a touch screen
-shows beside it, queues it instead: the queued
-pattern takes over once the playing one finishes its pass, looping or not. The queue lasts for
-the visit. With two or more queued, previous and next buttons beside Play walk the songs in the library's order, next
-taking a queued one first. A host can list both, and save and delete like the editor does, from the
+shows beside it, queues it instead. Once the playing pattern finishes its pass, looping or not,
+the queue takes over and plays in order. Songs stay queued after playing; with Loop on the queue
+starts over after the last one. With two or more queued, previous and next buttons beside Play
+step through it. The queue lasts for the visit. A host can list both, and save and delete like the editor does, from the
 helpers entry:
 
 ```ts

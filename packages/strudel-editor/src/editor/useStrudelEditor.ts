@@ -6,14 +6,12 @@ import {
   DEFAULT_STRUDEL_EXAMPLE_ID,
   STRUDEL_EXAMPLES,
   STRUDEL_SAVED_CODE_STORAGE_KEY,
-  STRUDEL_SONG_ORDER_STORAGE_KEY,
   STRUDEL_VOLUME_STORAGE_KEY,
   STRUDEL_TABS
 } from './config'
 import { ELECTRO_TUNES } from './songs'
 import { useSavedPatterns } from './useSavedPatterns'
 import { useSongQueue } from './useSongQueue'
-import { readStoredPatternOrder, sortPatternsByStoredOrder } from './patternOrder'
 import { useStrudelExport } from './useStrudelExport'
 import { useStrudelLog } from './useStrudelLog'
 import { useStrudelPatternLoad } from './useStrudelPatternLoad'
@@ -98,11 +96,13 @@ type StrudelEditorState = StrudelTranscriptionState & {
   selectElectroTune: (tuneId: string) => void
   /** Loads the example or tune with this id; false when neither has it. */
   selectPattern: (patternId: string) => boolean
-  /** The patterns waiting to play after the one on screen, next first. */
+  /** The playlist, in the order it plays. */
   queuedPatterns: Ref<StrudelExample[]>
+  /** The entry playing or last played, or -1 before the queue starts. */
+  queuePosition: Ref<number>
   queuePattern: (patternId: string) => void
   removeQueuedPattern: (queueIndex: number) => void
-  /** Plays the next or previous song, taking a queued one first when going forward. */
+  /** Plays the next or previous song in the queue. */
   skipSong: (step: -1 | 1) => Promise<void>
   /** The patterns saved under a name, newest first, as the patterns tab lists them. */
   savedPatterns: ComputedRef<StrudelExample[]>
@@ -205,18 +205,6 @@ const prepareInstrumentsOrLog = (
     appendLog(error instanceof Error ? error.message : String(error), 'error')
   )
 
-// The songs in the order the library shows them, wrapping at both ends. From code that is not
-// one of them, forward starts at the first and back at the last.
-const findNeighbourSong = (songId: string, step: -1 | 1): StrudelExample => {
-  const songs = sortPatternsByStoredOrder(
-    ELECTRO_TUNES,
-    readStoredPatternOrder(readStorage(STRUDEL_SONG_ORDER_STORAGE_KEY))
-  )
-  const songIndex = songs.findIndex((song) => song.id === songId)
-  const startIndex = songIndex < 0 && step === -1 ? 0 : songIndex
-  return songs[(startIndex + step + songs.length) % songs.length]
-}
-
 type PatternSelectionOptions = {
   exampleList: StrudelExample[]
   savedPatterns: Ref<StrudelExample[]>
@@ -295,7 +283,7 @@ export const useStrudelEditor = (
     editorStatus,
     getPlayback: () => playbackReference.value,
     onSongEnd: () => void songQueue.endSong(),
-    hasNextSong: () => songQueue.queuedPatterns.value.length > 0
+    hasNextSong: () => songQueue.hasNextSong()
   })
 
   const reportError = (message: string): void => {
@@ -367,7 +355,7 @@ export const useStrudelEditor = (
 
   const songQueue = useSongQueue({
     findPattern: findListedPattern,
-    findNeighbour: (step) => findNeighbourSong(selectedExampleId.value, step),
+    isLooping: () => timeline.loopEnabled.value,
     stopPattern,
     loadListedPattern,
     playPattern,
@@ -409,6 +397,7 @@ export const useStrudelEditor = (
     selectElectroTune,
     selectPattern,
     queuedPatterns: songQueue.queuedPatterns,
+    queuePosition: songQueue.queuePosition,
     queuePattern: songQueue.queuePattern,
     removeQueuedPattern: songQueue.removeQueuedPattern,
     skipSong: songQueue.skipSong,

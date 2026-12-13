@@ -106,6 +106,7 @@ const {
   examples,
   electroTunes,
   queuedPatterns,
+  queuePosition,
   queuePattern,
   removeQueuedPattern,
   skipSong,
@@ -754,6 +755,7 @@ onBeforeUnmount(() => {
             :songs="electroTunes"
             :current-code="patternCode"
             :queue="queuedPatterns"
+            :queue-position="queuePosition"
             @queue="queuePattern"
             @unqueue="removeQueuedPattern"
             @select="onPatternSelected"

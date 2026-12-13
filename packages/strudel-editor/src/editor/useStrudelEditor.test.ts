@@ -1651,7 +1651,8 @@ describe('useStrudelEditor song queue', () => {
 
     // Assert
     await vi.waitFor(() => expect(evaluateCode).toHaveBeenLastCalledWith(secondSong.code))
-    expect(editor.queuedPatterns.value).toEqual([])
+    expect(editor.queuedPatterns.value).toEqual([secondSong])
+    expect(editor.queuePosition.value).toBe(0)
     expect(onQueueAdvance).toHaveBeenCalledWith(secondSong.id)
   })
 
@@ -1670,9 +1671,8 @@ describe('useStrudelEditor song queue', () => {
   })
 })
 
-describe('useStrudelEditor skipping songs', () => {
+describe('useStrudelEditor stepping through the queue', () => {
   const [firstSong, secondSong, thirdSong] = ELECTRO_TUNES
-  const lastSong = ELECTRO_TUNES[ELECTRO_TUNES.length - 1]
   const buildEditor = () =>
     useStrudelEditor({
       playbackLoader: async () =>
@@ -1689,33 +1689,48 @@ describe('useStrudelEditor skipping songs', () => {
 
   beforeEach(() => localStorage.clear())
 
+  const buildQueuedEditor = () => {
+    const editor = buildEditor()
+    ;[firstSong, secondSong, thirdSong].forEach((song) => editor.queuePattern(song.id))
+    return editor
+  }
+
   it.each([
-    { from: firstSong, step: 1 as const, to: secondSong },
-    { from: firstSong, step: -1 as const, to: lastSong },
-    { from: lastSong, step: 1 as const, to: firstSong }
-  ])('skips $step from $from.id to $to.id and plays it', async ({ from, step, to }) => {
+    { steps: [1], to: firstSong, position: 0 },
+    { steps: [1, 1], to: secondSong, position: 1 },
+    { steps: [-1], to: thirdSong, position: 2 },
+    { steps: [1, -1], to: thirdSong, position: 2 },
+    { steps: [1, 1, 1, 1], to: firstSong, position: 0 }
+  ] as const)(
+    'plays queue entry $position after $steps, keeping every song queued',
+    async ({ steps, to, position }) => {
+      // Arrange
+      const editor = buildQueuedEditor()
+
+      // Act
+      await steps.reduce<Promise<void>>(
+        (previous, step) => previous.then(() => editor.skipSong(step)),
+        Promise.resolve()
+      )
+
+      // Assert
+      expect(editor.playingCode.value).toBe(to.code)
+      expect(editor.queuePosition.value).toBe(position)
+      expect(editor.queuedPatterns.value).toEqual([firstSong, secondSong, thirdSong])
+    }
+  )
+
+  it('stays on the same entry when an earlier one is removed', async () => {
     // Arrange
-    const editor = buildEditor()
-    editor.selectPattern(from.id)
-
-    // Act
-    await editor.skipSong(step)
-
-    // Assert
-    expect(editor.playingCode.value).toBe(to.code)
-  })
-
-  it('takes the queued song before the next in the list', async () => {
-    // Arrange
-    const editor = buildEditor()
-    editor.selectPattern(firstSong.id)
-    editor.queuePattern(thirdSong.id)
-
-    // Act
+    const editor = buildQueuedEditor()
+    await editor.skipSong(1)
     await editor.skipSong(1)
 
+    // Act
+    editor.removeQueuedPattern(0)
+
     // Assert
-    expect(editor.playingCode.value).toBe(thirdSong.code)
-    expect(editor.queuedPatterns.value).toEqual([])
+    expect(editor.queuePosition.value).toBe(0)
+    expect(editor.queuedPatterns.value).toEqual([secondSong, thirdSong])
   })
 })

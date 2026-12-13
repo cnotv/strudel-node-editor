@@ -31,6 +31,8 @@ const props = defineProps<{
   songs: StrudelExample[]
   currentCode: string
   queue: StrudelExample[]
+  /** The queue entry playing or last played, or -1. */
+  queuePosition?: number
 }>()
 
 const emit = defineEmits<{
@@ -191,7 +193,11 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
           :key="`${queueIndex}-${pattern.id}`"
           class="strudel-patterns__item"
         >
-          <span class="strudel-patterns__link">{{ pattern.label }}</span>
+          <span
+            class="strudel-patterns__link"
+            :aria-current="queueIndex === queuePosition ? 'true' : undefined"
+            >{{ pattern.label }}</span
+          >
           <IconButton
             size="sm"
             :title="`Remove ${pattern.label} from the queue`"

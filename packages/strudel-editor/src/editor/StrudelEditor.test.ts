@@ -829,4 +829,19 @@ describe('host events', () => {
     await queue.find('button').trigger('click')
     expect(wrapper.find('[aria-label="Queue"]').exists()).toBe(false)
   })
+
+  it('queues a song from its queue button, for screens without a Shift key', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await router.replace('/?tab=import')
+    await vi.waitFor(() => {
+      expect(wrapper.findComponent(PatternLibrary).exists()).toBe(true)
+    })
+
+    // Act
+    await wrapper.find(`[aria-label="Queue ${ELECTRO_TUNES[0].label}"]`).trigger('click')
+
+    // Assert
+    expect(wrapper.find('[aria-label="Queue"]').text()).toContain(ELECTRO_TUNES[0].label)
+  })
 })

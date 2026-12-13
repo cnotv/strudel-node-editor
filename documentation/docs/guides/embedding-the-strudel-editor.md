@@ -126,7 +126,8 @@ them should clear them when it closes the editor, as the Sound panel does with
 ## Listing songs and saved songs
 
 The Pattern library inside the editor lists the songs that ship with it and the songs the player
-saved under a name. A click loads and plays one. Shift+click queues it instead: the queued
+saved under a name. A click loads and plays one. Shift+click, or the queue button a touch screen
+shows beside it, queues it instead: the queued
 pattern takes over once the playing one finishes its pass, looping or not. The queue lasts for
 the visit. A host can list both, and save and delete like the editor does, from the
 helpers entry:

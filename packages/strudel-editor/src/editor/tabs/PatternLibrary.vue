@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Save, X } from 'lucide-vue-next'
+import { ListPlus, Save, X } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import IconButton from '../../components/IconButton.vue'
 import { Input } from '../../components/ui/input'
@@ -253,6 +253,15 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
             {{ pattern.label }}
           </RouterLink>
           <IconButton
+            class="strudel-patterns__queue-button"
+            size="sm"
+            :title="`Queue ${pattern.label}`"
+            :aria-label="`Queue ${pattern.label}`"
+            @click="emit('queue', pattern.id)"
+          >
+            <ListPlus aria-hidden="true" />
+          </IconButton>
+          <IconButton
             v-if="group.deletable"
             size="sm"
             :title="`Delete ${pattern.label}`"
@@ -353,6 +362,13 @@ a.strudel-patterns__link:hover,
 .strudel-patterns__link:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--color-ring);
+}
+
+/* A mouse comes with a keyboard, where Shift+click queues. */
+@media (pointer: fine) {
+  .strudel-patterns__queue-button {
+    display: none;
+  }
 }
 
 .strudel-patterns__empty {

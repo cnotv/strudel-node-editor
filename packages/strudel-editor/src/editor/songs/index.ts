@@ -9,6 +9,7 @@ import { lateFusion } from './lateFusion'
 import { psyFunkJazz } from './psyFunkJazz'
 import { doomThrashPsy } from './doomThrashPsy'
 import { blackNeon } from './blackNeon'
+import { BAND_SONGS } from './band'
 
 export const ELECTRO_TUNES: StrudelExample[] = [
   dustAndDiesel,
@@ -20,5 +21,6 @@ export const ELECTRO_TUNES: StrudelExample[] = [
   lateFusion,
   psyFunkJazz,
   doomThrashPsy,
-  blackNeon
+  blackNeon,
+  ...BAND_SONGS
 ]

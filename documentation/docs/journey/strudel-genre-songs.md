@@ -196,3 +196,39 @@ Acid Doom (psytrance doom) and Late Fusion (jazz funk) joined the list, and Neon
 ## Four songs removed
 
 Lift Off, Wire Fence, Neon Drive and Blue Hour left the list; the tables above still record them.
+
+## Fifteen band songs
+
+A rhythm game that lists the editor's songs charts one pitched track per player, so these songs
+keep bass, guitar and piano as three separate sounds. A track is named after its sound: two parts
+on one sound would merge into one chart.
+
+| Song                | Style             | BPM |
+| ------------------- | ----------------- | --- |
+| Velvet Hours        | neo-soul          | 86  |
+| After Midnight Call | quiet storm       | 70  |
+| River of Mercy      | gospel ballad     | 68  |
+| Blue Lantern        | cool jazz ballad  | 66  |
+| Rooftop Strut       | jazz funk         | 96  |
+| Last Train Blues    | slow blues        | 64  |
+| Mare Calma          | bossa nova        | 90  |
+| Rainy Desk          | lo-fi hip-hop     | 78  |
+| Corner Crate        | boom-bap jazz rap | 90  |
+| Drowned Streetlight | trip-hop          | 74  |
+| Paper Letters       | soft rock ballad  | 76  |
+| Slow Snowfall       | dream pop         | 68  |
+| County Line         | country ballad    | 80  |
+| Sweet Harbour       | roots reggae      | 76  |
+| Echo Chamber        | dub               | 70  |
+
+Bass lines are written once as semitones above each bar's root, `note(line).add(chords.rootNotes(2).note())`,
+so they follow the chord plan. The cost: a fixed third or fifth is wrong on a chord of another
+quality, which the harmony check shows, so lines shared across major and minor bars lean on roots,
+octaves and approach notes. The `RolandCR78` bank has no `bd` or `hh` here and fails the export.
+Every song renders with no clipped samples. None has been listened to.
+
+A section cut shorter than the phrase inside it, such as three bars of a four bar chorus before the
+last chord, leaves that phrase out of step on the next pass, so the editor measures the song as
+twice as long or more. Each band song therefore loops as a whole with
+`all(x => x.ribbon(0, bars))`. A part delayed with `late` then wraps its last note round to the
+first bar, so no pitched part uses it.

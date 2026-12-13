@@ -32,7 +32,9 @@ flow tab:
   Dust and Diesel and Sun Bleached (stoner rock), Rust and Rain and Paper Skies (grunge),
   Uptown Strut (funk), Late Fusion (jazz funk), and Acid Doom (psytrance doom). They are written
   as `$:` layers with a `.mask` holding one number a bar, so each layer can be read, muted or
-  rearranged on its own, and the hints tab finds nothing missing in them. Each is a link that puts
+  rearranged on its own, and the hints tab finds nothing missing in them. Fifteen band songs follow,
+  from neo-soul to dub, each with its own bass, guitar and piano track so three players can take one
+  each in a rhythm game ([what each one is](../journey/strudel-genre-songs.md#fifteen-band-songs)). Each is a link that puts
   it in the address, so `/tools/StrudelEditor?pattern=dust-and-diesel` opens on Dust and Diesel, Back returns
   to the pattern before, and a pattern can open in a new tab. The name field at the top saves the code in the editor under
   that name, in local storage; a save is linked like the rest, as `?pattern=saved-<name>`, saving under
@@ -708,7 +710,7 @@ The flow editor follows [Strudel Flow](https://xyflow.com/strudel-flow) by
 welcome tab each link back to it.
 
 The electro tunes are ported from [strudel.cc](https://strudel.cc/) repl tunes by Felix Roos
-under CC BY-NC-SA 4.0. The eight style songs were written for this editor.
+under CC BY-NC-SA 4.0. The style songs and band songs were written for this editor.
 
 The Strudel engine is AGPL-3.0-or-later while this repo is MIT, so a deployed build of this
 view carries that obligation. The dependency stays isolated to

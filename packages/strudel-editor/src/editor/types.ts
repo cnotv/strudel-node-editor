@@ -437,8 +437,19 @@ export type MidiFileNote = {
   velocity: number
 }
 
+/** A genre the preset tab can load. */
+export type StrudelGenrePreset = {
+  id: string
+  label: string
+  /** The music style whose suggestions apply to the loaded pattern. */
+  styleId: StrudelMusicStyleId
+  code: string
+  documentationUrl: string
+  tips: string[]
+}
+
 export type StrudelTabId =
-  | 'hints'
+  | 'preset'
   | 'songs'
   | 'midi'
   | 'sounds'

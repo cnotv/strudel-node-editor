@@ -55,7 +55,7 @@ Say each thing once:
 | one bank or one mask on several layers      | `stack(...).bank("RolandTR909")` or `.mask(name)`                       |
 
 Two traps. In a one a bar `<...>` string an item with a weight and no brackets lasts that many
-bars: write `[a4@4]`, not `a4@4`. And the hints tab reads sound names from the `$:` block itself,
+bars: write `[a4@4]`, not `a4@4`. And the preset tab reads sound names from the `$:` block itself,
 not from constants, so keep the sample in the block (`s("bd").struct(kicks)`) and the notes of a
 bass or chord line inline: a layer written as `s(kicks)` hides its drums from the hints.
 

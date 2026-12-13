@@ -1276,7 +1276,7 @@ describe('useStrudelEditor', () => {
       'console',
       'settings',
       'flow',
-      'hints'
+      'preset'
     ])
   })
 
@@ -1312,7 +1312,7 @@ describe('useStrudelEditor', () => {
 })
 
 describe('STRUDEL_TABS', () => {
-  it('lists the toolbar drawers in order, hints last', () => {
+  it('lists the toolbar drawers in order, preset last', () => {
     // Arrange
     const expectedOrder = [
       'songs',
@@ -1324,7 +1324,7 @@ describe('STRUDEL_TABS', () => {
       'console',
       'settings',
       'flow',
-      'hints'
+      'preset'
     ]
 
     // Act

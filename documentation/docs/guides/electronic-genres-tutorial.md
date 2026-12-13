@@ -6,7 +6,8 @@ sidebar_position: 27
 
 How to build acid techno, techno, breakbeat, drum and bass, liquid funk, synthwave, goa, psytrance,
 tech trance and progressive trance in the [Strudel Editor](https://strudel.cnotv.xyz), what
-separates them, and one example of each. Paste an example into the code editor and press Play.
+separates them, and one example of each. Open the Preset tab, choose a genre and press Load pattern, or paste an example into the code editor
+and press Play.
 
 The examples are short loops that show a style's sound. To turn one into a song, read
 [Writing a song in a Strudel style](./strudel-genres.md), which covers form, motif and ending.
@@ -58,6 +59,7 @@ Repetition is the point. One or two notes, a heavy kick, and small changes over 
 4. One minor stab with delay. Move its filter slowly instead of writing new notes.
 
 ```js title="techno.strudel"
+// techno
 // drums: RolandTR909, bass: sawtooth, stab: square
 setcpm(132 / 4)
 
@@ -93,6 +95,7 @@ show**, and the drums hit harder.
 4. Sweep the cutoff over eight bars, then add distortion.
 
 ```js title="acid-techno.strudel"
+// acid techno
 // drums: RolandTR909, acid: sawtooth with resonant filter
 setcpm(138 / 4)
 
@@ -125,6 +128,7 @@ different order. It is slower than drum and bass, and funkier than techno.
 4. Add stabs on offbeats.
 
 ```js title="breakbeat.strudel"
+// breakbeat
 // drums: breaks125 sliced, bass: sawtooth, stab: square
 setcpm(130 / 4)
 
@@ -161,6 +165,7 @@ movement. It comes from breakbeat through jungle, made faster and darker.
 4. A Reese above it: two saws a fraction of a semitone apart, filter moving.
 
 ```js title="drum-and-bass.strudel"
+// drum and bass
 // drums: RolandTR909 and breaks165, sub: sine, reese: two detuned saws
 setcpm(174 / 4)
 
@@ -191,6 +196,7 @@ tune, gentle drums and lots of reverb. Soul, jazz and funk are its sources.
 4. A short singing lead with delay and reverb.
 
 ```js title="liquid-funk.strudel"
+// liquid funk
 // drums: RolandTR909, chords: gm_epiano1, bass: triangle, lead: sine
 setcpm(172 / 4)
 
@@ -226,6 +232,7 @@ arpeggios.
 4. A sixteenth arpeggio, then a slow lead with dotted delay.
 
 ```js title="synthwave.strudel"
+// synthwave
 // drums: RolandTR909, bass: sawtooth, pad: supersaw, arp: square, lead: triangle
 setcpm(100 / 4)
 
@@ -269,6 +276,7 @@ arpeggios on top of each other, warm analog acid sounds.
 4. A second line answering it, panned away, entering later.
 
 ```js title="goa.strudel"
+// goa trance
 // drums: RolandTR909, bass: sawtooth, lines: sawtooth and square
 setcpm(145 / 4)
 
@@ -312,6 +320,7 @@ synthetic effects replace goa's long tunes.
 4. Zaps and squelches: random notes, a sweeping filter, delay.
 
 ```js title="psytrance.strudel"
+// psytrance
 // drums: RolandTR909, bass: sawtooth, effects: square and sawtooth
 setcpm(143 / 4)
 
@@ -353,6 +362,7 @@ classic trance has a sweet melody. Built for the peak of a club night.
 4. A noise riser before the stab returns.
 
 ```js title="tech-trance.strudel"
+// tech trance
 // drums: RolandTR909, bass: sawtooth, stab: supersaw, riser: white noise
 setcpm(138 / 4)
 
@@ -391,6 +401,7 @@ time and filters open over many bars.
 `duckorbit` is the pump: each kick briefly turns down everything sent to orbit 2.
 
 ```js title="progressive-trance.strudel"
+// progressive trance
 // drums: RolandTR909, bass: sawtooth, pad: supersaw, pluck: sawtooth
 setcpm(130 / 4)
 
@@ -441,6 +452,6 @@ $: n('0 2 4 7 4 2'.fast(2))
 - Change one thing at a time: the tempo, then the drums, then the bass. You will hear which one
   carries the genre.
 - Swap the bass lines of psytrance and tech trance and listen to the style change.
-- Open the hints tab: it names what a techno, trance, drum and bass, breakbeat or synthwave
+- Open the preset tab: it names what a techno, trance, drum and bass, breakbeat or synthwave
   pattern is still missing.
 - Render an example and read it without listening, as in [Checking a sound](./sound-check.md).

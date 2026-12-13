@@ -22,7 +22,7 @@ harmony from a MIDI export with `scripts/strudel-harmony.mjs` before calling a s
 
 Write sections once with `arrange([8, verse], [8, chorus])` over short `<...>` strings, not as a
 forty item list per part, and name any bar that comes back. Keep each layer's sample name in its
-own `$:` block, as `s("bd").struct(kicks)`: the hints tab cannot see names inside a constant.
+own `$:` block, as `s("bd").struct(kicks)`: the preset tab cannot see names inside a constant.
 
 A sample plays its whole length unless the pattern sets `clip`, `legato`, `release`, `loop` or
 `cut`, so a busy line on a long sample stacks tails and clips the output. The Instruments tab's

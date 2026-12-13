@@ -76,7 +76,7 @@ the form meant editing four strings in step. The songs now say each thing once:
 | a fill at the end of every four-bar phrase  | a function of the fill, mapped over the list of fills              |
 | the first bars of a section, then a new end | `[7, line], [1, end]`                                              |
 
-The hints tab reads sound names from the song's own `$:` blocks, not from constants, so a drum
+The preset tab reads sound names from the song's own `$:` blocks, not from constants, so a drum
 layer keeps its sample in the block, as `s("bd").struct(kicks)`, with the rhythm in a constant. A
 layer written as `s(kicks)` leaves the block with only a crash cymbal in it, and the hints then
 report the drums as off style.

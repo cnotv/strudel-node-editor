@@ -84,7 +84,7 @@ const guessStyleFromCode = (
 }
 
 /**
- * The pattern's style: the one picked in the hints tab, else the one its first-line comment
+ * The pattern's style: the one picked in the preset tab, else the one its first-line comment
  * names, else a guess from the tempo it plays at and the instruments it uses.
  * @param options - the styles to choose from, the picked style and the code's facts
  * @returns the style and where it came from, or null when nothing points to one

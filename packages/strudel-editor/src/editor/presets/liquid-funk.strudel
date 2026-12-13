@@ -1,0 +1,22 @@
+// liquid funk
+// drums: RolandTR909, chords: gm_epiano1, bass: triangle, lead: sine
+setcpm(172 / 4)
+
+$: s('bd ~ ~ ~ ~ bd ~ ~').bank('RolandTR909').gain(0.6)
+$: s('~ ~ sd ~ ~ [~ sd:1] sd ~').bank('RolandTR909').gain('<.35>')
+$: s('hh*8').bank('RolandTR909').gain('[.15 .25]*4').swingBy(0.05, 4)
+$: chord('<Am9 F^7 C^7 G7>').voicing().s('gm_epiano1').room(0.6).gain(0.4)
+$: note('<[a1 ~ e2 a1] [f1 ~ c2 f1] [c2 ~ g1 c2] [g1 ~ d2 b1]>')
+  .s('triangle')
+  .lpf(500)
+  .release(0.1)
+  .gain(0.7)
+$: note('<[~ e5 ~ g5] [a5 ~ e5 ~] [~ g5 e5 d5] [b4 ~ ~ ~]>')
+  .s('sine')
+  .attack(0.02)
+  .release(0.3)
+  .delay(0.45)
+  .room(0.6)
+  .gain(0.2)
+  .mask('<0!4 1!4>')
+all((x) => x.postgain(0.8))

@@ -1,0 +1,22 @@
+// techno
+// drums: RolandTR909, bass: sawtooth, stab: square
+setcpm(132 / 4)
+
+$: s('bd*4').bank('RolandTR909').gain(0.9)
+$: s('[~ oh]*4').bank('RolandTR909').gain(0.35)
+$: s('~ cp ~ cp').bank('RolandTR909').gain(0.45).room(0.2)
+$: s('hh*16').bank('RolandTR909').gain('[.15 .25]*8').mask('<0!2 1!6>')
+$: note('[~ a1 a1 a1]*4').s('sawtooth').lpf(350).decay(0.1).sustain(0).gain(0.6)
+$: note('<a3 a3 a3 c4>')
+  .struct('~ ~ x ~ ~ x ~ ~')
+  .s('square')
+  .lpf(sine.range(400, 2400).slow(8))
+  .lpq(6)
+  .decay(0.12)
+  .sustain(0)
+  .delay(0.4)
+  .delaytime(0.34)
+  .room(0.3)
+  .gain(0.3)
+  .mask('<0!4 1!4>')
+all((x) => x.postgain(0.7))

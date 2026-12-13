@@ -22,10 +22,10 @@ edit the code, and press the play button above the editor.
   share a name, dirt-samples wins: `bd`, `sd`, `hh` and six more are the dirt kit, not the uzu
   drum kit, so the shipped examples sound as written.
 
-A panel opens on the hints tab, followed by seven of the strudel.cc tabs, a Songs tab and the
+A panel opens on the preset tab, followed by seven of the strudel.cc tabs, a Songs tab and the
 flow tab:
 
-- **hints**: what the pattern is missing for its style (below)
+- **preset**: genre presets, and what the pattern is missing for its style (below)
 - **welcome**: intro and about
 - **patterns**: your saved patterns, then the examples, then the songs:
   original songs in several hint styles, with a second stoner rock and grunge song. Those songs are
@@ -34,7 +34,7 @@ flow tab:
   styles: Amber Fog, Basement Tape, Desert Pilgrim, Penny Drop, Steel Current, Grease Break,
   Grease Head, Warehouse Grease and Iron Tide. The songs named before those nine are written
   as `$:` layers with a `.mask` holding one number a bar, so each layer can be read, muted or
-  rearranged on its own, and the hints tab finds nothing missing in them. Each is a link that puts
+  rearranged on its own, and the preset tab finds nothing missing in them. Each is a link that puts
   it in the address, so `/tools/StrudelEditor?pattern=dust-and-diesel` opens on Dust and Diesel, Back returns
   to the pattern before, and a pattern can open in a new tab. The name field at the top saves the code in the editor under
   that name, in local storage; a save is linked like the rest, as `?pattern=saved-<name>`, saving under
@@ -76,9 +76,11 @@ Patterns run on the Strudel engine (`@strudel/core`, `@strudel/mini`, `@strudel/
 never pays for it. Press the stop button to hush the output; leaving the view stops it too. A
 pattern that fails to evaluate shows its error under the editor instead of playing.
 
-## Hints
+## Preset
 
-The hints tab names the pattern's style and goes through the code in three groups, each hint
+The preset tab loads a genre preset: pick one of the ten genres of the
+[tutorial](./electronic-genres-tutorial.md), read its tips, load its pattern or open its section.
+Below, it names the pattern's style and goes through the code in three groups, each hint
 saying why it matters and showing the code it changes:
 
 - **Review what is there**: layers to mute or visuals to remove, so the hints don't only ever
@@ -89,7 +91,7 @@ saying why it matters and showing the code it changes:
 Each hint's button (**Add**, **Mute** or **Remove**) makes the change. The list follows the code
 as you type.
 
-![The hints tab for a breakbeat pattern: layers to review, and ideas to keep going](/img/strudel-editor/hints-tab.webp)
+![The preset tab for a breakbeat pattern: layers to review, and ideas to keep going](/img/strudel-editor/preset-tab.webp)
 
 The style comes from the first of these that names one, and the tab says which:
 

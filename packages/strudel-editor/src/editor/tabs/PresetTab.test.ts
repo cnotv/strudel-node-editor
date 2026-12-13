@@ -3,7 +3,8 @@ import { mount } from '@vue/test-utils'
 import { Select } from '../../components/ui/select'
 import { STRUDEL_MUSIC_STYLES, STRUDEL_STYLE_PICKER_DETECT } from '../config'
 import type { StrudelHint, StrudelStyleDetection, StrudelStyleSource } from '../types'
-import HintsTab from './HintsTab.vue'
+import { STRUDEL_GENRE_PRESETS } from '../presets'
+import PresetTab from './PresetTab.vue'
 
 const houseStyle = STRUDEL_MUSIC_STYLES.find((style) => style.id === 'house')!
 
@@ -37,12 +38,18 @@ const breakdownHint: StrudelHint = {
   edits: [{ from: 0, to: 0, insert: '.mask("<1 1 1 0>")' }]
 }
 
-const mountHintsTab = (detection: StrudelStyleDetection | null, hints: StrudelHint[]) =>
-  mount(HintsTab, {
-    props: { musicStyles: STRUDEL_MUSIC_STYLES, pickedStyleId: null, detection, hints }
+const mountPresetTab = (detection: StrudelStyleDetection | null, hints: StrudelHint[]) =>
+  mount(PresetTab, {
+    props: {
+      presets: STRUDEL_GENRE_PRESETS,
+      musicStyles: STRUDEL_MUSIC_STYLES,
+      pickedStyleId: null,
+      detection,
+      hints
+    }
   })
 
-describe('HintsTab', () => {
+describe('PresetTab', () => {
   it.each([
     { source: 'picker' as StrudelStyleSource, expectedText: 'House, picked here' },
     { source: 'comment' as StrudelStyleSource, expectedText: 'House, from the first-line comment' },
@@ -55,21 +62,21 @@ describe('HintsTab', () => {
     const detection = { style: houseStyle, source }
 
     // Act
-    const wrapper = mountHintsTab(detection, [clapHint])
+    const wrapper = mountPresetTab(detection, [clapHint])
 
     // Assert
-    expect(wrapper.find('.strudel-hints__style').text()).toContain(expectedText)
+    expect(wrapper.find('.strudel-preset__style').text()).toContain(expectedText)
   })
 
   it('shows each hint with its reason, its code and an Add button that applies it', async () => {
     // Arrange
-    const wrapper = mountHintsTab({ style: houseStyle, source: 'comment' }, [clapHint])
+    const wrapper = mountPresetTab({ style: houseStyle, source: 'comment' }, [clapHint])
 
     // Act
-    await wrapper.find('.strudel-hints__item button').trigger('click')
+    await wrapper.find('.strudel-preset__item button').trigger('click')
 
     // Assert
-    const hintItem = wrapper.find('.strudel-hints__item')
+    const hintItem = wrapper.find('.strudel-preset__item')
     expect(hintItem.text()).toContain('Add a clap on two and four')
     expect(hintItem.text()).toContain('the other half of the house groove')
     expect(hintItem.find('code').text()).toBe('s("~ cp ~ cp")')
@@ -88,10 +95,10 @@ describe('HintsTab', () => {
     const hints: StrudelHint[] = []
 
     // Act
-    const wrapper = mountHintsTab(detection, hints)
+    const wrapper = mountPresetTab(detection, hints)
 
     // Assert
-    expect(wrapper.find('.strudel-hints__item').exists()).toBe(false)
+    expect(wrapper.find('.strudel-preset__item').exists()).toBe(false)
     expect(wrapper.text()).toContain(expectedText)
   })
 
@@ -100,10 +107,10 @@ describe('HintsTab', () => {
     { pickedValue: STRUDEL_STYLE_PICKER_DETECT, expectedStyleId: null }
   ])('picks $pickedValue from the style picker', ({ pickedValue, expectedStyleId }) => {
     // Arrange
-    const wrapper = mountHintsTab(null, [])
+    const wrapper = mountPresetTab(null, [])
 
     // Act
-    wrapper.findComponent(Select).vm.$emit('update:modelValue', pickedValue)
+    wrapper.findAllComponents(Select)[1].vm.$emit('update:modelValue', pickedValue)
 
     // Assert
     expect(wrapper.emitted('pick')).toEqual([[expectedStyleId]])
@@ -114,11 +121,11 @@ describe('HintsTab', () => {
     const hints = [muteHint, clapHint, breakdownHint]
 
     // Act
-    const wrapper = mountHintsTab({ style: houseStyle, source: 'comment' }, hints)
+    const wrapper = mountPresetTab({ style: houseStyle, source: 'comment' }, hints)
 
     // Assert
-    const sections = wrapper.findAll('.strudel-hints__section').map((section) => ({
-      title: section.find('.strudel-hints__section-title').text(),
+    const sections = wrapper.findAll('.strudel-preset__section').map((section) => ({
+      title: section.find('.strudel-preset__section-title').text(),
       buttons: section.findAll('button').map((button) => button.attributes('aria-label'))
     }))
     expect(sections).toEqual([
@@ -133,10 +140,27 @@ describe('HintsTab', () => {
     const hints = [muteHint, breakdownHint]
 
     // Act
-    const wrapper = mountHintsTab({ style: houseStyle, source: 'comment' }, hints)
+    const wrapper = mountPresetTab({ style: houseStyle, source: 'comment' }, hints)
 
     // Assert
     expect(wrapper.text()).toContain('Nothing missing')
-    expect(wrapper.findAll('.strudel-hints__item')).toHaveLength(2)
+    expect(wrapper.findAll('.strudel-preset__item')).toHaveLength(2)
+  })
+
+  it('shows the picked preset with its tips and docs link, and loads it', async () => {
+    // Arrange
+    const [preset] = STRUDEL_GENRE_PRESETS
+    const wrapper = mountPresetTab(null, [])
+
+    // Act
+    wrapper.findAllComponents(Select)[0].vm.$emit('update:model-value', preset.id)
+    await wrapper.vm.$nextTick()
+    const picked = wrapper.find('.strudel-preset__genre')
+    await picked.find('button').trigger('click')
+
+    // Assert
+    expect(picked.findAll('li')).toHaveLength(preset.tips.length)
+    expect(picked.find('a').attributes('href')).toBe(preset.documentationUrl)
+    expect(wrapper.emitted('load')).toEqual([[preset.id]])
   })
 })

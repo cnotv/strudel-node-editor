@@ -1,0 +1,17 @@
+// drum and bass
+// drums: RolandTR909 and breaks165, sub: sine, reese: two detuned saws
+setcpm(174 / 4)
+
+$: s('bd ~ ~ ~ ~ bd ~ ~').bank('RolandTR909').gain(0.8)
+$: s('~ ~ sd ~ ~ ~ sd ~').bank('RolandTR909').gain(0.55)
+$: s('hh*16').bank('RolandTR909').gain('[.12 .22]*8')
+$: s('breaks165').fit().hpf(400).gain(0.35).mask('<0!4 1!4>')
+$: note('<e1 e1 g1 d1>').s('sine').attack(0.01).release(0.05).gain(0.55)
+$: note('<e2 e2 g2 d2>')
+  .add(note('0,.18'))
+  .s('sawtooth')
+  .lpf(sine.range(250, 1200).slow(4))
+  .lpq(4)
+  .distort(0.6)
+  .gain(0.2)
+all((x) => x.postgain(0.65))

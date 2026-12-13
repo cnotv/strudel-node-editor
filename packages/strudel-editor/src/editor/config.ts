@@ -417,7 +417,7 @@ export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
   { id: 'console', label: 'Console' },
   { id: 'settings', label: 'Settings' },
   { id: 'flow', label: 'Functions' },
-  { id: 'hints', label: 'Hints' }
+  { id: 'preset', label: 'Preset' }
 ]
 
 /** Analysis runs on mono audio resampled to this rate; it keeps hi-hats below Nyquist. */
@@ -533,7 +533,7 @@ export const STRUDEL_COMPLETION_PITCH_NAMES = [
 
 /** Strudel plays a cycle every two seconds until told otherwise: 120 BPM at four beats a cycle. */
 export const STRUDEL_DEFAULT_BEATS_PER_MINUTE = 120
-/** The hints tab's picker value for "take the style from the comment or the code". */
+/** The preset tab's picker value for "take the style from the comment or the code". */
 export const STRUDEL_STYLE_PICKER_DETECT = 'detect'
 
 /**
@@ -633,6 +633,7 @@ export const STRUDEL_MUSIC_STYLES: StrudelMusicStyle[] = [
     label: 'Drum and bass',
     keywords: [
       'drum and bass',
+      'liquid funk',
       'drum & bass',
       'drum n bass',
       "drum'n'bass",
@@ -751,7 +752,7 @@ export const STRUDEL_MUSIC_STYLES: StrudelMusicStyle[] = [
   {
     id: 'trance',
     label: 'Trance',
-    keywords: ['trance', 'psytrance', 'psy trance', 'uplifting'],
+    keywords: ['trance', 'psytrance', 'psy trance', 'goa', 'uplifting'],
     definingRoles: ['kick'],
     minBeatsPerMinute: 130,
     maxBeatsPerMinute: 145,
@@ -1300,7 +1301,7 @@ export const STRUDEL_PATTERN_IDEAS: StrudelPatternIdea[] = [
     targetRoles: ['chords', 'clap', 'melody']
   }
 ]
-/** How many ideas the hints tab shows at once, so the next step stays easy to pick. */
+/** How many ideas the preset tab shows at once, so the next step stays easy to pick. */
 export const STRUDEL_PATTERN_IDEA_LIMIT = 3
 
 /** Sound names, as written in a pattern's strings, and the instrument each one plays. */

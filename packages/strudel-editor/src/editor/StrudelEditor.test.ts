@@ -238,7 +238,7 @@ describe('StrudelEditor view', () => {
       'Console',
       'Settings',
       'Functions',
-      'Hints'
+      'Preset'
     ])
   })
 
@@ -273,15 +273,15 @@ describe('StrudelEditor view', () => {
     expect(mockPreviewSound).toHaveBeenCalledWith('rolandtr909_bd', 'sample')
   })
 
-  it('opens the hints in a drawer from the help button and closes it again', async () => {
+  it('opens the preset drawer from the help button and closes it again', async () => {
     // Arrange
     const wrapper = await mountEditorView()
 
     // Act
-    const hintsBefore = wrapper.find('.strudel-hints').exists()
-    await openDrawer(wrapper, 'Hints')
-    const hintsOpen = wrapper.find('.strudel-hints').exists()
-    await openDrawer(wrapper, 'Hints')
+    const hintsBefore = wrapper.find('.strudel-preset').exists()
+    await openDrawer(wrapper, 'Preset')
+    const hintsOpen = wrapper.find('.strudel-preset').exists()
+    await openDrawer(wrapper, 'Preset')
 
     // Assert
     expect(hintsBefore).toBe(false)

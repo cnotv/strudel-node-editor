@@ -59,13 +59,13 @@ const MAX_HINTS_APPLIED = 60
 
 // The hints live in their own drawer, and only show once it is open.
 const openHintsDrawer = async (): Promise<void> => {
-  await page.getByRole('button', { name: 'Hints', exact: true }).click()
+  await page.getByRole('button', { name: 'Preset', exact: true }).click()
 }
 
-const countHints = (): number => document.querySelectorAll('.strudel-hints__item').length
+const countHints = (): number => document.querySelectorAll('.strudel-preset__item').length
 
 const applyEveryHint = async (appliedCount = 0): Promise<number> => {
-  const addButton = document.querySelector<HTMLButtonElement>('.strudel-hints__item button')
+  const addButton = document.querySelector<HTMLButtonElement>('.strudel-preset__item button')
   if (addButton === null || appliedCount >= MAX_HINTS_APPLIED) {
     return appliedCount
   }
@@ -909,7 +909,7 @@ describe('StrudelEditor audible playback', () => {
 
         // Assert
         expect(appliedCount).toBeLessThan(MAX_HINTS_APPLIED)
-        expect(document.querySelector('.strudel-hints')?.textContent).toContain('Nothing missing')
+        expect(document.querySelector('.strudel-preset')?.textContent).toContain('Nothing missing')
         expect(countHints()).toBe(0)
         await vi.waitFor(
           () => {
@@ -954,7 +954,7 @@ describe('StrudelEditor audible playback', () => {
         // Act
         const reviewTitles = [
           ...document.querySelectorAll(
-            '.strudel-hints__section:first-of-type .strudel-hints__title'
+            '.strudel-preset__section:first-of-type .strudel-preset__title'
           )
         ].map((title) => title.textContent)
         await applyEveryHint()

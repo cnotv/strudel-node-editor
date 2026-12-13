@@ -1,0 +1,20 @@
+// acid techno
+// drums: RolandTR909, acid: sawtooth with resonant filter
+setcpm(138 / 4)
+
+$: s('bd*4').bank('RolandTR909').distort(0.6).gain(0.75)
+$: s('[~ oh]*4').bank('RolandTR909').gain(0.35)
+$: s('~ cp ~ cp').bank('RolandTR909').gain(0.4).mask('<0!4 1!4>')
+$: note('a1 a1 a2 ~ a1 c2 a1 a2 ~ a1 g2 a1 a1 bb1 a2 e2')
+  .s('sawtooth')
+  .lpf(sine.range(200, 1400).slow(8))
+  .lpq(14)
+  .lpenv(4)
+  .lpd(0.12)
+  .lps(0)
+  .decay(0.2)
+  .sustain(0.2)
+  .clip(0.8)
+  .distort(1)
+  .gain(0.4)
+all((x) => x.postgain(0.65))

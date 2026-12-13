@@ -115,6 +115,8 @@ type StrudelEditorState = StrudelTranscriptionState & {
   playPattern: () => Promise<void>
   /** Plays what was just loaded, once whatever it replaced has stopped. */
   playLoadedPattern: () => Promise<void>
+  /** Replaces the code on screen, stopping what plays. */
+  loadPatternCode: (nextCode: string) => void
   stopPattern: () => Promise<void>
   exportStatus: Ref<StrudelExportStatus>
   exportError: Ref<string>
@@ -410,6 +412,7 @@ export const useStrudelEditor = (
     updatePatternCode,
     playPattern,
     playLoadedPattern,
+    loadPatternCode,
     stopPattern,
     ...strudelExport,
     setActiveTab,

@@ -68,7 +68,8 @@ import type { StrudelFlowNodeData, StrudelFlowNodeKind } from '@webgamekit/strud
 import FlowTab from './tabs/FlowTab.vue'
 import InstrumentsTab from './tabs/InstrumentsTab.vue'
 import ComposeTab from './tabs/ComposeTab.vue'
-import HintsTab from './tabs/HintsTab.vue'
+import PresetTab from './tabs/PresetTab.vue'
+import { STRUDEL_GENRE_PRESETS } from './presets'
 import PatternLibrary from './tabs/PatternLibrary.vue'
 import SoundsTab from './tabs/SoundsTab.vue'
 import ImportTab from './tabs/ImportTab.vue'
@@ -122,6 +123,7 @@ const {
   updatePatternCode,
   playPattern,
   playLoadedPattern,
+  loadPatternCode,
   stopPattern,
   setActiveTab,
   clearLogEntries,
@@ -442,6 +444,17 @@ const onPatternSelected = (patternId: string): void => {
   }
 }
 
+const onPresetLoaded = (presetId: string): void => {
+  const preset = STRUDEL_GENRE_PRESETS.find((offeredPreset) => offeredPreset.id === presetId)
+  if (preset !== undefined) {
+    // The pattern's first line names its genre, so a style picked earlier must not override it.
+    pickStyle(null)
+    loadPatternCode(preset.code)
+    editorMode.value = 'code'
+    void playLoadedPattern()
+  }
+}
+
 const onSavePattern = (name: string): void => {
   savePattern(name)
   emit('saved', savedPatterns.value)
@@ -532,7 +545,7 @@ const toolbarTools = [
   { id: 'console', label: 'Console', icon: Terminal },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'flow', label: 'Functions', icon: Braces },
-  { id: 'hints', label: 'Hints', icon: CircleHelp }
+  { id: 'preset', label: 'Preset', icon: CircleHelp }
 ] as const satisfies { id: StrudelTabId; label: string; icon: unknown; wideOnly?: boolean }[]
 
 const visibleTools = toolbarTools
@@ -745,14 +758,16 @@ onBeforeUnmount(() => {
         </IconButton>
       </nav>
       <div class="strudel-editor__drawer-content">
-        <HintsTab
-          v-if="activeTab === 'hints'"
+        <PresetTab
+          v-if="activeTab === 'preset'"
+          :presets="STRUDEL_GENRE_PRESETS"
           :music-styles="musicStyles"
           :picked-style-id="pickedStyleId"
           :detection="styleDetection"
           :hints="hints"
           @pick="pickStyle"
           @apply="applyHint"
+          @load="onPresetLoaded"
         />
         <template v-else-if="activeTab === 'songs'">
           <PatternLibrary

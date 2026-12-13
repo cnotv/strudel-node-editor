@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Minus, Plus, VolumeX } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+import { BookOpen, Minus, Plus, VolumeX } from 'lucide-vue-next'
 import { Button } from '../../components/ui/button'
 import { Select } from '../../components/ui/select'
 import { STRUDEL_STYLE_PICKER_DETECT } from '../config'
 import type {
+  StrudelGenrePreset,
   StrudelHint,
   StrudelHintAction,
   StrudelHintKind,
@@ -15,6 +16,7 @@ import type {
 } from '../types'
 
 const props = defineProps<{
+  presets: StrudelGenrePreset[]
   musicStyles: StrudelMusicStyle[]
   pickedStyleId: StrudelMusicStyleId | null
   detection: StrudelStyleDetection | null
@@ -24,7 +26,16 @@ const props = defineProps<{
 const emit = defineEmits<{
   pick: [styleId: StrudelMusicStyleId | null]
   apply: [hintId: string]
+  load: [presetId: string]
 }>()
+
+const pickedPresetId = ref('')
+const pickedPreset = computed(() =>
+  props.presets.find((preset) => preset.id === pickedPresetId.value)
+)
+const presetOptions = computed(() =>
+  props.presets.map((preset) => ({ value: preset.id, label: preset.label }))
+)
 
 const SOURCE_DESCRIPTIONS: Record<StrudelStyleSource, string> = {
   picker: 'picked here',
@@ -82,39 +93,56 @@ const onStylePicked = (value: string): void => {
 </script>
 
 <template>
-  <div class="strudel-hints">
-    <h3 class="strudel-hints__heading">hints</h3>
-    <div class="strudel-hints__picker">
-      <span class="strudel-hints__picker-label">Style</span>
+  <div class="strudel-preset">
+    <h3 class="strudel-preset__heading">preset</h3>
+    <div class="strudel-preset__picker">
+      <span class="strudel-preset__picker-label">Genre</span>
+      <Select v-model="pickedPresetId" :options="presetOptions" placeholder="Choose a genre" />
+    </div>
+    <section v-if="pickedPreset" class="strudel-preset__genre" :aria-label="pickedPreset.label">
+      <ul class="strudel-preset__tips">
+        <li v-for="tip in pickedPreset.tips" :key="tip">{{ tip }}</li>
+      </ul>
+      <div class="strudel-preset__actions">
+        <Button size="sm" @click="emit('load', pickedPreset.id)">Load pattern</Button>
+        <a :href="pickedPreset.documentationUrl" target="_blank" rel="noopener noreferrer">
+          <BookOpen aria-hidden="true" />
+          {{ pickedPreset.label }} docs
+        </a>
+      </div>
+    </section>
+    <h4 class="strudel-preset__section-title">Tips for your code</h4>
+    <div class="strudel-preset__picker">
+      <span class="strudel-preset__picker-label">Style</span>
       <Select
         :model-value="pickedStyleId ?? STRUDEL_STYLE_PICKER_DETECT"
         :options="styleOptions"
         @update:model-value="onStylePicked"
       />
     </div>
-    <p class="strudel-hints__style">{{ styleSummary }}</p>
-    <p v-if="detection === null" class="strudel-hints__empty">
+    <p class="strudel-preset__style">{{ styleSummary }}</p>
+    <p v-if="detection === null" class="strudel-preset__empty">
       Name a style in the first line, such as <code>// techno</code>, or pick one above.
     </p>
     <template v-else>
       <section
         v-for="section in hintSections"
         :key="section.id"
-        class="strudel-hints__section"
-        :aria-labelledby="`strudel-hints-${section.id}`"
+        class="strudel-preset__section"
+        :aria-labelledby="`strudel-preset-${section.id}`"
       >
-        <h4 :id="`strudel-hints-${section.id}`" class="strudel-hints__section-title">
+        <h4 :id="`strudel-preset-${section.id}`" class="strudel-preset__section-title">
           {{ section.title }}
         </h4>
-        <p v-if="section.hints.length === 0" class="strudel-hints__empty">
+        <p v-if="section.hints.length === 0" class="strudel-preset__empty">
           {{ section.emptyText }}
         </p>
-        <ul v-else class="strudel-hints__list">
-          <li v-for="hint in section.hints" :key="hint.id" class="strudel-hints__item">
-            <div class="strudel-hints__item-text">
-              <p class="strudel-hints__title">{{ hint.title }}</p>
-              <p class="strudel-hints__reason">{{ hint.reason }}</p>
-              <code class="strudel-hints__snippet">{{ hint.snippet }}</code>
+        <ul v-else class="strudel-preset__list">
+          <li v-for="hint in section.hints" :key="hint.id" class="strudel-preset__item">
+            <div class="strudel-preset__item-text">
+              <p class="strudel-preset__title">{{ hint.title }}</p>
+              <p class="strudel-preset__reason">{{ hint.reason }}</p>
+              <code class="strudel-preset__snippet">{{ hint.snippet }}</code>
             </div>
             <Button
               size="sm"
@@ -128,7 +156,7 @@ const onStylePicked = (value: string): void => {
           </li>
         </ul>
       </section>
-      <p class="strudel-hints__tip">
+      <p class="strudel-preset__tip">
         Happy with it? Save it in the patterns tab, then build a variation on a copy.
       </p>
     </template>
@@ -136,7 +164,7 @@ const onStylePicked = (value: string): void => {
 </template>
 
 <style scoped>
-.strudel-hints {
+.strudel-preset {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
@@ -144,39 +172,69 @@ const onStylePicked = (value: string): void => {
   font-size: var(--font-size-md);
 }
 
-.strudel-hints__heading {
+.strudel-preset__heading {
   font-size: var(--font-size-lg);
   font-weight: 700;
   margin: 0;
 }
 
-.strudel-hints__picker {
+.strudel-preset__picker {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   gap: var(--spacing-2);
 }
 
-.strudel-hints__picker-label,
-.strudel-hints__style,
-.strudel-hints__reason {
+.strudel-preset__picker-label,
+.strudel-preset__style,
+.strudel-preset__reason {
   color: var(--color-muted-foreground);
 }
 
-.strudel-hints__style,
-.strudel-hints__empty,
-.strudel-hints__title,
-.strudel-hints__reason {
+.strudel-preset__style,
+.strudel-preset__empty,
+.strudel-preset__title,
+.strudel-preset__reason {
   margin: 0;
 }
 
-.strudel-hints__section {
+.strudel-preset__genre {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
 }
 
-.strudel-hints__section-title {
+.strudel-preset__tips {
+  margin: 0;
+  padding-left: var(--spacing-4);
+}
+
+.strudel-preset__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.strudel-preset__actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  color: inherit;
+}
+
+.strudel-preset__actions svg {
+  width: 1em;
+  height: 1em;
+}
+
+.strudel-preset__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.strudel-preset__section-title {
   margin: 0;
   font-size: var(--font-size-sm);
   font-weight: 600;
@@ -184,13 +242,13 @@ const onStylePicked = (value: string): void => {
   text-transform: uppercase;
 }
 
-.strudel-hints__tip {
+.strudel-preset__tip {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-muted-foreground);
 }
 
-.strudel-hints__list {
+.strudel-preset__list {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
@@ -199,7 +257,7 @@ const onStylePicked = (value: string): void => {
   list-style: none;
 }
 
-.strudel-hints__item {
+.strudel-preset__item {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -209,22 +267,22 @@ const onStylePicked = (value: string): void => {
   border-radius: var(--radius-md);
 }
 
-.strudel-hints__item-text {
+.strudel-preset__item-text {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-1);
   min-width: 0;
 }
 
-.strudel-hints__title {
+.strudel-preset__title {
   font-weight: 600;
 }
 
-.strudel-hints__reason {
+.strudel-preset__reason {
   font-size: var(--font-size-sm);
 }
 
-.strudel-hints__snippet {
+.strudel-preset__snippet {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   overflow-wrap: anywhere;

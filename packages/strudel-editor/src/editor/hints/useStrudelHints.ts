@@ -23,7 +23,7 @@ type StrudelHintsState = {
 }
 
 /**
- * The hints tab's state: the pattern's style and what the code is missing for it, both
+ * The preset tab's state: the pattern's style and what the code is missing for it, both
  * recomputed as the code changes, and a way to write a hint's snippet into the code.
  * @param patternCode - the code on screen
  * @param updatePatternCode - replaces the code on screen

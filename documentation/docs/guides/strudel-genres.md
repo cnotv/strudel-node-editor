@@ -25,7 +25,7 @@ what the ear will check.
    for the General MIDI names.
 4. Write the song as `$:` blocks, one block per role group, with `stack()` inside a block when
    two parts share a role. Use `.mask` for the arrangement.
-5. Check the hints tab finds nothing missing and nothing to review, then render and measure it
+5. Check the preset tab finds nothing missing and nothing to review, then render and measure it
    with `strudel-sound`.
 
 A style that is not in the list is not ready to write. Define its tempo, defining roles, form,
@@ -241,7 +241,7 @@ here needs:
 - The motif returns, and its second statement differs.
 - The bass has a rhythm of its own and outlines the harmony.
 - The melody is a motif, not a scale played in order.
-- The style's defining roles, instruments and visuals are all present, so the hints tab finds
+- The style's defining roles, instruments and visuals are all present, so the preset tab finds
   nothing missing and nothing to review.
 - The file renders, measures at or below -1 dBFS true peak and around -16 to -21 LUFS, and the
   spectrogram shows the sections changing.

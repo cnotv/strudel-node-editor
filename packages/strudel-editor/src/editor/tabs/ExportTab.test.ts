@@ -106,6 +106,19 @@ describe('ExportTab save button', () => {
     expect(wrapper.text()).not.toContain('Saved')
   })
 
+  it('drops the saved message once another format is picked', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(null)
+    await wrapper.find('input').setValue('My song')
+    await wrapper.find('form').trigger('submit')
+
+    // Act
+    await pickFormat(wrapper, 'strudel')
+
+    // Assert
+    expect(wrapper.text()).not.toContain('Saved')
+  })
+
   it('offers the code as a Strudel file, with no cycle range to set', async () => {
     // Arrange
     const wrapper = await mountExportTab(null)

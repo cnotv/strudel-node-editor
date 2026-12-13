@@ -98,9 +98,9 @@ const onTargetChange = (nextTarget: string): void => {
   target.value = isFileTarget ? nextTarget : 'local'
 }
 
-// The name that was last saved, so the button can say it worked; typing another name clears it.
+// The name that was last saved, so the button can say it worked; another name or format clears it.
 const savedName = ref('')
-watch(name, () => {
+watch([name, target], () => {
   savedName.value = ''
 })
 

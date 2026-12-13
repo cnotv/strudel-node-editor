@@ -41,7 +41,9 @@ const cycleCount = ref(EXPORT_DEFAULT_OPTIONS.endCycle - EXPORT_DEFAULT_OPTIONS.
 const sampleRate = ref(String(EXPORT_DEFAULT_OPTIONS.sampleRate))
 
 const isRendering = computed(() => props.status === 'rendering')
-const formatLabel = computed(() => (format.value === 'midi' ? 'MIDI' : 'WAV'))
+const formatLabel = computed(
+  () => EXPORT_FORMAT_OPTIONS.find((option) => option.value === format.value)?.label
+)
 const hasValidRange = computed(
   () =>
     Number.isFinite(startCycle.value) &&
@@ -78,7 +80,7 @@ const onOneRepetition = (): void => {
 }
 
 const onFormatChange = (nextFormat: string): void => {
-  format.value = nextFormat === 'midi' ? 'midi' : 'wav'
+  format.value = nextFormat === 'midi' || nextFormat === 'strudel' ? nextFormat : 'wav'
 }
 
 // The name that was last saved, so the button can say it worked; typing another name clears it.
@@ -117,9 +119,10 @@ const onExport = (): void => {
           <p class="strudel-export__intro">
             WAV is the sound as it plays, rendered offline and faster than real time. MIDI is its
             notes, for a DAW or a synth: drum samples become General MIDI drums, other samples and
-            effects are left out. Cycles fills in the length of the whole song, every section
-            included, until you type a count. One repetition sets the length to a single play of the
-            pattern, so a coin sped up with fast(2) comes out once. Playback stops while it renders.
+            effects are left out. Strudel is the code itself, as a text file. Cycles fills in the
+            length of the whole song, every section included, until you type a count. One repetition
+            sets the length to a single play of the pattern, so a coin sped up with fast(2) comes
+            out once. Playback stops while it renders.
           </p>
         </AccordionContent>
       </AccordionItem>
@@ -142,7 +145,6 @@ const onExport = (): void => {
     <p v-if="savedName" class="strudel-export__status" role="status">
       Saved "{{ savedName }}" in this browser.
     </p>
-    <h3 class="strudel-export__heading">Export</h3>
     <div class="strudel-export__field">
       <span class="strudel-export__label">Format</span>
       <ButtonSelector
@@ -151,42 +153,52 @@ const onExport = (): void => {
         @update:model-value="onFormatChange"
       />
     </div>
-    <div class="strudel-export__row">
-      <label class="strudel-export__field">
-        <span class="strudel-export__label">Start cycle</span>
-        <Input
-          type="number"
-          :min="0"
-          :model-value="startCycle"
-          @update:model-value="startCycle = readCycle($event)"
-        />
-      </label>
-      <label class="strudel-export__field">
-        <span class="strudel-export__label">Cycles</span>
-        <Input
-          type="number"
-          :step="0.25"
-          :model-value="cycleCount"
-          @update:model-value="onCycleCountTyped"
-        />
-      </label>
-    </div>
-    <Button
-      size="sm"
-      variant="secondary"
-      class="strudel-export__button"
-      :disabled="isRendering"
-      @click="onOneRepetition"
-    >
-      One repetition
-    </Button>
-    <p v-if="repetitionCycles !== null" class="strudel-export__status" role="status">
-      One repetition lasts {{ repetitionCycles }} {{ repetitionCycles === 1 ? 'cycle' : 'cycles' }}.
-    </p>
-    <div v-if="format === 'wav'" class="strudel-export__field">
-      <span class="strudel-export__label">Sample rate</span>
-      <ButtonSelector v-model="sampleRate" :options="EXPORT_SAMPLE_RATE_OPTIONS" />
-    </div>
+    <Accordion v-if="format !== 'strudel'">
+      <AccordionItem value="advanced">
+        <AccordionTrigger>Advanced</AccordionTrigger>
+        <AccordionContent>
+          <div class="strudel-export__advanced">
+            <div class="strudel-export__row">
+              <label class="strudel-export__field">
+                <span class="strudel-export__label">Start cycle</span>
+                <Input
+                  type="number"
+                  :min="0"
+                  :model-value="startCycle"
+                  @update:model-value="startCycle = readCycle($event)"
+                />
+              </label>
+              <label class="strudel-export__field">
+                <span class="strudel-export__label">Cycles</span>
+                <Input
+                  type="number"
+                  :step="0.25"
+                  :model-value="cycleCount"
+                  @update:model-value="onCycleCountTyped"
+                />
+              </label>
+            </div>
+            <Button
+              size="sm"
+              variant="secondary"
+              class="strudel-export__button"
+              :disabled="isRendering"
+              @click="onOneRepetition"
+            >
+              One repetition
+            </Button>
+            <p v-if="repetitionCycles !== null" class="strudel-export__status" role="status">
+              One repetition lasts {{ repetitionCycles }}
+              {{ repetitionCycles === 1 ? 'cycle' : 'cycles' }}.
+            </p>
+            <div v-if="format === 'wav'" class="strudel-export__field">
+              <span class="strudel-export__label">Sample rate</span>
+              <ButtonSelector v-model="sampleRate" :options="EXPORT_SAMPLE_RATE_OPTIONS" />
+            </div>
+          </div>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
     <Button
       size="sm"
       class="strudel-export__button"
@@ -209,11 +221,15 @@ const onExport = (): void => {
 </template>
 
 <style scoped>
-.strudel-export {
+.strudel-export,
+.strudel-export__advanced {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
-  padding: var(--spacing-4);
+}
+
+.strudel-export {
+  padding-block: var(--spacing-4);
 }
 
 .strudel-export__intro,

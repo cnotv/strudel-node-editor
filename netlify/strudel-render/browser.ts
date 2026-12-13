@@ -107,6 +107,7 @@ const applyExportOptions = async (page: Page, request: StrudelRenderRequest): Pr
   const formatLabel = request.format === 'midi' ? 'MIDI' : 'WAV'
   await exportPanel.getByRole('button', { name: formatLabel, exact: true }).click()
   await exportPanel.getByLabel('Name', { exact: true }).fill(STRUDEL_RENDER_NAME)
+  await exportPanel.getByRole('button', { name: 'Advanced', exact: true }).click()
   await exportPanel.getByLabel('Start cycle').fill(String(request.startCycle))
   await exportPanel.getByLabel('Cycles').fill(String(request.cycles))
 

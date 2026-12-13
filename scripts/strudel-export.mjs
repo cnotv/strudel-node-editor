@@ -67,6 +67,7 @@ try {
     .locator('aside')
     .getByLabel('Name', { exact: true })
     .fill(basename(outputPath, extension))
+  await page.getByRole('button', { name: 'Advanced', exact: true }).click()
   await page.getByLabel('Start cycle').fill(values.start)
   await page.getByLabel('Cycles', { exact: true }).fill(values.cycles)
   if (values.once) {

@@ -217,7 +217,7 @@ describe('StrudelEditor audible playback', () => {
 
     try {
       // Act: switch to patterns tab and click Dust and Diesel, which plays it
-      await page.getByRole('button', { name: 'Import', exact: true }).click()
+      await page.getByRole('button', { name: 'Songs', exact: true }).click()
       await page.getByRole('link', { name: 'Dust and Diesel (stoner rock)' }).click()
       await vi.waitFor(
         () => {
@@ -266,7 +266,7 @@ describe('StrudelEditor audible playback', () => {
 
     try {
       // Act: decode and analyse through the real worker, then load the code, which plays it.
-      await page.getByRole('button', { name: 'Import', exact: true }).click()
+      await page.getByRole('button', { name: 'Songs', exact: true }).click()
       const fileInput = wrapper.find<HTMLInputElement>('input[type="file"]').element
       await userEvent.upload(page.elementLocator(fileInput), audioFile)
       await page.getByRole('button', { name: 'Load', exact: true }).click({ timeout: 60000 })
@@ -768,7 +768,7 @@ describe('StrudelEditor audible playback', () => {
           },
           { timeout: 15000 }
         )
-        await page.getByRole('button', { name: 'Import', exact: true }).click()
+        await page.getByRole('button', { name: 'Songs', exact: true }).click()
         await page
           .locator('.strudel-editor__drawer-tabs')
           .getByRole('button', { name: 'Sounds', exact: true })
@@ -782,10 +782,10 @@ describe('StrudelEditor audible playback', () => {
         window.history.back()
 
         // Assert
-        expect(linkedSearch).toBe('?tab=import&pattern=scope')
+        expect(linkedSearch).toBe('?tab=songs&pattern=scope')
         expect(linkedCode).toContain('s("sawtooth")._scope()')
         await vi.waitFor(() => {
-          expect(window.location.search).toBe('?tab=import&pattern=scope')
+          expect(window.location.search).toBe('?tab=songs&pattern=scope')
           expect(readEditorCode()).toContain('s("sawtooth")._scope()')
         })
       } finally {
@@ -809,7 +809,7 @@ describe('StrudelEditor audible playback', () => {
           },
           { timeout: 15000 }
         )
-        await page.getByRole('button', { name: 'Import', exact: true }).click()
+        await page.getByRole('button', { name: 'Songs', exact: true }).click()
         const editorView = document.querySelector('.strudel-editor')
         editorView?.scrollTo({ top: editorView.scrollHeight })
         // The fixed navigation covers the view's top padding, so code scrolled into it is hidden.

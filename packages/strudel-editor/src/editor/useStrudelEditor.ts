@@ -88,6 +88,7 @@ type StrudelEditorState = StrudelTranscriptionState & {
   appendLog: (message: string, level?: StrudelLogEntry['level']) => void
   /** The tab open in the drawer, or null while it is closed. */
   activeTab: Ref<StrudelTabId | null>
+  isExportOpen: Ref<boolean>
   tabList: { id: StrudelTabId; label: string }[]
   selectExample: (exampleId: string) => void
   selectElectroTune: (tuneId: string) => void

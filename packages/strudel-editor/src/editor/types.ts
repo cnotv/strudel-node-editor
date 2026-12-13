@@ -41,10 +41,10 @@ export type StrudelEvaluationResult = {
 /** A render that hands back the file instead of downloading it. */
 export type StrudelRenderResult = StrudelEvaluationResult & { file?: ArrayBuffer }
 
-export type StrudelExportFormat = 'wav' | 'midi'
+export type StrudelExportFormat = 'wav' | 'midi' | 'strudel'
 
 export type StrudelExportOptions = {
-  /** WAV is the sound as it plays; MIDI is its notes, for a DAW, a synth or a game. */
+  /** WAV is the sound as it plays; MIDI is its notes, for a DAW, a synth or a game; Strudel is the code itself. */
   format: StrudelExportFormat
   startCycle: number
   endCycle: number
@@ -436,10 +436,9 @@ export type MidiFileNote = {
 
 export type StrudelTabId =
   | 'hints'
-  | 'import'
+  | 'songs'
   | 'midi'
   | 'sounds'
-  | 'export'
   | 'console'
   | 'settings'
   | 'synth'

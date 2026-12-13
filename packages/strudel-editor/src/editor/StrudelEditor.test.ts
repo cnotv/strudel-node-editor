@@ -142,6 +142,16 @@ const openDrawer = async (
   await wrapper.find(`button[aria-label="${label}"]`).trigger('click')
 }
 
+const openSection = async (
+  wrapper: Awaited<ReturnType<typeof mountEditorView>>,
+  title: string
+): Promise<void> => {
+  await wrapper
+    .findAll('.accordion__trigger')
+    .find((trigger) => trigger.text() === title)!
+    .trigger('click')
+}
+
 const clickMode = async (
   wrapper: Awaited<ReturnType<typeof mountEditorView>>,
   label: string
@@ -229,8 +239,7 @@ describe('StrudelEditor view', () => {
 
     // Assert
     expect(toolLabels).toEqual([
-      'Import',
-      'Export',
+      'Songs',
       'MIDI',
       'Instrument',
       'Sounds',
@@ -290,12 +299,12 @@ describe('StrudelEditor view', () => {
     expect(wrapper.find('.strudel-editor__drawer').exists()).toBe(false)
   })
 
-  it('splits the import drawer into music, sounds and import sub-tabs', async () => {
+  it('splits the songs drawer into music, sounds and import sub-tabs', async () => {
     // Arrange
     const wrapper = await mountEditorView()
 
     // Act
-    await openDrawer(wrapper, 'Import')
+    await openDrawer(wrapper, 'Songs')
     const subTabLabels = wrapper
       .findAll('.strudel-editor__drawer-tabs button')
       .map((button) => button.attributes('aria-label'))
@@ -342,11 +351,12 @@ describe('StrudelEditor view', () => {
     ])
   })
 
-  it('saves the code under the export name, lists it first in import, and deletes it', async () => {
+  it('saves the code under the export name, lists it first in music, and deletes it', async () => {
     // Arrange
     const wrapper = await mountEditorView()
     await wrapper.find('.fake-strudel-code').setValue('s("cp*3")')
-    await openDrawer(wrapper, 'Export')
+    await openDrawer(wrapper, 'Songs')
+    await openSection(wrapper, 'Export')
     const saveButton = wrapper
       .findAll('.strudel-export__button')
       .find((button) => button.text() === 'Save pattern')
@@ -355,7 +365,6 @@ describe('StrudelEditor view', () => {
     // Act
     await wrapper.find('.strudel-export input').setValue('My beat')
     await saveButton?.trigger('click')
-    await openDrawer(wrapper, 'Import')
     const savedLink = wrapper.find('.strudel-patterns__link')
     const savedIcon = wrapper.find('.strudel-patterns__saved-icon')
     await wrapper.find('button[aria-label="Delete My beat"]').trigger('click')
@@ -413,7 +422,7 @@ describe('StrudelEditor view', () => {
     // Arrange
     mockEvaluateCode.mockClear()
     const wrapper = await mountEditorView()
-    await openDrawer(wrapper, 'Import')
+    await openDrawer(wrapper, 'Songs')
     const songLink = wrapper
       .findAll('.strudel-patterns__link')
       .find((link) => link.attributes('href') === `/?pattern=${ELECTRO_TUNES[1].id}`)
@@ -490,11 +499,11 @@ describe('StrudelEditor view', () => {
     [
       'a tab and a pattern',
       `/?tab=export&pattern=${ELECTRO_TUNES[0].id}`,
-      'Export',
+      'Songs',
       ELECTRO_TUNES[0].code,
-      { tab: 'export', pattern: ELECTRO_TUNES[0].id }
+      { tab: 'songs', pattern: ELECTRO_TUNES[0].id }
     ],
-    ['an old tab anchor', '/#export', 'Export', defaultSongCode, { tab: 'export' }],
+    ['an old tab anchor', '/#export', 'Songs', defaultSongCode, { tab: 'songs' }],
     [
       'an old pattern anchor',
       `/#${ELECTRO_TUNES[0].id}`,
@@ -528,14 +537,14 @@ describe('StrudelEditor view', () => {
     const wrapper = await mountEditorView()
 
     // Act
-    await openDrawer(wrapper, 'Export')
+    await openDrawer(wrapper, 'Songs')
     await flushPromises()
     const openedQuery = router.currentRoute.value.query
-    await openDrawer(wrapper, 'Export')
+    await openDrawer(wrapper, 'Songs')
     await flushPromises()
 
     // Assert
-    expect(openedQuery).toEqual({ pattern: ELECTRO_TUNES[0].id, tab: 'export' })
+    expect(openedQuery).toEqual({ pattern: ELECTRO_TUNES[0].id, tab: 'songs' })
     expect(router.currentRoute.value.query).toEqual({ pattern: ELECTRO_TUNES[0].id })
   })
 
@@ -570,7 +579,7 @@ describe('StrudelEditor view', () => {
     expect(router.currentRoute.value.query).toEqual({ pattern: ELECTRO_TUNES[0].id, mode: 'flow' })
   })
 
-  it('opens the import tab from the link in the MIDI tab', async () => {
+  it('opens the Songs tab from the link in the MIDI tab', async () => {
     // Arrange
     await router.replace({ query: { tab: 'midi' } })
     const wrapper = await mountEditorView()
@@ -580,9 +589,9 @@ describe('StrudelEditor view', () => {
 
     // Assert
     await vi.waitFor(() => {
-      expect(wrapper.find('.strudel-editor__drawer-title').text()).toBe('Import')
+      expect(wrapper.find('.strudel-editor__drawer-title').text()).toBe('Songs')
     })
-    expect(router.currentRoute.value.query).toEqual({ tab: 'import' })
+    expect(router.currentRoute.value.query).toEqual({ tab: 'songs' })
   })
 
   it('keeps edits made since a pattern was picked when only the tab in the address changes', async () => {
@@ -702,7 +711,7 @@ describe('StrudelEditor view', () => {
     })
 
     // Act
-    await openDrawer(wrapper, 'Import')
+    await openDrawer(wrapper, 'Songs')
     const flowStayedOpen = wrapper.find('.strudel-flow-editor-stub').exists()
     await wrapper.find('.strudel-editor__drawer-tabs button[aria-label="Sounds"]').trigger('click')
     await wrapper.find('.strudel-patterns__link').trigger('click')

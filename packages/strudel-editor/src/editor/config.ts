@@ -371,7 +371,8 @@ export const STRUDEL_TIMELINE_LOW_VOLUME = 0.5
 export const STRUDEL_TIMELINE_SEEK_STEP = 0.0625
 export const EXPORT_FORMAT_OPTIONS = [
   { value: 'wav', label: 'WAV' },
-  { value: 'midi', label: 'MIDI' }
+  { value: 'midi', label: 'MIDI' },
+  { value: 'strudel', label: 'Strudel' }
 ]
 /** General MIDI percussion keys for the drum sample names Strudel's banks share. */
 export const STRUDEL_DRUM_MIDI_NOTES: Record<string, number> = {
@@ -404,8 +405,7 @@ export const EXPORT_SAMPLE_RATE_OPTIONS = [
 export const FLOW_SYNC_DELAY_MS = 300
 
 export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
-  { id: 'import', label: 'Import' },
-  { id: 'export', label: 'Export' },
+  { id: 'songs', label: 'Songs' },
   { id: 'midi', label: 'MIDI' },
   { id: 'instrument', label: 'Instrument' },
   { id: 'sounds', label: 'Sounds' },

@@ -1606,3 +1606,66 @@ describe('useStrudelEditor transcription', () => {
     }
   )
 })
+
+describe('useStrudelEditor song queue', () => {
+  const [firstSong, secondSong] = ELECTRO_TUNES
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  it('plays the queued song once the playing one finishes its pass', async () => {
+    // Arrange
+    let cycle = 0
+    const frameCallbacks: ((time: number) => void)[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: (time: number) => void) =>
+      frameCallbacks.push(callback)
+    )
+    vi.stubGlobal('cancelAnimationFrame', () => undefined)
+    const evaluateCode = vi.fn(async () => ({ success: true }))
+    const onQueueAdvance = vi.fn()
+    const editor = useStrudelEditor({
+      onQueueAdvance,
+      playbackLoader: async () =>
+        ({
+          evaluateCode,
+          stopPlayback: async () => undefined,
+          readPosition: () => ({ cycle, cyclesPerSecond: 0.5 }),
+          seekToCycle: () => undefined,
+          measureLoop: () => 4,
+          measureLanes: () => [],
+          setVolume: () => undefined
+        }) as unknown as StrudelPlayback
+    })
+    editor.selectPattern(firstSong.id)
+    await editor.playPattern()
+    editor.queuePattern(secondSong.id)
+    const runFrame = (): void => frameCallbacks.shift()?.(0)
+    await nextTick()
+    runFrame()
+
+    // Act
+    cycle = 4
+    runFrame()
+
+    // Assert
+    await vi.waitFor(() => expect(evaluateCode).toHaveBeenLastCalledWith(secondSong.code))
+    expect(editor.queuedPatterns.value).toEqual([])
+    expect(onQueueAdvance).toHaveBeenCalledWith(secondSong.id)
+  })
+
+  it('removes one queued song and ignores a pattern it does not know', () => {
+    // Arrange
+    const editor = useStrudelEditor()
+    editor.queuePattern(firstSong.id)
+    editor.queuePattern(secondSong.id)
+    editor.queuePattern('no-such-song')
+
+    // Act
+    editor.removeQueuedPattern(0)
+
+    // Assert
+    expect(editor.queuedPatterns.value).toEqual([secondSong])
+  })
+})

@@ -11,6 +11,7 @@ import {
 } from './config'
 import { ELECTRO_TUNES } from './songs'
 import { useSavedPatterns } from './useSavedPatterns'
+import { useSongQueue } from './useSongQueue'
 import { useStrudelExport } from './useStrudelExport'
 import { useStrudelLog } from './useStrudelLog'
 import { useStrudelPatternLoad } from './useStrudelPatternLoad'
@@ -61,6 +62,8 @@ export const resolveDefaultStrudelExample = (
 ): StrudelExample | undefined => findStrudelExample(exampleList, defaultExampleId) ?? exampleList[0]
 
 type StrudelEditorOptions = {
+  /** Told the id of each queued pattern as it takes over. */
+  onQueueAdvance?: (patternId: string) => void
   initialExamples?: StrudelExample[]
   initialExampleId?: string
   playbackLoader?: StrudelPlaybackLoader
@@ -93,6 +96,10 @@ type StrudelEditorState = StrudelTranscriptionState & {
   selectElectroTune: (tuneId: string) => void
   /** Loads the example or tune with this id; false when neither has it. */
   selectPattern: (patternId: string) => boolean
+  /** The patterns waiting to play after the one on screen, next first. */
+  queuedPatterns: Ref<StrudelExample[]>
+  queuePattern: (patternId: string) => void
+  removeQueuedPattern: (queueIndex: number) => void
   /** The patterns saved under a name, newest first, as the patterns tab lists them. */
   savedPatterns: ComputedRef<StrudelExample[]>
   /** Saves the code on screen under a name, replacing a save with the same id. */
@@ -194,6 +201,46 @@ const prepareInstrumentsOrLog = (
     appendLog(error instanceof Error ? error.message : String(error), 'error')
   )
 
+type PatternSelectionOptions = {
+  exampleList: StrudelExample[]
+  savedPatterns: Ref<StrudelExample[]>
+  loadListedPattern: (pattern: StrudelExample | undefined) => boolean
+  appendLog: (message: string) => void
+}
+
+const createPatternSelection = ({
+  exampleList,
+  savedPatterns,
+  loadListedPattern,
+  appendLog
+}: PatternSelectionOptions) => {
+  const selectExample = (exampleId: string): void => {
+    loadListedPattern(findStrudelExample(exampleList, exampleId))
+  }
+
+  const selectElectroTune = (tuneId: string): void => {
+    const matchedTune = ELECTRO_TUNES.find((tune) => tune.id === tuneId)
+    if (loadListedPattern(matchedTune)) {
+      appendLog(`Loaded electro tune: ${matchedTune?.label}`)
+    }
+  }
+
+  const findListedPattern = (patternId: string): StrudelExample | undefined =>
+    ELECTRO_TUNES.find((tune) => tune.id === patternId) ??
+    findStrudelExample(exampleList, patternId) ??
+    savedPatterns.value.find((savedPattern) => savedPattern.id === patternId)
+
+  const selectPattern = (patternId: string): boolean => {
+    if (ELECTRO_TUNES.some((tune) => tune.id === patternId)) {
+      selectElectroTune(patternId)
+      return true
+    }
+    return loadListedPattern(findListedPattern(patternId))
+  }
+
+  return { selectExample, selectElectroTune, selectPattern, findListedPattern }
+}
+
 /**
  * Editor state: the selected example, the code, playback, the console log, the active tab
  * and audio transcription.
@@ -231,7 +278,8 @@ export const useStrudelEditor = (
   const timeline = useStrudelTimeline({
     editorStatus,
     getPlayback: () => playbackReference.value,
-    onSongEnd: () => void stopPattern()
+    onSongEnd: () => void songQueue.endSong(),
+    hasNextSong: () => songQueue.queuedPatterns.value.length > 0
   })
 
   const reportError = (message: string): void => {
@@ -294,31 +342,20 @@ export const useStrudelEditor = (
     rewindTimeline: () => timeline.seekToCycle(0)
   })
 
-  const selectExample = (exampleId: string): void => {
-    loadListedPattern(findStrudelExample(exampleList, exampleId))
-  }
-
-  const selectElectroTune = (tuneId: string): void => {
-    const matchedTune = ELECTRO_TUNES.find((tune) => tune.id === tuneId)
-    if (loadListedPattern(matchedTune)) {
-      appendLog(`Loaded electro tune: ${matchedTune?.label}`)
-    }
-  }
-
   const { savedPatterns, savePattern, deleteSavedPattern } = useSavedPatterns(
     () => patternCode.value
   )
 
-  const selectPattern = (patternId: string): boolean => {
-    if (ELECTRO_TUNES.some((tune) => tune.id === patternId)) {
-      selectElectroTune(patternId)
-      return true
-    }
-    return loadListedPattern(
-      findStrudelExample(exampleList, patternId) ??
-        savedPatterns.value.find((savedPattern) => savedPattern.id === patternId)
-    )
-  }
+  const { selectExample, selectElectroTune, selectPattern, findListedPattern } =
+    createPatternSelection({ exampleList, savedPatterns, loadListedPattern, appendLog })
+
+  const songQueue = useSongQueue({
+    findPattern: findListedPattern,
+    stopPattern,
+    loadListedPattern,
+    playPattern,
+    onAdvance: editorOptions?.onQueueAdvance
+  })
 
   const updatePatternCode = setterFor(patternCode)
 
@@ -354,6 +391,9 @@ export const useStrudelEditor = (
     selectExample,
     selectElectroTune,
     selectPattern,
+    queuedPatterns: songQueue.queuedPatterns,
+    queuePattern: songQueue.queuePattern,
+    removeQueuedPattern: songQueue.removeQueuedPattern,
     savedPatterns,
     savePattern,
     deleteSavedPattern,

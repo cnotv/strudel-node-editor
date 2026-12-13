@@ -7,8 +7,13 @@ type StrudelTimelineHooks = {
   editorStatus: Ref<StrudelEditorStatus>
   /** The loaded playback, or null before the first Play loads the engine. */
   getPlayback: () => StrudelPlayback | null
-  /** Called once when playback reaches the end of the song while looping is off; the timeline then rewinds. */
+  /**
+   * Called once when playback reaches the end of the song while looping is off or another song
+   * waits; the timeline then rewinds.
+   */
   onSongEnd: () => void
+  /** Whether another song waits, which ends even a looping one at the end of its pass. */
+  hasNextSong?: () => boolean
   requestFrame?: (callback: () => void) => number
   cancelFrame?: (frameHandle: number) => void
 }
@@ -61,6 +66,8 @@ export const useStrudelTimeline = (hooks: StrudelTimelineHooks): StrudelTimeline
   const timelineBars = computed(() => loopBars.value ?? STRUDEL_MAX_SONG_CYCLES)
   let frameHandle: number | null = null
   let songEndReported = false
+  // Null until the first frame, so joining late into a loop never counts as finishing a pass.
+  let previousCycle: number | null = null
 
   const wrapIntoTimeline = (cycle: number): number => cycle % timelineBars.value
 
@@ -72,9 +79,19 @@ export const useStrudelTimeline = (hooks: StrudelTimelineHooks): StrudelTimeline
     playheadCycle.value = 0
   }
 
+  const finishedPass = (cycle: number): boolean =>
+    previousCycle !== null &&
+    Math.floor(cycle / timelineBars.value) > Math.floor(previousCycle / timelineBars.value)
+
   const reportSongEndOnce = (cycle: number): void => {
-    if (!loopEnabled.value && !songEndReported && cycle >= timelineBars.value) {
-      songEndReported = true
+    const loops = loopEnabled.value
+    const hasEnded = loops
+      ? (hooks.hasNextSong?.() ?? false) && finishedPass(cycle)
+      : cycle >= timelineBars.value
+    previousCycle = cycle
+    if (hasEnded && !songEndReported) {
+      // A looping song may end again on a later pass, should this end not stop it.
+      songEndReported = !loops
       hooks.onSongEnd()
       rewind()
     }
@@ -101,6 +118,7 @@ export const useStrudelTimeline = (hooks: StrudelTimelineHooks): StrudelTimeline
     stopFollowing()
     if (status === 'playing') {
       songEndReported = false
+      previousCycle = null
       frameHandle = requestFrame(followPlayback)
       return
     }

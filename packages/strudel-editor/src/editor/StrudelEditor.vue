@@ -104,6 +104,9 @@ const {
   errorMessage,
   examples,
   electroTunes,
+  queuedPatterns,
+  queuePattern,
+  removeQueuedPattern,
   logEntries,
   appendLog,
   activeTab,
@@ -147,7 +150,13 @@ const {
   holdPlayingPosition,
   playingCode,
   playingSourceOffsets
-} = useStrudelEditor()
+} = useStrudelEditor({
+  // The address names the pattern on screen, so it follows the queue.
+  onQueueAdvance: (patternId) => {
+    editorMode.value = 'code'
+    void router.replace({ query: writeStrudelAddress(route.query, { patternId }) })
+  }
+})
 
 // A host-given code replaces the stored one; either way the host hears the code on screen.
 watch(
@@ -735,6 +744,9 @@ onBeforeUnmount(() => {
             :examples="examples"
             :songs="electroTunes"
             :current-code="patternCode"
+            :queue="queuedPatterns"
+            @queue="queuePattern"
+            @unqueue="removeQueuedPattern"
             @select="onPatternSelected"
             @delete="onDeleteSavedPattern"
           />

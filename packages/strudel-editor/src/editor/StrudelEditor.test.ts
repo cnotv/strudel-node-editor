@@ -806,4 +806,27 @@ describe('host events', () => {
     // Assert
     expect(wrapper.emitted('saved')?.[0]).toEqual([[]])
   })
+
+  it('queues a song on shift+click and leaves the code on screen alone', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await router.replace('/?tab=import')
+    await vi.waitFor(() => {
+      expect(wrapper.findComponent(PatternLibrary).exists()).toBe(true)
+    })
+    const codeBefore = readEditorCode(wrapper)
+    const songLink = wrapper
+      .findAll('.strudel-patterns__link')
+      .find((link) => link.text() === ELECTRO_TUNES[0].label)
+
+    // Act
+    await songLink?.trigger('click', { button: 0, shiftKey: true })
+
+    // Assert
+    const queue = wrapper.find('[aria-label="Queue"]')
+    expect(queue.text()).toContain(ELECTRO_TUNES[0].label)
+    expect(readEditorCode(wrapper)).toBe(codeBefore)
+    await queue.find('button').trigger('click')
+    expect(wrapper.find('[aria-label="Queue"]').exists()).toBe(false)
+  })
 })

@@ -30,11 +30,14 @@ const props = defineProps<{
   examples: StrudelExample[]
   songs: StrudelExample[]
   currentCode: string
+  queue: StrudelExample[]
 }>()
 
 const emit = defineEmits<{
   select: [patternId: string]
   delete: [patternId: string]
+  queue: [patternId: string]
+  unqueue: [queueIndex: number]
 }>()
 
 const route = useRoute()
@@ -155,15 +158,19 @@ const onPatternKeydown = (event: KeyboardEvent, patternId: string, patternIds: s
   storeSongOrder(nextPatternIds)
 }
 
-// The link's own navigation sets the address; loading here as well reloads a pattern already
-// in the address, which would otherwise not change. A modified or middle
+// Shift+click queues. The link's own navigation sets the address; loading here as well reloads a pattern already
+// in the address, which would otherwise not change. Any other modified or middle
 // click is left to the browser, to open the pattern in a new tab.
 const onPatternClick = (event: MouseEvent, patternId: string): void => {
-  const opensElsewhere =
-    event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-  if (!opensElsewhere) {
-    emit('select', patternId)
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey) {
+    return
   }
+  if (event.shiftKey) {
+    event.preventDefault()
+    emit('queue', patternId)
+    return
+  }
+  emit('select', patternId)
 }
 </script>
 
@@ -176,6 +183,26 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
       :aria-label="panel === 'music' ? 'Search music' : 'Search examples'"
       @update:model-value="searchQuery = String($event)"
     />
+    <section v-if="queue.length > 0" class="strudel-patterns__group" aria-label="Queue">
+      <h3 class="strudel-patterns__group-title">Queue ({{ queue.length }})</h3>
+      <ol class="strudel-patterns__list">
+        <li
+          v-for="(pattern, queueIndex) in queue"
+          :key="`${queueIndex}-${pattern.id}`"
+          class="strudel-patterns__item"
+        >
+          <span class="strudel-patterns__link">{{ pattern.label }}</span>
+          <IconButton
+            size="sm"
+            :title="`Remove ${pattern.label} from the queue`"
+            :aria-label="`Remove ${pattern.label} from the queue`"
+            @click="emit('unqueue', queueIndex)"
+          >
+            <X aria-hidden="true" />
+          </IconButton>
+        </li>
+      </ol>
+    </section>
     <section
       v-for="group in patternGroups"
       :key="group.id"
@@ -210,8 +237,8 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
             "
             :title="
               group.draggable && !isSearching
-                ? 'Drag to reorder. Alt+Arrow keys move it.'
-                : undefined
+                ? 'Shift+click queues it. Drag to reorder. Alt+Arrow keys move it.'
+                : 'Shift+click queues it.'
             "
             @click="onPatternClick($event, pattern.id)"
             @keydown="
@@ -318,7 +345,7 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
   transition: background-color 0.15s;
 }
 
-.strudel-patterns__link:hover,
+a.strudel-patterns__link:hover,
 .strudel-patterns__link[aria-current='true'] {
   background: var(--color-secondary);
 }

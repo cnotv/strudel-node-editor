@@ -142,16 +142,6 @@ const openDrawer = async (
   await wrapper.find(`button[aria-label="${label}"]`).trigger('click')
 }
 
-const openSection = async (
-  wrapper: Awaited<ReturnType<typeof mountEditorView>>,
-  title: string
-): Promise<void> => {
-  await wrapper
-    .findAll('.accordion__trigger')
-    .find((trigger) => trigger.text() === title)!
-    .trigger('click')
-}
-
 const clickMode = async (
   wrapper: Awaited<ReturnType<typeof mountEditorView>>,
   label: string
@@ -356,15 +346,12 @@ describe('StrudelEditor view', () => {
     const wrapper = await mountEditorView()
     await wrapper.find('.fake-strudel-code').setValue('s("cp*3")')
     await openDrawer(wrapper, 'Songs')
-    await openSection(wrapper, 'Export')
-    const saveButton = wrapper
-      .findAll('.strudel-export__button')
-      .find((button) => button.text() === 'Save pattern')
-    const disabledWithoutName = saveButton?.attributes('disabled') !== undefined
+    const saveButton = wrapper.find('button[aria-label="Save pattern"]')
+    const disabledWithoutName = saveButton.attributes('disabled') !== undefined
 
     // Act
     await wrapper.find('.strudel-export input').setValue('My beat')
-    await saveButton?.trigger('click')
+    await wrapper.find('.strudel-export form').trigger('submit')
     const savedLink = wrapper.find('.strudel-patterns__link')
     const savedIcon = wrapper.find('.strudel-patterns__saved-icon')
     await wrapper.find('button[aria-label="Delete My beat"]').trigger('click')

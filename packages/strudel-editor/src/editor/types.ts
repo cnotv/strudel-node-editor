@@ -43,6 +43,9 @@ export type StrudelRenderResult = StrudelEvaluationResult & { file?: ArrayBuffer
 
 export type StrudelExportFormat = 'wav' | 'midi' | 'strudel'
 
+/** Where the save button puts the code: this browser, or a downloaded file. */
+export type StrudelSaveTarget = 'local' | StrudelExportFormat
+
 export type StrudelExportOptions = {
   /** WAV is the sound as it plays; MIDI is its notes, for a DAW, a synth or a game; Strudel is the code itself. */
   format: StrudelExportFormat

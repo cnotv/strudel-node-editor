@@ -370,6 +370,7 @@ export const STRUDEL_TIMELINE_LOW_VOLUME = 0.5
 /** The finest point the timeline seeks to: a sixteenth of a bar. */
 export const STRUDEL_TIMELINE_SEEK_STEP = 0.0625
 export const EXPORT_FORMAT_OPTIONS = [
+  { value: 'local', label: 'Local' },
   { value: 'wav', label: 'WAV' },
   { value: 'midi', label: 'MIDI' },
   { value: 'strudel', label: 'Strudel' }

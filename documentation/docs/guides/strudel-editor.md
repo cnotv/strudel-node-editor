@@ -56,7 +56,7 @@ flow tab:
 
 The open tab is in the address too, so `/tools/StrudelEditor?tab=midi` opens on the midi tab
 and `?tab=flow` opens the flow canvas. The two combine: `?pattern=dust-and-diesel&tab=export` opens
-Dust and Diesel with the Songs tab's Export section open, which is how `scripts/strudel-export.mjs` and the render API
+Dust and Diesel with the Songs tab's Advanced section open, which is how `scripts/strudel-export.mjs` and the render API
 reach it. Opening and closing a tab from the toolbar replaces the address rather than adding to Back,
 which steps through the patterns picked. The Instrument tab is compact by default, as a game shows it: the fretboard, the calibration notes and the input. `?advanced=1` opens the whole tab with the note log, export, import and delay, for example [strudel.cnotv.xyz/?tab=instrument&advanced=1](https://strudel.cnotv.xyz/?tab=instrument&advanced=1). The editor mode is there as well: flow is `?mode=flow`,
 and code, the default, has no key, so `?pattern=dust-and-diesel&mode=flow` opens that pattern on the canvas. Links from before the query, such as `#dust-and-diesel` or
@@ -674,8 +674,9 @@ the length to a single play of it, which can be a fraction of a cycle: Coin then
 coin, half a cycle long. The file name defaults to the date. Playback stops while it renders, and Play works
 again as soon as the file is saved.
 
-Export is a collapsible section at the foot of the Songs tab. Name, format and the two buttons
-show first; the cycle range, **One repetition** and the sample rate sit under **Advanced**.
+At the foot of the Songs tab sit a name field and a save button. **Advanced** under them picks the
+**Format**: Local (the default, which saves the pattern in this browser), WAV, MIDI or Strudel.
+WAV and MIDI also show the cycle range and **One repetition**, and WAV the sample rate.
 
 ![The export section with MIDI picked](/img/strudel-editor/export-tab.webp)
 

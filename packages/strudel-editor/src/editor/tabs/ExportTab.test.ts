@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ExportTab from './ExportTab.vue'
+import { Select } from '../../components/ui/select'
 
 const mountExportTab = async (repetitionCycles: number | null) => {
   const wrapper = mount(ExportTab, {
     props: { status: 'idle', errorMessage: '', repetitionCycles }
   })
-  await wrapper
-    .findAll('.accordion__trigger')
-    .find((trigger) => trigger.text() === 'Advanced')!
-    .trigger('click')
+  await wrapper.find('.accordion__trigger').trigger('click')
   return wrapper
+}
+
+const pickFormat = async (
+  wrapper: Awaited<ReturnType<typeof mountExportTab>>,
+  format: string
+): Promise<void> => {
+  wrapper.findComponent(Select).vm.$emit('update:modelValue', format)
+  await wrapper.vm.$nextTick()
 }
 
 const readCycleCount = (wrapper: Awaited<ReturnType<typeof mountExportTab>>): string =>
@@ -20,6 +26,7 @@ describe('ExportTab cycle count', () => {
   it('fills in the length of the whole song once it is measured', async () => {
     // Arrange
     const wrapper = await mountExportTab(null)
+    await pickFormat(wrapper, 'wav')
 
     // Act
     await wrapper.setProps({ repetitionCycles: 20 })
@@ -31,6 +38,7 @@ describe('ExportTab cycle count', () => {
   it('keeps a pattern that repeats inside a bar, such as the coin, at one cycle', async () => {
     // Arrange
     const wrapper = await mountExportTab(null)
+    await pickFormat(wrapper, 'wav')
 
     // Act
     await wrapper.setProps({ repetitionCycles: 0.5 })
@@ -42,6 +50,7 @@ describe('ExportTab cycle count', () => {
   it('uses a length measured before the tab opened', async () => {
     // Act
     const wrapper = await mountExportTab(12)
+    await pickFormat(wrapper, 'wav')
 
     // Assert
     expect(readCycleCount(wrapper)).toBe('12')
@@ -50,6 +59,7 @@ describe('ExportTab cycle count', () => {
   it('keeps a cycle count typed by hand when the song is measured again', async () => {
     // Arrange
     const wrapper = await mountExportTab(8)
+    await pickFormat(wrapper, 'wav')
     await wrapper.findAll('input[type="number"]')[1]!.setValue('3')
 
     // Act
@@ -62,6 +72,7 @@ describe('ExportTab cycle count', () => {
   it('sets a single repetition, even a fraction of a cycle, when asked', async () => {
     // Arrange
     const wrapper = await mountExportTab(0.5)
+    await pickFormat(wrapper, 'wav')
     const repetitionButton = wrapper
       .findAll('button')
       .find((button) => button.text() === 'One repetition')!
@@ -75,19 +86,20 @@ describe('ExportTab cycle count', () => {
   })
 })
 
-describe('ExportTab save feedback', () => {
+describe('ExportTab save button', () => {
   const findSave = (wrapper: Awaited<ReturnType<typeof mountExportTab>>) =>
-    wrapper.findAll('button').find((button) => button.text() === 'Save pattern')!
+    wrapper.find('button[type="submit"]')
 
-  it('says the pattern was saved, and clears it when the name changes', async () => {
+  it('saves in this browser by default, and clears the message when the name changes', async () => {
     // Arrange
     const wrapper = await mountExportTab(null)
     await wrapper.find('input').setValue('My song')
 
     // Act
-    await findSave(wrapper).trigger('click')
+    await wrapper.find('form').trigger('submit')
 
     // Assert
+    expect(findSave(wrapper).attributes('aria-label')).toBe('Save pattern')
     expect(wrapper.emitted('save')).toEqual([['My song']])
     expect(wrapper.text()).toContain('Saved "My song" in this browser.')
     await wrapper.find('input').setValue('Other')
@@ -97,18 +109,14 @@ describe('ExportTab save feedback', () => {
   it('offers the code as a Strudel file, with no cycle range to set', async () => {
     // Arrange
     const wrapper = await mountExportTab(null)
-    const clickButton = (label: string) =>
-      wrapper
-        .findAll('button')
-        .find((button) => button.text() === label)!
-        .trigger('click')
 
     // Act
-    await clickButton('Strudel')
-    await clickButton('Export to Strudel')
+    await pickFormat(wrapper, 'strudel')
+    await wrapper.find('form').trigger('submit')
 
     // Assert
+    expect(findSave(wrapper).attributes('aria-label')).toBe('Export to Strudel')
     expect(wrapper.emitted('export')?.[0]).toEqual([expect.objectContaining({ format: 'strudel' })])
-    expect(wrapper.text()).not.toContain('Advanced')
+    expect(wrapper.text()).not.toContain('Cycles')
   })
 })

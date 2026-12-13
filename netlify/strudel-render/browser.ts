@@ -105,9 +105,10 @@ const createPage = async (browser: Browser, editorUrl: string): Promise<Page> =>
 const applyExportOptions = async (page: Page, request: StrudelRenderRequest): Promise<void> => {
   const exportPanel = page.locator('aside')
   const formatLabel = request.format === 'midi' ? 'MIDI' : 'WAV'
-  await exportPanel.getByRole('button', { name: formatLabel, exact: true }).click()
+  // `?tab=export` opens Advanced, where the format lives.
+  await exportPanel.getByRole('combobox', { name: 'Format' }).click()
+  await page.getByRole('option', { name: formatLabel, exact: true }).click()
   await exportPanel.getByLabel('Name', { exact: true }).fill(STRUDEL_RENDER_NAME)
-  await exportPanel.getByRole('button', { name: 'Advanced', exact: true }).click()
   await exportPanel.getByLabel('Start cycle').fill(String(request.startCycle))
   await exportPanel.getByLabel('Cycles').fill(String(request.cycles))
 
@@ -118,7 +119,8 @@ const applyExportOptions = async (page: Page, request: StrudelRenderRequest): Pr
     const sampleRateLabel =
       matchingSampleRate === undefined ? undefined : STRUDEL_SAMPLE_RATE_LABELS[matchingSampleRate]
     if (sampleRateLabel === undefined) throw new Error('Unsupported sample rate')
-    await exportPanel.getByRole('button', { name: sampleRateLabel, exact: true }).click()
+    await exportPanel.getByRole('combobox', { name: 'Sample rate' }).click()
+    await page.getByRole('option', { name: sampleRateLabel, exact: true }).click()
   }
 }
 

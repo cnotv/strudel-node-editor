@@ -77,12 +77,6 @@ import type { Instrument } from '@webgamekit/bass-midi'
 import BassTab from './tabs/BassTab.vue'
 import StrudelCodeEditor from './StrudelCodeEditor.vue'
 import ExportTab from './tabs/ExportTab.vue'
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger
-} from '../components/ui/accordion'
 import ConsoleTab from './tabs/ConsoleTab.vue'
 import SettingsTab from './tabs/SettingsTab.vue'
 import StrudelTimeline from './timeline/StrudelTimeline.vue'
@@ -792,26 +786,17 @@ onBeforeUnmount(() => {
         <FlowTab v-else-if="activeTab === 'flow'" @add-node="onFlowAddNode" @reset="onFlowReset" />
         <SettingsTab v-else />
       </div>
-      <Accordion
+      <ExportTab
         v-if="activeTab === 'songs'"
+        v-model:advanced-open="isExportOpen"
         class="strudel-editor__export"
-        :model-value="isExportOpen ? 'export' : ''"
-        @update:model-value="isExportOpen = $event === 'export'"
-      >
-        <AccordionItem value="export">
-          <AccordionTrigger>Export</AccordionTrigger>
-          <AccordionContent>
-            <ExportTab
-              :status="exportStatus"
-              :error-message="exportError"
-              :repetition-cycles="repetitionCycles"
-              @export="exportPattern"
-              @measure-repetition="measureRepetition"
-              @save="onSavePattern"
-            />
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+        :status="exportStatus"
+        :error-message="exportError"
+        :repetition-cycles="repetitionCycles"
+        @export="exportPattern"
+        @measure-repetition="measureRepetition"
+        @save="onSavePattern"
+      />
       <p class="strudel-editor__license">
         {{ STRUDEL_LICENSE }}
         <a :href="STRUDEL_ENGINE_URL" target="_blank" rel="noopener noreferrer">codeberg.org</a>
@@ -970,7 +955,6 @@ onBeforeUnmount(() => {
 .strudel-editor__export {
   flex-shrink: 0;
   box-sizing: border-box;
-  padding-inline: var(--spacing-4);
   max-height: 60%;
   overflow-y: auto;
   border-top: 1px solid var(--color-border);

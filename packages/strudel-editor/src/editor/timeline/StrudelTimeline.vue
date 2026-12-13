@@ -50,6 +50,8 @@ const props = defineProps<{
   stepsPerCycle: number
   loopEnabled: boolean
   isPlaying: boolean
+  /** True while the queue holds enough songs to step between. */
+  canSkip?: boolean
   /** True while the sounds load after Play, so the button shows progress instead of a dead click. */
   isLoading?: boolean
 }>()
@@ -293,6 +295,7 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   <section class="strudel-timeline" aria-label="Timeline">
     <div class="strudel-timeline__controls">
       <IconButton
+        v-if="canSkip"
         size="sm"
         variant="ghost"
         title="Previous song"
@@ -316,6 +319,7 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
         <Play v-else aria-hidden="true" />
       </IconButton>
       <IconButton
+        v-if="canSkip"
         size="sm"
         variant="ghost"
         title="Next song"

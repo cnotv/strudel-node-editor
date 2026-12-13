@@ -129,7 +129,7 @@ The Pattern library inside the editor lists the songs that ship with it and the 
 saved under a name. A click loads and plays one. Shift+click, or the queue button a touch screen
 shows beside it, queues it instead: the queued
 pattern takes over once the playing one finishes its pass, looping or not. The queue lasts for
-the visit. The previous and next buttons beside Play walk the songs in the library's order, next
+the visit. With two or more queued, previous and next buttons beside Play walk the songs in the library's order, next
 taking a queued one first. A host can list both, and save and delete like the editor does, from the
 helpers entry:
 

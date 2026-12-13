@@ -35,6 +35,7 @@ import IconButton from '../components/IconButton.vue'
 import { Toggle } from '../components/ui/toggle'
 import {
   FLOW_SYNC_DELAY_MS,
+  STRUDEL_MIN_QUEUE_TO_SKIP,
   STRUDEL_BEATS_PER_CYCLE,
   STRUDEL_DOCUMENTATION_URL,
   STRUDEL_OFFICIAL_DOCUMENTATION_URL,
@@ -686,6 +687,7 @@ onBeforeUnmount(() => {
         :loop-enabled="loopEnabled"
         :is-playing="editorStatus === 'playing'"
         :is-loading="isLoading"
+        :can-skip="queuedPatterns.length >= STRUDEL_MIN_QUEUE_TO_SKIP"
         @seek="seekToCycle"
         @play="onPlayRequested"
         @pause="onPauseRequested"

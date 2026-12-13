@@ -21,7 +21,6 @@ import {
   Guitar,
   Mic,
   Music,
-  Save,
   Settings,
   Sparkles,
   Terminal,
@@ -114,6 +113,7 @@ const {
   logEntries,
   appendLog,
   activeTab,
+  isExportOpen,
   tabList,
   selectPattern,
   savedPatterns,
@@ -367,8 +367,11 @@ const findTab = (tabName: string | undefined): StrudelTabId | undefined =>
 // The address names a pattern and a drawer tab apart, so a link can open both, and Back steps
 // through them. Each is applied only when it changes, so moving between tabs never reloads
 // the pattern over edits made since it was picked.
+// `import` and `export` were tabs of their own before Songs, and shared links still name them.
 const loadAddressedTab = (tabName: string | undefined): void => {
-  setActiveTab(findTab(tabName) ?? null)
+  if (tabName === 'export') isExportOpen.value = true
+  const isMergedTab = tabName === 'import' || tabName === 'export'
+  setActiveTab(findTab(isMergedTab ? 'songs' : tabName) ?? null)
 }
 
 const loadAddressedPattern = (patternId: string | undefined): void => {
@@ -417,10 +420,11 @@ watch(activeTab, (tabId) => {
 })
 
 const loadAddress = (): void => {
-  const legacyAddress = readLegacyStrudelAnchor(
-    route.hash,
-    tabList.map((tab) => tab.id)
-  )
+  const legacyAddress = readLegacyStrudelAnchor(route.hash, [
+    ...tabList.map((tab) => tab.id),
+    'import',
+    'export'
+  ])
   if (legacyAddress !== null) {
     void router.replace({ query: writeStrudelAddress(route.query, legacyAddress), hash: '' })
     return
@@ -519,8 +523,7 @@ const onFlowReset = (): void => {
 }
 
 const toolbarTools = [
-  { id: 'import', label: 'Import', icon: Music },
-  { id: 'export', label: 'Export', icon: Save },
+  { id: 'songs', label: 'Songs', icon: Music },
   { id: 'midi', label: 'MIDI', icon: Cable },
   { id: 'instrument', label: 'Instrument', icon: Mic },
   { id: 'sounds', label: 'Sounds', icon: Volume2, wideOnly: true },
@@ -723,9 +726,9 @@ onBeforeUnmount(() => {
         </IconButton>
       </header>
       <nav
-        v-if="activeTab === 'import'"
+        v-if="activeTab === 'songs'"
         class="strudel-editor__drawer-tabs"
-        aria-label="Import sections"
+        aria-label="Songs sections"
       >
         <IconButton
           v-for="panel in importPanels"
@@ -751,7 +754,7 @@ onBeforeUnmount(() => {
           @pick="pickStyle"
           @apply="applyHint"
         />
-        <template v-else-if="activeTab === 'import'">
+        <template v-else-if="activeTab === 'songs'">
           <PatternLibrary
             v-if="importPanel !== 'import'"
             :key="importPanel"
@@ -805,15 +808,6 @@ onBeforeUnmount(() => {
           @update:instrument="onInstrumentPicked"
           :voice-groups="voiceGroups"
         />
-        <ExportTab
-          v-else-if="activeTab === 'export'"
-          :status="exportStatus"
-          :error-message="exportError"
-          :repetition-cycles="repetitionCycles"
-          @export="exportPattern"
-          @measure-repetition="measureRepetition"
-          @save="onSavePattern"
-        />
         <ConsoleTab
           v-else-if="activeTab === 'console'"
           :log-entries="logEntries"
@@ -822,6 +816,17 @@ onBeforeUnmount(() => {
         <FlowTab v-else-if="activeTab === 'flow'" @add-node="onFlowAddNode" @reset="onFlowReset" />
         <SettingsTab v-else />
       </div>
+      <ExportTab
+        v-if="activeTab === 'songs'"
+        v-model:advanced-open="isExportOpen"
+        class="strudel-editor__export"
+        :status="exportStatus"
+        :error-message="exportError"
+        :repetition-cycles="repetitionCycles"
+        @export="exportPattern"
+        @measure-repetition="measureRepetition"
+        @save="onSavePattern"
+      />
       <p class="strudel-editor__license">
         {{ STRUDEL_LICENSE }}
         <a :href="STRUDEL_ENGINE_URL" target="_blank" rel="noopener noreferrer">codeberg.org</a>
@@ -975,6 +980,14 @@ onBeforeUnmount(() => {
   display: flex;
   gap: var(--spacing-1);
   padding: var(--spacing-2) var(--spacing-2) 0;
+}
+
+.strudel-editor__export {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  max-height: 60%;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
 }
 
 .strudel-editor__drawer-title {

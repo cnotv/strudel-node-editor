@@ -59,10 +59,8 @@ try {
   )
   await page.goto(`${values.url}/?tab=export`)
   // The drawer scope matters: the toolbar has a MIDI button of its own.
-  await page
-    .locator('aside')
-    .getByRole('button', { name: format === 'midi' ? 'MIDI' : 'WAV', exact: true })
-    .click()
+  await page.locator('aside').getByRole('combobox', { name: 'Format' }).click()
+  await page.getByRole('option', { name: format === 'midi' ? 'MIDI' : 'WAV', exact: true }).click()
   await page
     .locator('aside')
     .getByLabel('Name', { exact: true })
@@ -76,7 +74,8 @@ try {
     console.log(await measured.innerText())
   }
   if (format === 'wav') {
-    await page.getByRole('button', { name: rateLabel, exact: true }).click()
+    await page.getByRole('combobox', { name: 'Sample rate' }).click()
+    await page.getByRole('option', { name: rateLabel, exact: true }).click()
   }
   const exportButton = page.getByRole('button', { name: /^Export to (WAV|MIDI)$/ })
   const failure = page

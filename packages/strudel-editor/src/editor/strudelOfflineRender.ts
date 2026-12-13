@@ -132,7 +132,8 @@ export const renderStrudelPatternToWav = async (
 
 const EXPORT_FILE_TYPES: Record<StrudelExportFormat, { extension: string; mimeType: string }> = {
   wav: { extension: 'wav', mimeType: 'audio/wav' },
-  midi: { extension: 'mid', mimeType: 'audio/midi' }
+  midi: { extension: 'mid', mimeType: 'audio/midi' },
+  strudel: { extension: 'strudel', mimeType: 'text/plain' }
 }
 
 /**

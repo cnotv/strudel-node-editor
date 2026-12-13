@@ -36,8 +36,8 @@ const onConnect = (): void => {
       To turn a .mid file into a pattern, drop it on the
       <RouterLink
         class="strudel-midi__link"
-        :to="{ query: writeStrudelAddress(route.query, { tabName: 'import' }) }"
-        >import tab</RouterLink
+        :to="{ query: writeStrudelAddress(route.query, { tabName: 'songs' }) }"
+        >Songs tab</RouterLink
       >
       instead.
     </p>

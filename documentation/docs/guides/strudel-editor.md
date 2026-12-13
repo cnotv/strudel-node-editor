@@ -22,7 +22,7 @@ edit the code, and press the play button above the editor.
   share a name, dirt-samples wins: `bd`, `sd`, `hh` and six more are the dirt kit, not the uzu
   drum kit, so the shipped examples sound as written.
 
-A panel opens on the hints tab, followed by seven of the strudel.cc tabs, an import tab and the
+A panel opens on the hints tab, followed by seven of the strudel.cc tabs, a Songs tab and the
 flow tab:
 
 - **hints**: what the pattern is missing for its style (below)
@@ -56,7 +56,7 @@ flow tab:
 
 The open tab is in the address too, so `/tools/StrudelEditor?tab=midi` opens on the midi tab
 and `?tab=flow` opens the flow canvas. The two combine: `?pattern=dust-and-diesel&tab=export` opens
-Dust and Diesel with the export tab ready, which is how `scripts/strudel-export.mjs` and the render API
+Dust and Diesel with the Songs tab's Advanced section open, which is how `scripts/strudel-export.mjs` and the render API
 reach it. Opening and closing a tab from the toolbar replaces the address rather than adding to Back,
 which steps through the patterns picked. The Instrument tab is compact by default, as a game shows it: the fretboard, the calibration notes and the input. `?advanced=1` opens the whole tab with the note log, export, import and delay, for example [strudel.cnotv.xyz/?tab=instrument&advanced=1](https://strudel.cnotv.xyz/?tab=instrument&advanced=1). The editor mode is there as well: flow is `?mode=flow`,
 and code, the default, has no key, so `?pattern=dust-and-diesel&mode=flow` opens that pattern on the canvas. Links from before the query, such as `#dust-and-diesel` or
@@ -438,7 +438,7 @@ with the generated code folded under **Code**; open it to read it. The tab's own
 **Turn music into Strudel code** at the top and **Read suggestions** at the bottom, folded until you
 open them. Press **Load** to replace the editor's code with it and play it.
 
-![The import tab after transcribing a drum, bass and chord loop](/img/strudel-editor/import-tab.webp)
+![The Songs tab's import panel after transcribing a drum, bass and chord loop](/img/strudel-editor/import-tab.webp)
 
 The generated pattern stacks up to three layers, leaving out any the audio did not have:
 
@@ -530,10 +530,10 @@ tab lists the files in the order they arrived, named bass, guitar, then bass 2 f
 or right hand and left hand for a score, each with a **Remove** button. An audio or MIDI file still
 stands alone and replaces the list.
 
-![The import tab holding a bass tab and a piano score: the pianoroll box ticked, one tempo, a row per file with a Remove button, the warnings and the code folded, and the Load and Add buttons](/img/strudel-editor/import-tab-instruments.webp)
+![The Songs tab's import panel holding a bass tab and a piano score: the pianoroll box ticked, one tempo, a row per file with a Remove button, the warnings and the code folded, and the Load and Add buttons](/img/strudel-editor/import-tab-instruments.webp)
 
 <video controls loop muted playsinline width="720" src="/video/strudel-editor/import-tab-walkthrough.webm">
-  A walkthrough of the import tab. The two help headings open and close on click. A bass tab and a
+  A walkthrough of the Songs tab's import panel. The two help headings open and close on click. A bass tab and a
   piano score are picked from the drop zone and become two rows. The warnings and the code open
   from their headings, unticking the pianoroll box takes the pianoroll lines out of the code and
   ticking it puts them back. Load fills the editor, Play draws a pianoroll under each instrument,
@@ -674,12 +674,17 @@ the length to a single play of it, which can be a fraction of a cycle: Coin then
 coin, half a cycle long. The file name defaults to the date. Playback stops while it renders, and Play works
 again as soon as the file is saved.
 
-![The export tab with MIDI picked](/img/strudel-editor/export-tab.webp)
+At the foot of the Songs tab sit a name field and a save button. **Advanced** under them picks the
+**Format**: Local (the default, which saves the pattern in this browser), WAV, MIDI or Strudel.
+WAV and MIDI also show the cycle range and **One repetition**, and WAV the sample rate.
 
-| Format | Holds                          | Pick it for                                               |
-| ------ | ------------------------------ | --------------------------------------------------------- |
-| WAV    | the sound, exactly as it plays | a sound effect, a loop or a track to play as it is        |
-| MIDI   | the notes and their timing     | a melody to edit in a DAW, play on a synth or feed a game |
+![The export section with MIDI picked](/img/strudel-editor/export-tab.webp)
+
+| Format  | Holds                             | Pick it for                                               |
+| ------- | --------------------------------- | --------------------------------------------------------- |
+| WAV     | the sound, exactly as it plays    | a sound effect, a loop or a track to play as it is        |
+| MIDI    | the notes and their timing        | a melody to edit in a DAW, play on a synth or feed a game |
+| Strudel | the code on screen, as `.strudel` | keeping or sharing the pattern itself                     |
 
 WAV renders offline, faster than real time, as a 16-bit stereo file at the chosen sample rate.
 Why the editor renders through its own path rather than Strudel's `renderPatternAudio` is in

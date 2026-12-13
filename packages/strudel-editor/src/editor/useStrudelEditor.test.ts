@@ -1249,10 +1249,10 @@ describe('useStrudelEditor', () => {
     })
 
     // Act
-    setActiveTab('export')
+    setActiveTab('songs')
 
     // Assert
-    expect(activeTab.value).toBe('export')
+    expect(activeTab.value).toBe('songs')
   })
 
   it('exposes the drawer tab list', () => {
@@ -1267,8 +1267,7 @@ describe('useStrudelEditor', () => {
 
     // Assert
     expect(tabLabels).toEqual([
-      'import',
-      'export',
+      'songs',
       'midi',
       'instrument',
       'sounds',
@@ -1316,8 +1315,7 @@ describe('STRUDEL_TABS', () => {
   it('lists the toolbar drawers in order, hints last', () => {
     // Arrange
     const expectedOrder = [
-      'import',
-      'export',
+      'songs',
       'midi',
       'instrument',
       'sounds',
@@ -1519,12 +1517,14 @@ describe('useStrudelEditor transcription', () => {
       vi.useRealTimers()
     })
 
-    it('measures the code on screen when the export tab opens', async () => {
+    it('measures the code on screen when the export section opens', async () => {
       // Arrange
-      const { playback, patternCode, setActiveTab, repetitionCycles } = buildMeasuringEditor()
+      const { playback, patternCode, setActiveTab, repetitionCycles, isExportOpen } =
+        buildMeasuringEditor()
 
       // Act
-      setActiveTab('export')
+      setActiveTab('songs')
+      isExportOpen.value = true
       await vi.advanceTimersByTimeAsync(STRUDEL_EXPORT_MEASURE_DELAY_MS)
 
       // Assert
@@ -1532,10 +1532,11 @@ describe('useStrudelEditor transcription', () => {
       expect(repetitionCycles.value).toBe(20)
     })
 
-    it('measures again once the code changes while the export tab is open', async () => {
+    it('measures again once the code changes while the export section is open', async () => {
       // Arrange
-      const { playback, patternCode, setActiveTab } = buildMeasuringEditor()
-      setActiveTab('export')
+      const { playback, patternCode, setActiveTab, isExportOpen } = buildMeasuringEditor()
+      setActiveTab('songs')
+      isExportOpen.value = true
       await vi.advanceTimersByTimeAsync(STRUDEL_EXPORT_MEASURE_DELAY_MS)
 
       // Act
@@ -1548,11 +1549,12 @@ describe('useStrudelEditor transcription', () => {
 
     it('leaves the music playing rather than measuring', async () => {
       // Arrange
-      const { playback, editorStatus, setActiveTab } = buildMeasuringEditor()
+      const { playback, editorStatus, setActiveTab, isExportOpen } = buildMeasuringEditor()
       editorStatus.value = 'playing'
 
       // Act
-      setActiveTab('export')
+      setActiveTab('songs')
+      isExportOpen.value = true
       await vi.advanceTimersByTimeAsync(STRUDEL_EXPORT_MEASURE_DELAY_MS)
 
       // Assert

@@ -11,6 +11,9 @@ writing the hints cannot check:
   defining roles, instrument snippets and the visuals the hints expect.
 - This page holds the form, groove, harmony, melody and usual failure of each style.
 
+For runnable examples of the electronic styles and how they differ, see
+[Tutorial: ten electronic genres](./electronic-genres-tutorial.md).
+
 Read both before writing a note. The style entry says what the editor will check; this page says
 what the ear will check.
 

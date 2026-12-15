@@ -26,6 +26,90 @@ The examples are short loops that show a style's sound. To turn one into a song,
 Every genre below is built in the same order: **drums, bass, hook, space, arrangement**. What
 changes from one to the next is the choice made at each step.
 
+## Words used here
+
+### Time and rhythm
+
+| Term              | Meaning                                                              |
+| ----------------- | -------------------------------------------------------------------- |
+| BPM               | beats per minute, the speed of a track                               |
+| Beat              | the pulse you tap your foot to                                       |
+| Bar               | a group of four beats; in Strudel one cycle                          |
+| Sixteenth note    | a quarter of a beat, so sixteen fill a bar                           |
+| Offbeat           | halfway between two beats                                            |
+| Four on the floor | a kick on every beat                                                 |
+| Backbeat          | a snare or clap on beats two and four                                |
+| Two step          | a kick pattern that skips beats, leaving a gap before its second hit |
+| Syncopated        | accents that land where you do not expect them, between the beats    |
+| Swing             | every second short note played a little late, for a looser feel      |
+| Ghost note        | a very quiet extra hit that fills the groove                         |
+
+### Drums and samples
+
+| Term                | Meaning                                                                        |
+| ------------------- | ------------------------------------------------------------------------------ |
+| Kick, snare, clap   | the low thump, the sharp crack and the hand clap of a drum kit                 |
+| Hat, closed or open | the metal cymbal pair: a short tick when closed, a longer hiss when open       |
+| Ride                | a large cymbal with a steady ring                                              |
+| 909                 | the Roland TR909 drum machine, the usual techno and trance kit (`RolandTR909`) |
+| Sample              | a recorded sound that the code plays back                                      |
+| Break               | a short recording of a drummer playing alone                                   |
+| Slice               | one piece of a sample after cutting it into equal parts                        |
+
+### Notes and harmony
+
+| Term                     | Meaning                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| Octave                   | the distance to the same note sounding twice as high or half as high                 |
+| Semitone                 | the smallest step between two notes on a piano                                       |
+| Chord                    | several notes played together                                                        |
+| Seventh and ninth chords | chords with extra notes on top, which sound richer and jazzier                       |
+| Minor                    | a scale or chord that sounds darker than major                                       |
+| Phrygian dominant        | a scale with a low second note and a high third note; it sounds eastern to many ears |
+| Arpeggio                 | the notes of a chord played one after another                                        |
+| Riff                     | a short figure that repeats                                                          |
+| Hook                     | the part you remember                                                                |
+| Stab                     | a short chord or note hit, used as an accent                                         |
+| Pad                      | a long soft chord that fills the background                                          |
+| Pluck                    | a note that starts sharply and fades fast                                            |
+
+### Sound design
+
+| Term                        | Meaning                                                                   |
+| --------------------------- | ------------------------------------------------------------------------- |
+| Sine, triangle, square, saw | basic synth waves, from purest to brightest roughly in that order         |
+| Supersaw                    | many slightly detuned saws at once, the wide trance sound                 |
+| Detune                      | tuning a copy slightly off, so the two beat against each other            |
+| Sub bass                    | a very low, plain bass you feel more than hear                            |
+| Reese                       | a bass made of detuned saws, which seems to move and growl                |
+| 303                         | the Roland TB303 bass synth, source of the squelching acid sound          |
+| Low pass filter             | removes the high frequencies; the cutoff sets where                       |
+| Resonance                   | a boost right at the cutoff, which makes the filter whistle or squelch    |
+| Filter envelope             | moves the cutoff automatically each time a note starts                    |
+| Distortion                  | overdriving the sound so it gets rougher and louder                       |
+| Delay                       | echoes of the sound                                                       |
+| Reverb                      | the sound of a room around the note                                       |
+| Riser                       | noise or a tone that climbs to announce the next part                     |
+| Pumping                     | the other parts dipping in volume on every kick, also called sidechaining |
+
+### Code words in the examples
+
+| Code                                            | What it does                                                               |
+| ----------------------------------------------- | -------------------------------------------------------------------------- |
+| `s`, `note`, `n`, `bank`                        | choose the sound, the note names, the scale step, the drum machine         |
+| `scale`, `chord`, `voicing`                     | read numbers in a scale, name chords, arrange their notes                  |
+| `gain`, `postgain`, `pan`                       | volume before and after effects, position left to right                    |
+| `lpf`, `lpq`, `hpf`                             | low pass cutoff, its resonance, high pass cutoff                           |
+| `lpenv`, `lpd`, `lps`                           | filter envelope amount, decay time and sustain level                       |
+| `attack`, `decay`, `sustain`, `release`         | how a note fades in, drops, holds and fades out                            |
+| `clip`                                          | cuts each note to a share of its length                                    |
+| `room`, `roomsize`, `delay`, `delaytime`        | reverb amount and size, echo amount and spacing                            |
+| `struct`, `segment`                             | give a part a rhythm, sample a changing value a set number of times a bar  |
+| `splice`, `fit`                                 | cut a sample into slices and play them in any order, stretch it to the bar |
+| `sine.range`, `saw.range`, `irand`              | a value that sweeps smoothly, one that ramps, a random whole number        |
+| `add`, `swingBy`                                | add to the notes, delay every second step                                  |
+| `orbit`, `duckorbit`, `duckattack`, `duckdepth` | put a part on an output bus, then dip that bus on each hit                 |
+
 ## The differences at a glance
 
 | Genre              | BPM        | Drums                     | Bass                               | Hook                                     | Mood                 |

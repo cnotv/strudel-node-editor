@@ -81,7 +81,7 @@ const swing = x => x.swingBy(1/10, 8)
 const chug = note(\`<
   [e2 ~ ~ e2 [e2,b2] ~ e2 ~ ~ f2 ~ e2 [gs2,ds3] ~ e2 ~]
   [e2 ~ ~ e2 [e2,b2] ~ e2 ~ c3 ~ b2 ~ [f2,c3] ~ ~ ~]
->\`).sound("gm_acoustic_guitar_steel").clip(.35)
+>\`).sound("gm_acoustic_guitar_nylon").clip(.35)
   .velocity("[.9 .5 .5 .7]*4").gain(.55).room(.25).apply(swing)
 
 const taiko = note("<~ ~ ~ [~ ~ ~ ~ ~ ~ ~ ~ c2 c2 c2 c2 [c2 c2] [c2 c2] c2 c2]>")

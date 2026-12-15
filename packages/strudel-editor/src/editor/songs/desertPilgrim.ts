@@ -60,7 +60,7 @@ const acid = note(\`<
 const riff = note(\`<
   [e2 ~ e2 g2 ~ e2 a2 ~ as2 a2 ~ g2 e2 ~ d2 e2]
   [e2 ~ e2 g2 ~ e2 a2 ~ [g2,d3] ~ ~ [a2,e3] ~ ~ [as2,f3] [a2,e3]]
->\`).sound("gm_acoustic_guitar_steel").clip(.4)
+>\`).sound("gm_acoustic_guitar_nylon").clip(.4)
   .velocity("[1 .6 .8 .6]*4").gain(.85).room(.25).apply(funk)
 
 // funky 16th scratch strums

@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import wasm from 'vite-plugin-wasm'
 import basicSsl from '@vitejs/plugin-basic-ssl'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
 
 const packages = ['strudel-flow', 'strudel-editor', 'bass-midi']
 // The leading dot allows cnotv.xyz and every subdomain, since a `vite preview` container
@@ -28,10 +29,31 @@ const packageAliases = [
 // rather than always, since the self-signed certificate costs a browser warning on every start.
 const useHttps = process.env.VITE_HTTPS === '1'
 
+// Without a token (local builds, forks) the maps are simply not uploaded.
+const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN
+if (!sentryAuthToken)
+  console.warn('SENTRY_AUTH_TOKEN is not set: source maps will not be uploaded to Sentry')
+
 // https://vitejs.dev/config/
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
-  plugins: [vue(), wasm(), ...(useHttps ? [basicSsl()] : [])],
+  plugins: [
+    vue(),
+    wasm(),
+    ...(useHttps ? [basicSsl()] : []),
+    ...(sentryAuthToken
+      ? [
+          sentryVitePlugin({
+            authToken: sentryAuthToken,
+            org: process.env.SENTRY_ORG,
+            project: process.env.SENTRY_PROJECT,
+            release: { name: process.env.VITE_SENTRY_RELEASE },
+            // The maps exist for Sentry, not for visitors
+            sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] }
+          })
+        ]
+      : [])
+  ],
   resolve: {
     alias: [
       { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
@@ -63,7 +85,7 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
-    sourcemap: false,
+    sourcemap: true,
     rollupOptions: {
       treeshake: false
     }

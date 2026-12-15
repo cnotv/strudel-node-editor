@@ -9,6 +9,15 @@ import { lateFusion } from './lateFusion'
 import { psyFunkJazz } from './psyFunkJazz'
 import { doomThrashPsy } from './doomThrashPsy'
 import { blackNeon } from './blackNeon'
+import { amberFog } from './amberFog'
+import { basementTape } from './basementTape'
+import { desertPilgrim } from './desertPilgrim'
+import { pennyDrop } from './pennyDrop'
+import { steelCurrent } from './steelCurrent'
+import { greaseBreak } from './greaseBreak'
+import { greaseHead } from './greaseHead'
+import { warehouseGrease } from './warehouseGrease'
+import { ironTide } from './ironTide'
 
 export const ELECTRO_TUNES: StrudelExample[] = [
   dustAndDiesel,
@@ -20,5 +29,14 @@ export const ELECTRO_TUNES: StrudelExample[] = [
   lateFusion,
   psyFunkJazz,
   doomThrashPsy,
-  blackNeon
+  blackNeon,
+  amberFog,
+  basementTape,
+  desertPilgrim,
+  pennyDrop,
+  steelCurrent,
+  greaseBreak,
+  greaseHead,
+  warehouseGrease,
+  ironTide
 ]

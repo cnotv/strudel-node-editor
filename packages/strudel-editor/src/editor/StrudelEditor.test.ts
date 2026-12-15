@@ -337,7 +337,16 @@ describe('StrudelEditor view', () => {
       'Late Fusion (jazz funk)',
       'Psy Funk Jazz (psytrance funk jazz)',
       'Doom Thrash Psy (psytrance doom thrash)',
-      'Black Neon (drum and bass synthwave)'
+      'Black Neon (drum and bass synthwave)',
+      'Amber Fog (acid techno)',
+      'Basement Tape (boom bap)',
+      'Desert Pilgrim (psy trance)',
+      'Penny Drop (blues trance)',
+      'Steel Current (liquid DnB)',
+      'Grease Break (breakbeat funk)',
+      'Grease Head (funk)',
+      'Warehouse Grease (funk techno)',
+      'Iron Tide (sludge techno)'
     ])
   })
 

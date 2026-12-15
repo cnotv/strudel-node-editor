@@ -30,7 +30,9 @@ flow tab:
 - **patterns**: your saved patterns, then the examples, then the songs:
   original songs in several hint styles, with a second stoner rock and grunge song. Those songs are
   Dust and Diesel and Sun Bleached (stoner rock), Rust and Rain and Paper Skies (grunge),
-  Uptown Strut (funk), Late Fusion (jazz funk), and Acid Doom (psytrance doom). They are written
+  Uptown Strut (funk), Late Fusion (jazz funk), and Acid Doom (psytrance doom). Nine more mix
+  styles: Amber Fog, Basement Tape, Desert Pilgrim, Penny Drop, Steel Current, Grease Break,
+  Grease Head, Warehouse Grease and Iron Tide. The songs named before those nine are written
   as `$:` layers with a `.mask` holding one number a bar, so each layer can be read, muted or
   rearranged on its own, and the hints tab finds nothing missing in them. Each is a link that puts
   it in the address, so `/tools/StrudelEditor?pattern=dust-and-diesel` opens on Dust and Diesel, Back returns

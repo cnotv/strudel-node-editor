@@ -3,8 +3,8 @@ services:
     image: ghcr.io/cnotv/strudel-node-editor:latest
     environment:
       NODE_ENV: production
-    # strudel.cnotv.xyz: the host's reverse proxy sends it to 3004, so the port is
-    # published on loopback only
+    # strudel.cnotv.xyz: the reverse proxy runs on another machine and reaches 3004 over the
+    # network, so a loopback bind would break it. Restrict the port at the cloud firewall instead.
     ports:
-      - "127.0.0.1:3004:3000"
+      - 3004:3000
     restart: unless-stopped

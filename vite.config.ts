@@ -29,10 +29,18 @@ const packageAliases = [
 // rather than always, since the self-signed certificate costs a browser warning on every start.
 const useHttps = process.env.VITE_HTTPS === '1'
 
-// Without a token (local builds, forks) the maps are simply not uploaded.
-const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN
-if (!sentryAuthToken)
-  console.warn('SENTRY_AUTH_TOKEN is not set: source maps will not be uploaded to Sentry')
+// Without all three (local builds, forks) the maps are simply not uploaded.
+const {
+  SENTRY_AUTH_TOKEN: sentryAuthToken,
+  SENTRY_ORG: sentryOrg,
+  SENTRY_PROJECT: sentryProject
+} = process.env
+const canUploadSourceMaps = Boolean(sentryAuthToken && sentryOrg && sentryProject)
+if (!canUploadSourceMaps) {
+  console.warn(
+    'SENTRY_AUTH_TOKEN, SENTRY_ORG or SENTRY_PROJECT is not set: source maps will not be uploaded to Sentry'
+  )
+}
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -41,12 +49,12 @@ export default defineConfig({
     vue(),
     wasm(),
     ...(useHttps ? [basicSsl()] : []),
-    ...(sentryAuthToken
+    ...(canUploadSourceMaps
       ? [
           sentryVitePlugin({
             authToken: sentryAuthToken,
-            org: process.env.SENTRY_ORG,
-            project: process.env.SENTRY_PROJECT,
+            org: sentryOrg,
+            project: sentryProject,
             release: { name: process.env.VITE_SENTRY_RELEASE },
             // The maps exist for Sentry, not for visitors
             sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] }

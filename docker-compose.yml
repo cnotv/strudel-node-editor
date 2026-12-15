@@ -3,7 +3,8 @@ services:
     image: ghcr.io/cnotv/strudel-node-editor:latest
     environment:
       NODE_ENV: production
-    # strudel.cnotv.xyz: the host's reverse proxy sends it to 3004
+    # strudel.cnotv.xyz: the host's reverse proxy sends it to 3004, so the port is
+    # published on loopback only
     ports:
-      - 3004:3000
+      - "127.0.0.1:3004:3000"
     restart: unless-stopped

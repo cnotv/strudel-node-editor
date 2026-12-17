@@ -55,8 +55,13 @@ describe('findRepetitionCycles', () => {
 const everyBar = (barCount: number, notes: string[]): StrudelScheduledHap[] =>
   Array.from({ length: barCount }, (_, bar) => hap(bar, 1, notes[bar % notes.length] ?? 'c3'))
 
+// Random notes on one instrument are still one arrangement, so what never repeats is the sound.
 const randomNotes = (barCount: number): StrudelScheduledHap[] =>
-  Array.from({ length: barCount }, (_, bar) => hap(bar, 1, `random${bar}`))
+  Array.from({ length: barCount }, (_, bar) => ({
+    value: { note: 'c3', s: `random${bar}` },
+    beginCycle: bar,
+    durationCycles: 1
+  }))
 
 describe('findLoopBars', () => {
   it.each([
@@ -93,6 +98,61 @@ describe('findLoopBars', () => {
 
     // Assert
     expect(loopBars).toBeNull()
+  })
+})
+
+describe('findLoopBars with controls that drift', () => {
+  const driftingBars = (barCount: number, notes: string[]): StrudelScheduledHap[] =>
+    Array.from({ length: barCount }, (_, bar) => ({
+      value: {
+        note: notes[bar % notes.length],
+        s: 'sawtooth',
+        lpf: 300 + bar * 7.31,
+        gain: 0.2 + bar / 1000
+      },
+      beginCycle: bar,
+      durationCycles: 1
+    }))
+
+  const jitteringHats = (barCount: number): StrudelScheduledHap[] =>
+    Array.from({ length: barCount }, (_, bar) => ({
+      value: { s: 'hh', gain: 0.1 + (bar % 7) / 37 },
+      beginCycle: bar + 0.25 + (bar % 5) / 40,
+      durationCycles: 0.1 + (bar % 3) / 50
+    }))
+
+  it('measures the loop of a filter sweep that never lands on the same value', () => {
+    // Arrange
+    const haps = driftingBars(128, ['c3', 'e3', 'g3', 'a3'])
+
+    // Act
+    const loopBars = findLoopBars(haps, 64)
+
+    // Assert
+    expect(loopBars).toBe(4)
+  })
+
+  it('ignores a hat layer whose timing and gain vary every bar', () => {
+    // Arrange
+    const haps = [...everyBar(128, ['c2', 'g2', 'a2']), ...jitteringHats(128)]
+
+    // Act
+    const loopBars = findLoopBars(haps, 64)
+
+    // Assert
+    expect(loopBars).toBe(3)
+  })
+
+  it('still tells sections apart when their notes differ', () => {
+    // Arrange
+    const verse = Array.from({ length: 8 }, () => 'c3')
+    const song = [...verse, ...Array.from({ length: 8 }, () => 'f3')]
+
+    // Act
+    const loopBars = findLoopBars(everyBar(128, song), 64)
+
+    // Assert
+    expect(loopBars).toBe(16)
   })
 })
 
@@ -143,7 +203,7 @@ describe('findPatternRepetition', () => {
 
   it('reports no repetition when nothing repeats inside the limit', () => {
     // Arrange
-    const haps = Array.from({ length: 32 }, (_, bar) => hap(bar, 1, `n${bar}`))
+    const haps = randomNotes(32)
 
     // Act
     const repetitionCycles = findPatternRepetition(haps, 16)

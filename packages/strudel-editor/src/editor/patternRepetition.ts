@@ -57,18 +57,46 @@ export const findRepetitionCycles = (haps: StrudelScheduledHap[]): number => {
   return repetitionsPerCycle === undefined ? 1 : 1 / repetitionsPerCycle
 }
 
-const describeWholeCycles = (haps: StrudelScheduledHap[], cycleCount: number): string[] => {
+// Continuous controls (a filter sweep, perlin gain) take a new value every bar, and random
+// layers move events around, so a bar is described by which sounds and notes it holds. A sweep
+// can land on a whole number, so only the pitch keys keep their numbers.
+const PITCH_KEYS = new Set(['n', 'note'])
+
+const isNoteControl = ([key, control]: [string, unknown]): boolean =>
+  typeof control === 'string' || typeof control === 'boolean' || PITCH_KEYS.has(key)
+
+const isSoundControl = ([key, control]: [string, unknown]): boolean =>
+  isNoteControl([key, control]) && !PITCH_KEYS.has(key)
+
+const describeSounds =
+  (keepControl: (entry: [string, unknown]) => boolean) =>
+  (hap: StrudelScheduledHap): string =>
+    typeof hap.value === 'object' && hap.value !== null
+      ? JSON.stringify(Object.entries(hap.value).filter(keepControl))
+      : JSON.stringify(hap.value)
+
+const describeWholeCycles = (
+  haps: StrudelScheduledHap[],
+  cycleCount: number,
+  describeHapSounds: (hap: StrudelScheduledHap) => string
+): string[] => {
   const hapsByCycle = haps.reduce<Map<number, StrudelScheduledHap[]>>((groups, hap) => {
     const cycleIndex = Math.floor(roundCycle(hap.beginCycle))
     groups.set(cycleIndex, [...(groups.get(cycleIndex) ?? []), hap])
     return groups
   }, new Map())
   return Array.from({ length: cycleCount }, (_, cycleIndex) =>
-    (hapsByCycle.get(cycleIndex) ?? [])
-      .map((hap) => describeHap(hap, cycleIndex))
-      .sort()
-      .join('|')
+    [...new Set((hapsByCycle.get(cycleIndex) ?? []).map(describeHapSounds))].sort().join('|')
   )
+}
+
+const findSignatureLoop = (cycleSignatures: string[], maxBars: number): number | null => {
+  const queriedBars = cycleSignatures.length
+  const repeatsEvery = (candidateBars: number): boolean =>
+    cycleSignatures
+      .slice(0, Math.floor(queriedBars / candidateBars) * candidateBars)
+      .every((signature, cycleIndex) => signature === cycleSignatures[cycleIndex % candidateBars])
+  return Array.from({ length: maxBars }, (_, index) => index + 1).find(repeatsEvery) ?? null
 }
 
 /**
@@ -77,18 +105,29 @@ const describeWholeCycles = (haps: StrudelScheduledHap[], cycleCount: number): s
  * least common multiple, so that is the loop: the shortest whole number of bars every
  * instrument repeats in at once. Each bar is described once and compared by index, because
  * describing every slice of every candidate again is too slow for a 128 bar query.
+ *
+ * A bar is described by the sounds and notes in it, not their exact timing or drifting controls,
+ * so a filter sweep or a random hat layer does not hide a loop. A chord line that repeats
+ * every four bars under a fifty bar arrangement only lines up again after a hundred, past
+ * the limit; the song still ends at fifty, so with no loop by notes the bars are matched on
+ * which sounds play, which is the arrangement.
  * @param haps - the events of the first `maxBars * 2` bars, so every candidate is seen twice
  * @param maxBars - the longest loop to look for
  * @returns the loop length in bars, or null when nothing repeats within `maxBars`
  */
 export const findLoopBars = (haps: StrudelScheduledHap[], maxBars: number): number | null => {
   const queriedBars = maxBars * 2
-  const cycleSignatures = describeWholeCycles(haps, queriedBars)
-  const repeatsEvery = (candidateBars: number): boolean =>
-    cycleSignatures
-      .slice(0, Math.floor(queriedBars / candidateBars) * candidateBars)
-      .every((signature, cycleIndex) => signature === cycleSignatures[cycleIndex % candidateBars])
-  return Array.from({ length: maxBars }, (_, index) => index + 1).find(repeatsEvery) ?? null
+  const loopByNotes = findSignatureLoop(
+    describeWholeCycles(haps, queriedBars, describeSounds(isNoteControl)),
+    maxBars
+  )
+  return (
+    loopByNotes ??
+    findSignatureLoop(
+      describeWholeCycles(haps, queriedBars, describeSounds(isSoundControl)),
+      maxBars
+    )
+  )
 }
 
 /**

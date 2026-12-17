@@ -51,6 +51,7 @@ import {
   useStrudelFlow
 } from '@webgamekit/strudel-flow'
 import { useStrudelEditor } from './useStrudelEditor'
+import { useMediaSession } from './useMediaSession'
 import { readLegacyStrudelAnchor, readStrudelAddress, writeStrudelAddress } from './strudelAddress'
 import { useStrudelHints } from './hints/useStrudelHints'
 import { readStrudelNoteBars } from './noteBars'
@@ -481,6 +482,16 @@ const onPauseRequested = (): void => {
   holdPlayingPosition()
   void stopPattern()
 }
+
+useMediaSession({
+  isPlaying: () => editorStatus.value === 'playing',
+  songTitle: () => queuedPatterns.value[queuePosition.value]?.label ?? 'Strudel',
+  canSkip: () => queuedPatterns.value.length >= STRUDEL_MIN_QUEUE_TO_SKIP,
+  onPlay: onPlayRequested,
+  onPause: onPauseRequested,
+  onStop: onStopRequested,
+  onSkip: onSkipRequested
+})
 
 // CodeMirror claims Ctrl+. itself while the code has focus; this covers flow mode and the
 // timeline, and skips what CodeMirror already handled so a stop never runs twice.

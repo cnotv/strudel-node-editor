@@ -191,6 +191,9 @@ export const STRUDEL_SAVED_PATTERNS_STORAGE_KEY = 'strudel-editor-saved-patterns
 export const STRUDEL_SONG_ORDER_STORAGE_KEY = 'strudel-editor-song-order'
 /** How many songs must be queued before the previous and next buttons show. */
 export const STRUDEL_MIN_QUEUE_TO_SKIP = 2
+/** Silent clip looped while a song plays: browsers only show OS media controls for a page with a playing media element, and the editor's sound is Web Audio alone. */
+export const STRUDEL_SILENT_AUDIO_URI =
+  'data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YcgAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='
 /** The query key naming the pattern on screen, as in `?pattern=dust-and-diesel`. */
 export const STRUDEL_PATTERN_QUERY_KEY = 'pattern'
 /** The query key naming the open drawer tab, as in `?tab=export`. */

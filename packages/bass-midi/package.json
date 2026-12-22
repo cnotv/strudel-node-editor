@@ -39,6 +39,6 @@
     "url": "git+https://github.com/cnotv/strudel-node-editor.git",
     "directory": "packages/bass-midi"
   },
-  "homepage": "https://cnotv.github.io/strudel-node-editor/guides/bass-midi-library",
+  "homepage": "https://cnotv.github.io/strudel-node-editor/rust-library/bass-midi-library",
   "license": "AGPL-3.0-or-later"
 }

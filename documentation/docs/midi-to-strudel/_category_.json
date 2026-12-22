@@ -1,0 +1,8 @@
+{
+  "label": "MIDI to Strudel",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "description": "How a MIDI file, and a Strudel pattern, move between MIDI and Strudel code."
+  }
+}

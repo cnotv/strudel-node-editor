@@ -34,10 +34,10 @@ a secure page and a user gesture before it starts.
 
 ## Documentation
 
-- [Using @webgamekit/bass-midi](https://cnotv.github.io/strudel-node-editor/guides/bass-midi-library):
+- [Using @webgamekit/bass-midi](https://cnotv.github.io/strudel-node-editor/rust-library/bass-midi-library):
   setup, MIDI mapping, how one note sits on several frets, the full API, and recipes for
   logging, recording, practice and a rhythm game.
-- [Bass to MIDI](https://cnotv.github.io/strudel-node-editor/guides/bass-midi): the editor's
+- [Bass to MIDI](https://cnotv.github.io/strudel-node-editor/rust-library/bass-midi): the editor's
   Bass tab, how the detection works, and calibration.
 
 ## License

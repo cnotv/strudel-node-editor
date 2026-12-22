@@ -1,0 +1,8 @@
+{
+  "label": "AI generator",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "How the Compose tab asks a model for Strudel code and applies the answer."
+  }
+}

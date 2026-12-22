@@ -1,0 +1,8 @@
+{
+  "label": "Rust library",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "description": "@webgamekit/bass-midi: a Rust pitch tracker compiled to WebAssembly that turns a bass or guitar signal into MIDI notes."
+  }
+}

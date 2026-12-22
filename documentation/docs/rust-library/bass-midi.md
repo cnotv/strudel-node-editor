@@ -194,7 +194,7 @@ hear what the tab is given, listen to
   `playbackRate`. Six plucks start seven voices: one silent, which loads the sample, and one per
   pluck. The default instrument's A sample is at 110 Hz, so a rate of 0.5 is the A1 played.
 - **The instrument itself:** render it through the export with
-  `scripts/strudel-check.mjs` (see [Checking a sound without listening](./sound-check.md)), for
+  `scripts/strudel-check.mjs` (see [Checking a sound without listening](../guides/sound-check.md)), for
   example `note("e1 a1").s("gm_electric_bass_finger")`, which gives
   [bass-synth-electric-bass-finger.wav](/audio/bass/bass-synth-electric-bass-finger.wav) and
   this spectrogram:

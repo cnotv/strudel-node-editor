@@ -214,7 +214,7 @@ asks to be measured; nothing saved means the default.
 A game can show this tab and read the same calibration: `StrudelBassTab` is exported from
 `@webgamekit/strudel-editor`, and `readBassStringSetup()` from its `helpers` returns the saved
 `model` (null until every open string has a measurement) and `stringGuessMs`. See
-[Embedding the Strudel editor](./embedding-the-strudel-editor.md).
+[Embedding the Strudel editor](../guides/embedding-the-strudel-editor.md).
 
 How well it works: on synthetic stiff strings (partials exactly on the formula, higher ones
 decaying faster, light noise) B comes back within 5 % from 2e-5 to 2e-3 (15 % for the G string's B with a pitch glide after the pluck), and A2 is put on the

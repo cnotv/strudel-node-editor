@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import {
   DEFAULT_STRUDEL_EXAMPLE_ID,
   STRUDEL_EXPORT_MEASURE_DELAY_MS,
+  STRUDEL_MAX_SONG_CYCLES,
   STRUDEL_SAVED_CODE_STORAGE_KEY,
   STRUDEL_SAVED_PATTERNS_STORAGE_KEY,
   STRUDEL_EXAMPLES,
@@ -349,7 +350,7 @@ describe('loadDefaultStrudelPlayback', () => {
     // Arrange
     const playedPattern = { kind: 'pattern' }
     vi.mocked(readScheduledHaps).mockReturnValueOnce(
-      Array.from({ length: 128 }, (_, bar) => ({
+      Array.from({ length: STRUDEL_MAX_SONG_CYCLES * 2 }, (_, bar) => ({
         value: { s: 'bd' },
         beginCycle: bar,
         durationCycles: 1
@@ -370,7 +371,7 @@ describe('loadDefaultStrudelPlayback', () => {
     // Assert
     expect(vi.mocked(readScheduledHaps)).toHaveBeenCalledWith(
       playedPattern,
-      expect.objectContaining({ startCycle: 0, endCycle: 128 }),
+      expect.objectContaining({ startCycle: 0, endCycle: STRUDEL_MAX_SONG_CYCLES * 2 }),
       0.5
     )
     expect(loopBars).toBe(1)

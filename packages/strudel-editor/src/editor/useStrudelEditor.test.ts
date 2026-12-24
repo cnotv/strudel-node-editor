@@ -1565,6 +1565,23 @@ describe('useStrudelEditor transcription', () => {
       expect(repetitionCycles.value).toBeNull()
     })
 
+    it('reads the length of the playing song from what was played, without interrupting it', async () => {
+      // Arrange
+      const { playback, editorStatus, setActiveTab, isExportOpen, repetitionCycles } =
+        buildMeasuringEditor()
+      vi.mocked(playback.measureLoop).mockReturnValue(32)
+      editorStatus.value = 'playing'
+
+      // Act
+      setActiveTab('songs')
+      isExportOpen.value = true
+      await vi.advanceTimersByTimeAsync(STRUDEL_EXPORT_MEASURE_DELAY_MS)
+
+      // Assert
+      expect(playback.measureRepetition).not.toHaveBeenCalled()
+      expect(repetitionCycles.value).toBe(32)
+    })
+
     it('leaves the music playing rather than measuring', async () => {
       // Arrange
       const { playback, editorStatus, setActiveTab, isExportOpen } = buildMeasuringEditor()

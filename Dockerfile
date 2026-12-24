@@ -3,6 +3,9 @@ FROM node:${NODE_VERSION}-alpine AS build
 
 WORKDIR /usr/src/app
 
+# The build outgrew Node 20's default heap once the MP3 encoder joined it.
+ENV NODE_OPTIONS=--max-old-space-size=4096
+
 COPY . .
 
 # Vite inlines these at build time, so they have to exist before `pnpm build`, not at run time

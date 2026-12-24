@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Info, Save } from 'lucide-vue-next'
+import { Info, LoaderCircle, Save } from 'lucide-vue-next'
 import {
   TooltipContent,
   TooltipPortal,
@@ -147,10 +147,14 @@ const onSave = (): void => {
         :aria-label="actionLabel"
         :disabled="isActionDisabled"
       >
-        <Save aria-hidden="true" />
+        <LoaderCircle v-if="isRendering" class="strudel-export__spinner" aria-hidden="true" />
+        <Save v-else aria-hidden="true" />
       </IconButton>
     </form>
-    <p v-if="isRendering" class="strudel-export__status" role="status">Rendering...</p>
+    <p v-if="isRendering" class="strudel-export__status" role="status">
+      <LoaderCircle class="strudel-export__spinner" aria-hidden="true" />
+      Rendering...
+    </p>
     <p v-else-if="savedName" class="strudel-export__status" role="status">
       Saved "{{ savedName }}" in this browser.
     </p>
@@ -264,6 +268,9 @@ const onSave = (): void => {
 }
 
 .strudel-export__status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-muted-foreground);
@@ -274,6 +281,27 @@ const onSave = (): void => {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
+}
+
+.strudel-export__spinner {
+  animation: strudel-export-spin 1s linear infinite;
+}
+
+.strudel-export__status .strudel-export__spinner {
+  width: 1em;
+  height: 1em;
+}
+
+@keyframes strudel-export-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strudel-export__spinner {
+    animation-duration: 3s;
+  }
 }
 
 .strudel-export__field {

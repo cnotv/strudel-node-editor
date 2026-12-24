@@ -1,0 +1,22 @@
+{
+  "name": "Strudel Node Editor",
+  "short_name": "Strudel",
+  "description": "Live-code music in the browser with Strudel: a code editor, a node editor for instruments and effects, a timeline, and WAV or MIDI export.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141414",
+  "theme_color": "#141414",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": { "text/plain": [".strudel"] },
+      "launch_type": "single-client"
+    }
+  ]
+}

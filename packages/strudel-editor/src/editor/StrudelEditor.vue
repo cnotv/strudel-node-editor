@@ -71,6 +71,7 @@ import InstrumentsTab from './tabs/InstrumentsTab.vue'
 import ComposeTab from './tabs/ComposeTab.vue'
 import HintsTab from './tabs/HintsTab.vue'
 import PatternLibrary from './tabs/PatternLibrary.vue'
+import { splitStrudelFiles, watchLaunchedFiles } from './strudelFile'
 import SoundsTab from './tabs/SoundsTab.vue'
 import ImportTab from './tabs/ImportTab.vue'
 import MidiTab from './tabs/MidiTab.vue'
@@ -123,6 +124,7 @@ const {
   updatePatternCode,
   playPattern,
   playLoadedPattern,
+  loadPatternCode,
   stopPattern,
   setActiveTab,
   clearLogEntries,
@@ -506,9 +508,25 @@ const onWindowKeydown = (event: KeyboardEvent): void => {
 onMounted(() => window.addEventListener('keydown', onWindowKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
 
-const onFilesChosen = (chosenFiles: File[]): void => {
-  void transcribeFiles(chosenFiles)
+// The first code file replaces what is on screen without playing it, since an opened file is
+// read before it is played; any audio or score files beside it are still transcribed.
+const openStrudelFile = async (file: File): Promise<void> => {
+  loadPatternCode(await file.text())
+  editorMode.value = 'code'
+  appendLog(`Opened ${file.name}`)
 }
+
+const onFilesChosen = (chosenFiles: File[]): void => {
+  const { strudelFiles, otherFiles } = splitStrudelFiles(chosenFiles)
+  if (strudelFiles.length > 0) {
+    void openStrudelFile(strudelFiles[0])
+  }
+  if (otherFiles.length > 0) {
+    void transcribeFiles(otherFiles)
+  }
+}
+
+onMounted(() => watchLaunchedFiles(onFilesChosen))
 
 const onEditorModeChange = (mode: string): void => {
   if (mode === 'flow') {

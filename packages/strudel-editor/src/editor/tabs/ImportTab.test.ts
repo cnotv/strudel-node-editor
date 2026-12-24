@@ -73,7 +73,7 @@ describe('ImportTab', () => {
     // Assert
     expect(fileInput.attributes('accept')).toContain('.mp3')
     expect(fileInput.attributes('accept')).toContain('.mid')
-    expect(wrapper.text()).toContain('Drop an MP3')
+    expect(wrapper.text()).toContain('Drop a Strudel file')
   })
 
   it('emits every chosen file in order', async () => {

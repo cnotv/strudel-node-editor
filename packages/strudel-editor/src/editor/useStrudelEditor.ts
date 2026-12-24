@@ -410,6 +410,7 @@ export const useStrudelEditor = (
     updatePatternCode,
     playPattern,
     playLoadedPattern,
+    loadPatternCode,
     stopPattern,
     ...strudelExport,
     setActiveTab,

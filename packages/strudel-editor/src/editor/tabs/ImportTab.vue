@@ -94,7 +94,7 @@ const onFilesChosen = (files: FileList): void => {
       </AccordionItem>
     </Accordion>
     <DropZone
-      label="Drop an MP3, other audio, a MIDI file, or tab or piano score images here, or click to browse"
+      label="Drop a Strudel file, an MP3, other audio, a MIDI file, or tab or piano score images here, or click to browse"
       :accept="TRANSCRIPTION_ACCEPTED_TYPES"
       multiple
       @change="onFilesChosen"

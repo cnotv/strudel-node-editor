@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { arrange, note } from '@strudel/core'
 import { readScheduledHaps } from './strudelOfflineRender'
+import { STRUDEL_MAX_SONG_CYCLES } from './config'
 import { findLoopBars, findPatternRepetition, findRepetitionCycles } from './patternRepetition'
 import type { StrudelScheduledHap } from './types'
 
@@ -188,6 +189,30 @@ describe('findPatternRepetition', () => {
 
     // Assert
     expect(repetitionCycles).toBe(20)
+  })
+
+  it('measures a three minute arrangement of 96 bars in full', () => {
+    // Arrange
+    const verse = note('c3 e3 g3 e3').s('sawtooth')
+    const chorus = note('<f3 a3> c4').s('square')
+    const song = arrange(
+      [8, verse],
+      [16, chorus],
+      [16, verse],
+      [16, chorus],
+      [8, verse],
+      [24, chorus],
+      [8, verse]
+    )
+
+    // Act
+    const repetitionCycles = findPatternRepetition(
+      readSongHaps(song, STRUDEL_MAX_SONG_CYCLES),
+      STRUDEL_MAX_SONG_CYCLES
+    )
+
+    // Assert
+    expect(repetitionCycles).toBe(96)
   })
 
   it('measures a coin sped up with fast(2) as half a cycle', () => {

@@ -69,6 +69,33 @@ describe('ExportTab cycle count', () => {
     expect(readCycleCount(wrapper)).toBe('3')
   })
 
+  it('goes back to the whole song when another format is picked', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(20)
+    await pickFormat(wrapper, 'wav')
+    await wrapper.findAll('input[type="number"]')[1]!.setValue('3')
+
+    // Act
+    await pickFormat(wrapper, 'mp3')
+
+    // Assert
+    expect(readCycleCount(wrapper)).toBe('20')
+  })
+
+  it('follows the new song once the code changes and it is measured again', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(20)
+    await pickFormat(wrapper, 'wav')
+    await wrapper.findAll('input[type="number"]')[1]!.setValue('3')
+
+    // Act
+    await wrapper.setProps({ repetitionCycles: null })
+    await wrapper.setProps({ repetitionCycles: 96 })
+
+    // Assert
+    expect(readCycleCount(wrapper)).toBe('96')
+  })
+
   it('sets a single repetition, even a fraction of a cycle, when asked', async () => {
     // Arrange
     const wrapper = await mountExportTab(0.5)
@@ -145,5 +172,29 @@ describe('ExportTab save button', () => {
     expect(findSave(wrapper).attributes('aria-label')).toBe('Export to MP3')
     expect(wrapper.emitted('export')?.[0]).toEqual([expect.objectContaining({ format: 'mp3' })])
     expect(wrapper.text()).toContain('Sample rate')
+  })
+
+  it('spins a loader on the button and beside the status while a file renders', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(null)
+    await pickFormat(wrapper, 'mp3')
+
+    // Act
+    await wrapper.setProps({ status: 'rendering' })
+
+    // Assert
+    expect(findSave(wrapper).find('.strudel-export__spinner').exists()).toBe(true)
+    expect(wrapper.find('[role="status"] .strudel-export__spinner').exists()).toBe(true)
+  })
+
+  it('shows no loader while nothing renders', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(null)
+
+    // Act
+    await pickFormat(wrapper, 'mp3')
+
+    // Assert
+    expect(wrapper.find('.strudel-export__spinner').exists()).toBe(false)
   })
 })

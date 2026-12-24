@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import {
   DEFAULT_STRUDEL_EXAMPLE_ID,
   STRUDEL_EXPORT_MEASURE_DELAY_MS,
+  STRUDEL_MAX_SONG_CYCLES,
   STRUDEL_SAVED_CODE_STORAGE_KEY,
   STRUDEL_SAVED_PATTERNS_STORAGE_KEY,
   STRUDEL_EXAMPLES,
@@ -349,7 +350,7 @@ describe('loadDefaultStrudelPlayback', () => {
     // Arrange
     const playedPattern = { kind: 'pattern' }
     vi.mocked(readScheduledHaps).mockReturnValueOnce(
-      Array.from({ length: 128 }, (_, bar) => ({
+      Array.from({ length: STRUDEL_MAX_SONG_CYCLES * 2 }, (_, bar) => ({
         value: { s: 'bd' },
         beginCycle: bar,
         durationCycles: 1
@@ -370,7 +371,7 @@ describe('loadDefaultStrudelPlayback', () => {
     // Assert
     expect(vi.mocked(readScheduledHaps)).toHaveBeenCalledWith(
       playedPattern,
-      expect.objectContaining({ startCycle: 0, endCycle: 128 }),
+      expect.objectContaining({ startCycle: 0, endCycle: STRUDEL_MAX_SONG_CYCLES * 2 }),
       0.5
     )
     expect(loopBars).toBe(1)
@@ -1545,6 +1546,40 @@ describe('useStrudelEditor transcription', () => {
 
       // Assert
       expect(playback.measureRepetition).toHaveBeenLastCalledWith('s("bd sd")')
+    })
+
+    it('forgets the old length as soon as the code changes', async () => {
+      // Arrange
+      const { patternCode, setActiveTab, isExportOpen, repetitionCycles } = buildMeasuringEditor()
+      setActiveTab('songs')
+      isExportOpen.value = true
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(STRUDEL_EXPORT_MEASURE_DELAY_MS)
+      expect(repetitionCycles.value).toBe(20)
+
+      // Act
+      patternCode.value = 's("hh*8")'
+      await nextTick()
+
+      // Assert
+      expect(repetitionCycles.value).toBeNull()
+    })
+
+    it('reads the length of the playing song from what was played, without interrupting it', async () => {
+      // Arrange
+      const { playback, editorStatus, setActiveTab, isExportOpen, repetitionCycles } =
+        buildMeasuringEditor()
+      vi.mocked(playback.measureLoop).mockReturnValue(32)
+      editorStatus.value = 'playing'
+
+      // Act
+      setActiveTab('songs')
+      isExportOpen.value = true
+      await vi.advanceTimersByTimeAsync(STRUDEL_EXPORT_MEASURE_DELAY_MS)
+
+      // Assert
+      expect(playback.measureRepetition).not.toHaveBeenCalled()
+      expect(repetitionCycles.value).toBe(32)
     })
 
     it('leaves the music playing rather than measuring', async () => {

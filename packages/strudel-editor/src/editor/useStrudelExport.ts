@@ -103,15 +103,19 @@ export const useStrudelExport = (
     }
   }
 
-  // Measuring evaluates the code, which would cut off whatever is playing, so it waits for quiet.
+  // Measuring evaluates the code, which would cut off whatever is playing, so a playing song is
+  // read from the pattern that was already evaluated, and a quiet one is measured by evaluating.
   const measureQuietly = debounce(async (): Promise<void> => {
     const isExportShowing = hooks.activeTab.value === 'songs' && isExportOpen.value
-    if (!isExportShowing || hooks.editorStatus.value === 'playing') {
+    if (!isExportShowing) {
       return
     }
     try {
       const playback = await hooks.loadPlayback()
-      repetitionCycles.value = await playback.measureRepetition(hooks.patternCode.value)
+      repetitionCycles.value =
+        hooks.editorStatus.value === 'playing'
+          ? playback.measureLoop()
+          : await playback.measureRepetition(hooks.patternCode.value)
     } catch {
       // Code half way through an edit does not evaluate; Play reports why.
     }
@@ -119,7 +123,13 @@ export const useStrudelExport = (
 
   watch(
     [hooks.activeTab, isExportOpen, hooks.patternCode, hooks.editorStatus],
-    () => void measureQuietly()
+    ([, , code], [, , previousCode]) => {
+      // A length measured for the old code says nothing about the new one.
+      if (code !== previousCode) {
+        repetitionCycles.value = null
+      }
+      void measureQuietly()
+    }
   )
 
   return {

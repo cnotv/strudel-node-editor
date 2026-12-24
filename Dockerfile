@@ -14,7 +14,7 @@ ARG VITE_SENTRY_RELEASE
 RUN --mount=type=secret,id=sentry_auth_token \
     --mount=type=secret,id=sentry_org \
     --mount=type=secret,id=sentry_project \
-    npm install -g pnpm@9 && pnpm install \
+    npm install -g pnpm@10 && pnpm install \
     && SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null)" \
        SENTRY_ORG="$(cat /run/secrets/sentry_org 2>/dev/null)" \
        SENTRY_PROJECT="$(cat /run/secrets/sentry_project 2>/dev/null)" \

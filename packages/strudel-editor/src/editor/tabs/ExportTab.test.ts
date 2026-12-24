@@ -146,4 +146,28 @@ describe('ExportTab save button', () => {
     expect(wrapper.emitted('export')?.[0]).toEqual([expect.objectContaining({ format: 'mp3' })])
     expect(wrapper.text()).toContain('Sample rate')
   })
+
+  it('spins a loader on the button and beside the status while a file renders', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(null)
+    await pickFormat(wrapper, 'mp3')
+
+    // Act
+    await wrapper.setProps({ status: 'rendering' })
+
+    // Assert
+    expect(findSave(wrapper).find('.strudel-export__spinner').exists()).toBe(true)
+    expect(wrapper.find('[role="status"] .strudel-export__spinner').exists()).toBe(true)
+  })
+
+  it('shows no loader while nothing renders', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(null)
+
+    // Act
+    await pickFormat(wrapper, 'mp3')
+
+    // Assert
+    expect(wrapper.find('.strudel-export__spinner').exists()).toBe(false)
+  })
 })

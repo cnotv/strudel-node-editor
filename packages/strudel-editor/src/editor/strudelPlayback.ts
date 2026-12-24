@@ -19,6 +19,7 @@ import {
 import {
   downloadExportFile,
   readScheduledHaps,
+  renderStrudelPatternToMp3,
   renderStrudelPatternToWav
 } from './strudelOfflineRender'
 import { createVolumeControl } from './playbackVolume'
@@ -358,6 +359,25 @@ const renderWavBytes = async (
 }
 
 /**
+ * Writes an evaluated pattern's notes as a MIDI file.
+ * @param pattern - the evaluated pattern
+ * @param cyclesPerSecond - the tempo the pattern set
+ * @param exportOptions - the cycle range
+ * @returns the file
+ */
+const writeMidiFile = async (
+  pattern: unknown,
+  cyclesPerSecond: number,
+  exportOptions: StrudelExportOptions
+): Promise<Uint8Array<ArrayBuffer>> => {
+  const { buildPatternMidi } = await import('./patternMidi')
+  return buildPatternMidi(readScheduledHaps(pattern, exportOptions, cyclesPerSecond), {
+    beginCycle: exportOptions.startCycle,
+    cyclesPerSecond
+  })
+}
+
+/**
  * Evaluates a pattern and writes its notes as a MIDI file, returning it rather than downloading it.
  * @param evaluate - evaluates the code and gives the pattern
  * @param readCyclesPerSecond - the tempo the code set, read once it has been evaluated
@@ -542,16 +562,13 @@ export const loadDefaultStrudelPlayback = async (
         () => readCyclesPerSecond(replScheduler),
         exportOptions
       ),
-    renderToWav: exportAs('wav', (pattern, cyclesPerSecond, exportOptions) =>
-      renderStrudelPatternToWav(engine.audioModule, pattern, cyclesPerSecond, exportOptions)
+    renderToWav: exportAs('wav', (...renderArguments) =>
+      renderStrudelPatternToWav(engine.audioModule, ...renderArguments)
     ),
-    renderToMidi: exportAs('midi', async (pattern, cyclesPerSecond, exportOptions) => {
-      const { buildPatternMidi } = await import('./patternMidi')
-      return buildPatternMidi(readScheduledHaps(pattern, exportOptions, cyclesPerSecond), {
-        beginCycle: exportOptions.startCycle,
-        cyclesPerSecond
-      })
-    })
+    renderToMp3: exportAs('mp3', (...renderArguments) =>
+      renderStrudelPatternToMp3(engine.audioModule, ...renderArguments)
+    ),
+    renderToMidi: exportAs('midi', writeMidiFile)
   }
 }
 

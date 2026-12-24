@@ -377,6 +377,7 @@ export const STRUDEL_TIMELINE_SEEK_STEP = 0.0625
 export const EXPORT_FORMAT_OPTIONS = [
   { value: 'local', label: 'Local' },
   { value: 'wav', label: 'WAV' },
+  { value: 'mp3', label: 'MP3' },
   { value: 'midi', label: 'MIDI' },
   { value: 'strudel', label: 'Strudel' }
 ]

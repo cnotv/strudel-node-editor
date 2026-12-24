@@ -67,7 +67,11 @@ export const useStrudelExport = (
     hooks.appendLog(`Exporting cycles ${exportOptions.startCycle} to ${exportOptions.endCycle}...`)
     try {
       const playback = await hooks.loadPlayback()
-      const render = exportOptions.format === 'midi' ? playback.renderToMidi : playback.renderToWav
+      const render = {
+        wav: playback.renderToWav,
+        mp3: playback.renderToMp3,
+        midi: playback.renderToMidi
+      }[exportOptions.format]
       const result = await render(hooks.patternCode.value, exportOptions)
       hooks.editorStatus.value = 'idle'
       if (!result.success) {
@@ -75,7 +79,7 @@ export const useStrudelExport = (
         return
       }
       exportStatus.value = 'done'
-      hooks.appendLog(`Exported ${exportOptions.format === 'midi' ? 'MIDI' : 'WAV'} file`)
+      hooks.appendLog(`Exported ${exportOptions.format.toUpperCase()} file`)
     } catch (error) {
       fail(error instanceof Error ? error.message : 'Export failed')
     }

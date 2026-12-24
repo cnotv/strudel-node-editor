@@ -41,13 +41,13 @@ export type StrudelEvaluationResult = {
 /** A render that hands back the file instead of downloading it. */
 export type StrudelRenderResult = StrudelEvaluationResult & { file?: ArrayBuffer }
 
-export type StrudelExportFormat = 'wav' | 'midi' | 'strudel'
+export type StrudelExportFormat = 'wav' | 'mp3' | 'midi' | 'strudel'
 
 /** Where the save button puts the code: this browser, or a downloaded file. */
 export type StrudelSaveTarget = 'local' | StrudelExportFormat
 
 export type StrudelExportOptions = {
-  /** WAV is the sound as it plays; MIDI is its notes, for a DAW, a synth or a game; Strudel is the code itself. */
+  /** WAV and MP3 are the sound as it plays; MIDI is its notes, for a DAW, a synth or a game; Strudel is the code itself. */
   format: StrudelExportFormat
   startCycle: number
   endCycle: number
@@ -91,6 +91,11 @@ export type StrudelPlayback = {
   measureLanes: (cycleCount: number) => StrudelTimelineLane[]
   /** Renders the cycles offline and downloads them as a WAV file. */
   renderToWav: (
+    patternCode: string,
+    exportOptions: StrudelExportOptions
+  ) => Promise<StrudelEvaluationResult>
+  /** Renders the cycles offline and downloads them as an MP3 file. */
+  renderToMp3: (
     patternCode: string,
     exportOptions: StrudelExportOptions
   ) => Promise<StrudelEvaluationResult>

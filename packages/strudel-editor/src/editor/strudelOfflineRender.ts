@@ -1,3 +1,4 @@
+import { encodeMp3 } from './mp3Encoding'
 import { encodeWav } from './wavEncoding'
 import type {
   StrudelExportFormat,
@@ -69,8 +70,10 @@ export const readScheduledHaps = (
     .sort((left, right) => left.beginCycle - right.beginCycle)
 }
 
+type RenderedAudio = { channels: Float32Array[]; sampleRate: number }
+
 /**
- * Renders a pattern offline, faster than real time, into a WAV file. It swaps superdough's
+ * Renders a pattern offline, faster than real time, into audio samples. It swaps superdough's
  * shared audio context for an offline one and puts the live context back afterwards, rather
  * than using `renderPatternAudio`, whose published build mixes two superdough copies so every
  * reverb and delay send fails, and closes the context the editor plays on.
@@ -78,14 +81,14 @@ export const readScheduledHaps = (
  * @param pattern - the evaluated pattern
  * @param cyclesPerSecond - the tempo the pattern set
  * @param exportOptions - the cycle range and sample rate
- * @returns the WAV file
+ * @returns the samples of each channel and their rate
  */
-export const renderStrudelPatternToWav = async (
+const renderStrudelPatternToChannels = async (
   audioModule: Record<string, unknown>,
   pattern: unknown,
   cyclesPerSecond: number,
   exportOptions: StrudelExportOptions
-): Promise<ArrayBuffer> => {
+): Promise<RenderedAudio> => {
   const getAudioContext = readFunction(audioModule, 'getAudioContext')
   const setAudioContext = readFunction(audioModule, 'setAudioContext')
   const getController = readFunction(audioModule, 'getSuperdoughAudioController')
@@ -118,20 +121,67 @@ export const renderStrudelPatternToWav = async (
       Promise.resolve()
     )
     const rendered = await offlineContext.startRendering()
-    return encodeWav(
-      Array.from({ length: rendered.numberOfChannels }, (_, channel) =>
+    return {
+      channels: Array.from({ length: rendered.numberOfChannels }, (_, channel) =>
         rendered.getChannelData(channel)
       ),
-      rendered.sampleRate
-    )
+      sampleRate: rendered.sampleRate
+    }
   } finally {
     setAudioContext(liveContext)
     setController(liveController)
   }
 }
 
+/**
+ * Renders a pattern offline into a WAV file.
+ * @param audioModule - the loaded `@strudel/webaudio` module
+ * @param pattern - the evaluated pattern
+ * @param cyclesPerSecond - the tempo the pattern set
+ * @param exportOptions - the cycle range and sample rate
+ * @returns the WAV file
+ */
+export const renderStrudelPatternToWav = async (
+  audioModule: Record<string, unknown>,
+  pattern: unknown,
+  cyclesPerSecond: number,
+  exportOptions: StrudelExportOptions
+): Promise<ArrayBuffer> => {
+  const { channels, sampleRate } = await renderStrudelPatternToChannels(
+    audioModule,
+    pattern,
+    cyclesPerSecond,
+    exportOptions
+  )
+  return encodeWav(channels, sampleRate)
+}
+
+/**
+ * Renders a pattern offline into an MP3 file.
+ * @param audioModule - the loaded `@strudel/webaudio` module
+ * @param pattern - the evaluated pattern
+ * @param cyclesPerSecond - the tempo the pattern set
+ * @param exportOptions - the cycle range and sample rate
+ * @returns the MP3 file
+ */
+export const renderStrudelPatternToMp3 = async (
+  audioModule: Record<string, unknown>,
+  pattern: unknown,
+  cyclesPerSecond: number,
+  exportOptions: StrudelExportOptions
+): Promise<ArrayBuffer> => {
+  const { channels, sampleRate } = await renderStrudelPatternToChannels(
+    audioModule,
+    pattern,
+    cyclesPerSecond,
+    exportOptions
+  )
+  return encodeMp3(channels, sampleRate)
+}
+
 const EXPORT_FILE_TYPES: Record<StrudelExportFormat, { extension: string; mimeType: string }> = {
   wav: { extension: 'wav', mimeType: 'audio/wav' },
+  mp3: { extension: 'mp3', mimeType: 'audio/mpeg' },
   midi: { extension: 'mid', mimeType: 'audio/midi' },
   strudel: { extension: 'strudel', mimeType: 'text/plain' }
 }

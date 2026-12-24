@@ -132,4 +132,18 @@ describe('ExportTab save button', () => {
     expect(wrapper.emitted('export')?.[0]).toEqual([expect.objectContaining({ format: 'strudel' })])
     expect(wrapper.text()).not.toContain('Cycles')
   })
+
+  it('exports MP3 with a cycle range and a sample rate to set', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(null)
+
+    // Act
+    await pickFormat(wrapper, 'mp3')
+    await wrapper.find('form').trigger('submit')
+
+    // Assert
+    expect(findSave(wrapper).attributes('aria-label')).toBe('Export to MP3')
+    expect(wrapper.emitted('export')?.[0]).toEqual([expect.objectContaining({ format: 'mp3' })])
+    expect(wrapper.text()).toContain('Sample rate')
+  })
 })

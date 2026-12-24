@@ -1,0 +1,12 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index da81977b3a8f9cb8af08440c61990437041f69b7..83726dc9f85fe5432db947960c52b3889b8257fa 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -89,6 +89,7 @@ const st = /* @__PURE__ */ new Map(), ut = Symbol("nodePoolKey"), hn = (e) => !!
+   const o = st.get(t) ?? [];
+   o.push(new WeakRef(e)), st.set(t, o);
+ }, Gn = (e) => {
++  if (e.context !== z()) return !1;
+   if (!(e instanceof AudioWorkletNode)) return !0;
+   const t = Ct(e), n = e?.parameters?.get("end").value ?? 0;
+   return t < n + 0.45;

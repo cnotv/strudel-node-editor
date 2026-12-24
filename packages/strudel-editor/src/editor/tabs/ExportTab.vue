@@ -52,7 +52,9 @@ const cycleCount = ref(EXPORT_DEFAULT_OPTIONS.endCycle - EXPORT_DEFAULT_OPTIONS.
 const sampleRate = ref(String(EXPORT_DEFAULT_OPTIONS.sampleRate))
 
 const isRendering = computed(() => props.status === 'rendering')
-const isAudioOrMidi = computed(() => target.value === 'wav' || target.value === 'midi')
+const isAudioOrMidi = computed(
+  () => target.value === 'wav' || target.value === 'mp3' || target.value === 'midi'
+)
 const actionLabel = computed(() => {
   if (target.value === 'local') return 'Save pattern'
   const option = EXPORT_FORMAT_OPTIONS.find(({ value }) => value === target.value)
@@ -94,8 +96,13 @@ const onOneRepetition = (): void => {
 }
 
 const onTargetChange = (nextTarget: string): void => {
-  const isFileTarget = nextTarget === 'wav' || nextTarget === 'midi' || nextTarget === 'strudel'
-  target.value = isFileTarget ? nextTarget : 'local'
+  target.value =
+    nextTarget === 'wav' ||
+    nextTarget === 'mp3' ||
+    nextTarget === 'midi' ||
+    nextTarget === 'strudel'
+      ? nextTarget
+      : 'local'
 }
 
 // The name that was last saved, so the button can say it worked; another name or format clears it.
@@ -176,12 +183,12 @@ const onSave = (): void => {
                     </TooltipTrigger>
                     <TooltipPortal>
                       <TooltipContent class="strudel-export__tooltip" :side-offset="4">
-                        Local saves the pattern in this browser. WAV is the sound as it plays,
-                        rendered offline. MIDI is its notes: drum samples become General MIDI drums,
-                        other samples and effects are left out. Strudel is the code as a text file.
-                        Cycles fills in the length of the whole song until you type a count; One
-                        repetition sets it to a single play of the pattern. Playback stops while it
-                        renders.
+                        Local saves the pattern in this browser. WAV and MP3 are the sound as it
+                        plays, rendered offline, MP3 smaller. MIDI is its notes: drum samples become
+                        General MIDI drums, other samples and effects are left out. Strudel is the
+                        code as a text file. Cycles fills in the length of the whole song until you
+                        type a count; One repetition sets it to a single play of the pattern.
+                        Playback stops while it renders.
                       </TooltipContent>
                     </TooltipPortal>
                   </TooltipRoot>
@@ -229,7 +236,7 @@ const onSave = (): void => {
                 {{ repetitionCycles === 1 ? 'cycle' : 'cycles' }}.
               </p>
             </template>
-            <div v-if="target === 'wav'" class="strudel-export__field">
+            <div v-if="target === 'wav' || target === 'mp3'" class="strudel-export__field">
               <span class="strudel-export__label">Sample rate</span>
               <Select
                 v-model="sampleRate"

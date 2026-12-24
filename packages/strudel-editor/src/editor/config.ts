@@ -428,7 +428,7 @@ export const TRANSCRIPTION_SAMPLE_RATE = 22050
 export const TRANSCRIPTION_MAX_SECONDS = 90
 export const TRANSCRIPTION_MAX_BARS = 64
 export const TRANSCRIPTION_ACCEPTED_TYPES =
-  'audio/*,.mp3,.wav,.ogg,.m4a,.flac,.mid,.midi,image/png,image/jpeg,image/webp'
+  'audio/*,.mp3,.wav,.ogg,.m4a,.flac,.mid,.midi,.strudel,image/png,image/jpeg,image/webp'
 /** A screenshot larger than this is refused, since every pixel is held in memory twice. */
 export const TAB_IMAGE_MAX_PIXELS = 16000000
 

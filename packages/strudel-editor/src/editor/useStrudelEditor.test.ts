@@ -1553,10 +1553,12 @@ describe('useStrudelEditor transcription', () => {
       const { patternCode, setActiveTab, isExportOpen, repetitionCycles } = buildMeasuringEditor()
       setActiveTab('songs')
       isExportOpen.value = true
+      await nextTick()
       await vi.advanceTimersByTimeAsync(STRUDEL_EXPORT_MEASURE_DELAY_MS)
+      expect(repetitionCycles.value).toBe(20)
 
       // Act
-      patternCode.value = 's("bd sd")'
+      patternCode.value = 's("hh*8")'
       await nextTick()
 
       // Assert

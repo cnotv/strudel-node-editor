@@ -1548,6 +1548,21 @@ describe('useStrudelEditor transcription', () => {
       expect(playback.measureRepetition).toHaveBeenLastCalledWith('s("bd sd")')
     })
 
+    it('forgets the old length as soon as the code changes', async () => {
+      // Arrange
+      const { patternCode, setActiveTab, isExportOpen, repetitionCycles } = buildMeasuringEditor()
+      setActiveTab('songs')
+      isExportOpen.value = true
+      await vi.advanceTimersByTimeAsync(STRUDEL_EXPORT_MEASURE_DELAY_MS)
+
+      // Act
+      patternCode.value = 's("bd sd")'
+      await nextTick()
+
+      // Assert
+      expect(repetitionCycles.value).toBeNull()
+    })
+
     it('leaves the music playing rather than measuring', async () => {
       // Arrange
       const { playback, editorStatus, setActiveTab, isExportOpen } = buildMeasuringEditor()

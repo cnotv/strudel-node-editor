@@ -78,12 +78,22 @@ const lengthChoice = ref<'song' | 'repetition' | 'typed'>('song')
 watch(
   [() => props.repetitionCycles, lengthChoice],
   ([measuredCycles, choice]) => {
-    if (measuredCycles !== null && choice !== 'typed') {
+    if (measuredCycles === null) {
+      // The code changed and is being measured again, so what was chosen for the old song is stale.
+      lengthChoice.value = 'song'
+    } else if (choice !== 'typed') {
       cycleCount.value = choice === 'song' ? Math.max(1, measuredCycles) : measuredCycles
     }
   },
   { immediate: true }
 )
+
+const followWholeSong = (): void => {
+  lengthChoice.value = 'song'
+  if (props.repetitionCycles !== null) {
+    cycleCount.value = Math.max(1, props.repetitionCycles)
+  }
+}
 
 const onCycleCountTyped = (value: string | number): void => {
   lengthChoice.value = 'typed'
@@ -103,6 +113,7 @@ const onTargetChange = (nextTarget: string): void => {
     nextTarget === 'strudel'
       ? nextTarget
       : 'local'
+  followWholeSong()
 }
 
 // The name that was last saved, so the button can say it worked; another name or format clears it.

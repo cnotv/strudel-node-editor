@@ -117,6 +117,11 @@ export const useStrudelExport = (
     }
   }, STRUDEL_EXPORT_MEASURE_DELAY_MS)
 
+  // A length measured for the old code says nothing about the new one.
+  watch(hooks.patternCode, () => {
+    repetitionCycles.value = null
+  })
+
   watch(
     [hooks.activeTab, isExportOpen, hooks.patternCode, hooks.editorStatus],
     () => void measureQuietly()

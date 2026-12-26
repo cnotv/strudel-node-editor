@@ -18,6 +18,8 @@ import { greaseBreak } from './greaseBreak'
 import { greaseHead } from './greaseHead'
 import { warehouseGrease } from './warehouseGrease'
 import { ironTide } from './ironTide'
+import { progressiveAcidTechnoPiano } from './progressiveAcidTechnoPiano'
+import { tranceTechnoPiano } from './tranceTechnoPiano'
 
 export const ELECTRO_TUNES: StrudelExample[] = [
   dustAndDiesel,
@@ -38,5 +40,7 @@ export const ELECTRO_TUNES: StrudelExample[] = [
   greaseBreak,
   greaseHead,
   warehouseGrease,
-  ironTide
+  ironTide,
+  progressiveAcidTechnoPiano,
+  tranceTechnoPiano
 ]

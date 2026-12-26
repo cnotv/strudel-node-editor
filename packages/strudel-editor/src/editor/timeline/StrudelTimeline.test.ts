@@ -287,6 +287,20 @@ describe('StrudelTimeline', () => {
     })
   })
 
+  it('scrolls the lanes when the wheel turns over the instrument names', async () => {
+    // Arrange
+    const lane = { name: 'bd', sound: 'bd', notes: [], sourceRanges: [] }
+    const wrapper = mountTimeline({ lanes: [lane] })
+    await wrapper.get('[aria-label="Show instrument cycles"]').trigger('click')
+    const scroller = wrapper.get('.strudel-timeline__scroller').element
+
+    // Act
+    await wrapper.get('.strudel-timeline__lane-names').trigger('wheel', { deltaY: 40 })
+
+    // Assert
+    expect(scroller.scrollTop).toBe(40)
+  })
+
   it('selects the code of a note, and of an instrument, when they are clicked', async () => {
     // Arrange
     const lane = {

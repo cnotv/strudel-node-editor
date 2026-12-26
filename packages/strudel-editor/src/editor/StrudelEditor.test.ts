@@ -232,7 +232,6 @@ describe('StrudelEditor view', () => {
       'Songs',
       'MIDI',
       'Instrument',
-      'Sounds',
       'Synth',
       'Compose',
       'Console',
@@ -240,37 +239,6 @@ describe('StrudelEditor view', () => {
       'Functions',
       'Hints'
     ])
-  })
-
-  it('lists the sounds by group and readable name, filters them, and previews one', async () => {
-    // Arrange
-    const wrapper = await mountEditorView()
-    await openDrawer(wrapper, 'Sounds')
-    await flushPromises()
-    const readSoundGroups = (): string[][] =>
-      wrapper
-        .findAll('.strudel-sounds__group')
-        .map((group) => [
-          group.get('.strudel-sounds__group-title').text(),
-          ...group.findAll('li').map((item) => item.text().replace(/\s+/g, ' '))
-        ])
-
-    // Act
-    const allSounds = readSoundGroups()
-    await wrapper
-      .findAll('.button-selector__btn')
-      .find((filterButton) => filterButton.text() === 'drum machines')
-      ?.trigger('click')
-    const drumMachineSounds = readSoundGroups()
-    await wrapper.find('[aria-label="Preview Bass drum, rolandtr909_bd"]').trigger('click')
-
-    // Assert
-    expect(allSounds).toEqual([
-      ['Dirt samples', 'Bass drum bd (24)', 'Casio (3)'],
-      ['Roland TR909', 'Bass drum rolandtr909_bd (4)']
-    ])
-    expect(drumMachineSounds).toEqual([['Roland TR909', 'Bass drum rolandtr909_bd (4)']])
-    expect(mockPreviewSound).toHaveBeenCalledWith('rolandtr909_bd', 'sample')
   })
 
   it('opens the hints in a drawer from the help button and closes it again', async () => {
@@ -311,7 +279,7 @@ describe('StrudelEditor view', () => {
 
     // Assert
     expect(subTabLabels).toEqual(['Music', 'Sounds', 'Import'])
-    expect(musicGroups).toEqual([`Songs (${ELECTRO_TUNES.length})`])
+    expect(musicGroups).toEqual([`Samples (${ELECTRO_TUNES.length})`])
     expect(musicLinks.map((link) => [link.text(), link.attributes('href')])).toEqual(
       ELECTRO_TUNES.map((song) => [song.label, `/?pattern=${song.id}`])
     )
@@ -346,7 +314,9 @@ describe('StrudelEditor view', () => {
       'Grease Break (breakbeat funk)',
       'Grease Head (funk)',
       'Warehouse Grease (funk techno)',
-      'Iron Tide (sludge techno)'
+      'Iron Tide (sludge techno)',
+      'Progressive Acid Techno Piano',
+      'Trance Techno Piano'
     ])
   })
 

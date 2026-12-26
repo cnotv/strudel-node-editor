@@ -446,7 +446,6 @@ export type StrudelTabId =
   | 'hints'
   | 'songs'
   | 'midi'
-  | 'sounds'
   | 'console'
   | 'settings'
   | 'synth'

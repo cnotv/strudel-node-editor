@@ -25,7 +25,6 @@ import {
   Sparkles,
   Terminal,
   Upload,
-  Volume2,
   Workflow,
   X
 } from 'lucide-vue-next'
@@ -60,7 +59,6 @@ import { previewStrudelSound } from './strudelPlayback'
 import type {
   StrudelEditorMode,
   StrudelExample,
-  StrudelSoundEntry,
   StrudelSourceRange,
   StrudelTabId,
   StrudelTimelineLane
@@ -72,7 +70,6 @@ import ComposeTab from './tabs/ComposeTab.vue'
 import HintsTab from './tabs/HintsTab.vue'
 import PatternLibrary from './tabs/PatternLibrary.vue'
 import { splitStrudelFiles, watchLaunchedFiles } from './strudelFile'
-import SoundsTab from './tabs/SoundsTab.vue'
 import ImportTab from './tabs/ImportTab.vue'
 import MidiTab from './tabs/MidiTab.vue'
 import { isInstrument } from '@webgamekit/bass-midi'
@@ -250,13 +247,13 @@ const onTimelineLaneSoloed = (nodeId: string): void => {
   )
   writeFlowChangeToCode()
 }
-const { soundEntries, sampleGroups, voiceGroups, soundsStatus, loadSounds } = useStrudelSounds()
+const { soundEntries, sampleGroups, voiceGroups, loadSounds } = useStrudelSounds()
 
 // The sound list registers the whole library, so it loads only once something shows it.
 watch(
   [activeTab, editorMode],
   ([tabId, mode]) => {
-    if (tabId === 'sounds' || tabId === 'bass' || mode === 'flow') {
+    if (tabId === 'bass' || mode === 'flow') {
       void loadSounds()
     }
   },
@@ -271,10 +268,6 @@ const previewSound = (soundName: string, soundType: string): void => {
       'error'
     )
   )
-}
-
-const onSoundPreview = (soundEntry: StrudelSoundEntry): void => {
-  previewSound(soundEntry.name, soundEntry.type)
 }
 
 // An instrument preset is listed before it has rendered, so a sound missing from the loaded
@@ -555,7 +548,6 @@ const toolbarTools = [
   { id: 'songs', label: 'Songs', icon: Music },
   { id: 'midi', label: 'MIDI', icon: Cable },
   { id: 'instrument', label: 'Instrument', icon: Mic },
-  { id: 'sounds', label: 'Sounds', icon: Volume2, wideOnly: true },
   { id: 'synth', label: 'Synth', icon: Guitar },
   { id: 'compose', label: 'Compose', icon: Sparkles },
   { id: 'console', label: 'Console', icon: Terminal },
@@ -815,12 +807,6 @@ onBeforeUnmount(() => {
             @remove="removeTranscription"
           />
         </template>
-        <SoundsTab
-          v-else-if="activeTab === 'sounds'"
-          :sound-entries="soundEntries"
-          :sounds-status="soundsStatus"
-          @preview="onSoundPreview"
-        />
         <InstrumentsTab v-else-if="activeTab === 'synth'" />
         <ComposeTab
           v-else-if="activeTab === 'compose'"

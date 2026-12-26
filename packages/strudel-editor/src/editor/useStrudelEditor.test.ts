@@ -1271,7 +1271,6 @@ describe('useStrudelEditor', () => {
       'songs',
       'midi',
       'instrument',
-      'sounds',
       'synth',
       'compose',
       'console',
@@ -1319,7 +1318,6 @@ describe('STRUDEL_TABS', () => {
       'songs',
       'midi',
       'instrument',
-      'sounds',
       'synth',
       'compose',
       'console',
@@ -1599,7 +1597,7 @@ describe('useStrudelEditor transcription', () => {
     it('measures nothing while another tab is open', async () => {
       // Arrange
       const { playback, patternCode, setActiveTab } = buildMeasuringEditor()
-      setActiveTab('sounds')
+      setActiveTab('synth')
 
       // Act
       patternCode.value = 's("bd sd")'

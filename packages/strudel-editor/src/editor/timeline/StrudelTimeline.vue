@@ -220,6 +220,13 @@ const seekFromCentredScroll = (): void => {
 // stay level however far each could scroll on its own.
 const laneScrollTop = ref(0)
 
+// The names clip, so the wheel over them scrolls the lanes they sit beside.
+const scrollLanesFromNames = (event: WheelEvent): void => {
+  if (scrollerElement.value !== null) {
+    scrollerElement.value.scrollTop += event.deltaY
+  }
+}
+
 const onScrolled = (): void => {
   laneScrollTop.value = scrollerElement.value?.scrollTop ?? 0
   readHiddenEnds()
@@ -405,7 +412,11 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
       </p>
     </div>
     <div class="strudel-timeline__body">
-      <div v-if="showLanes && lanes?.length" class="strudel-timeline__lane-names">
+      <div
+        v-if="showLanes && lanes?.length"
+        class="strudel-timeline__lane-names"
+        @wheel.prevent="scrollLanesFromNames"
+      >
         <div
           class="strudel-timeline__lane-names-track"
           :style="{ transform: `translateY(${-laneScrollTop}px)` }"

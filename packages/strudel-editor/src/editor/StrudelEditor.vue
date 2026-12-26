@@ -10,7 +10,6 @@ import {
   watch
 } from 'vue'
 import {
-  AudioLines,
   Braces,
   Cable,
   CircleHelp,
@@ -101,7 +100,6 @@ const {
   editorStatus,
   isLoading,
   errorMessage,
-  examples,
   electroTunes,
   queuedPatterns,
   queuePosition,
@@ -558,15 +556,11 @@ const toolbarTools = [
 
 const visibleTools = toolbarTools
 
-type ImportPanelId = 'music' | 'sounds' | 'import'
+type ImportPanelId = 'music' | 'import'
 
 const importPanel = ref<ImportPanelId>('music')
-const importPatternPanel = computed<'music' | 'sounds'>(() =>
-  importPanel.value === 'sounds' ? 'sounds' : 'music'
-)
 const importPanels = [
   { id: 'music', label: 'Music', icon: Music },
-  { id: 'sounds', label: 'Sounds', icon: AudioLines },
   { id: 'import', label: 'Import', icon: Upload }
 ] as const satisfies { id: ImportPanelId; label: string; icon: unknown }[]
 
@@ -779,9 +773,7 @@ onBeforeUnmount(() => {
           <PatternLibrary
             v-if="importPanel !== 'import'"
             :key="importPanel"
-            :panel="importPatternPanel"
             :saved-patterns="savedPatterns"
-            :examples="examples"
             :songs="electroTunes"
             :current-code="patternCode"
             :queue="queuedPatterns"

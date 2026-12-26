@@ -12,9 +12,7 @@ const mountLibrary = async () => {
   await router.push('/')
   return mount(PatternLibrary, {
     props: {
-      panel: 'music',
       savedPatterns: [],
-      examples: [],
       songs: [{ id: 'one', label: 'One', code: 'a' }],
       currentCode: '',
       queue: []

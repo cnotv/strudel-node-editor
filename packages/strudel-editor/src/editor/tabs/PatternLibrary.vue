@@ -27,9 +27,7 @@ interface PatternGroup {
 }
 
 const props = defineProps<{
-  panel: 'music' | 'sounds'
   savedPatterns: StrudelExample[]
-  examples: StrudelExample[]
   songs: StrudelExample[]
   currentCode: string
   queue: StrudelExample[]
@@ -70,37 +68,25 @@ const orderedSongs = computed(() => sortPatternsByStoredOrder(props.songs, songO
 
 const patternGroups = computed<PatternGroup[]>(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  const groups: PatternGroup[] =
-    props.panel === 'music'
-      ? [
-          {
-            id: 'saved',
-            title: 'Saved',
-            patterns: props.savedPatterns,
-            deletable: true,
-            saved: true,
-            draggable: false
-          },
-          {
-            id: 'songs',
-            title: 'Samples',
-            patterns: orderedSongs.value,
-            deletable: false,
-            saved: false,
-            draggable: true,
-            collapsible: true
-          }
-        ]
-      : [
-          {
-            id: 'examples',
-            title: 'Examples',
-            patterns: props.examples,
-            deletable: false,
-            saved: false,
-            draggable: false
-          }
-        ]
+  const groups: PatternGroup[] = [
+    {
+      id: 'saved',
+      title: 'Saved',
+      patterns: props.savedPatterns,
+      deletable: true,
+      saved: true,
+      draggable: false
+    },
+    {
+      id: 'songs',
+      title: 'Samples',
+      patterns: orderedSongs.value,
+      deletable: false,
+      saved: false,
+      draggable: true,
+      collapsible: true
+    }
+  ]
   return groups
     .map((group) => ({
       ...group,
@@ -192,8 +178,8 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
     <Input
       :model-value="searchQuery"
       class="strudel-patterns__search"
-      :placeholder="panel === 'music' ? 'Search music...' : 'Search examples...'"
-      :aria-label="panel === 'music' ? 'Search music' : 'Search examples'"
+      placeholder="Search music..."
+      aria-label="Search music"
       @update:model-value="searchQuery = String($event)"
     />
     <section v-if="queue.length > 0" class="strudel-patterns__group" aria-label="Queue">

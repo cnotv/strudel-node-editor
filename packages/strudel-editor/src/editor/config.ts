@@ -188,6 +188,8 @@ export const STRUDEL_SAVED_CODE_STORAGE_KEY = 'strudel-editor-code'
 /** Where the patterns saved under a name are kept. */
 export const STRUDEL_SAVED_PATTERNS_STORAGE_KEY = 'strudel-editor-saved-patterns'
 /** Where the order the player dragged the songs into is kept. */
+/** Whether the Samples group of the library is folded away. */
+export const STRUDEL_SAMPLES_COLLAPSED_STORAGE_KEY = 'strudel-editor-samples-collapsed'
 export const STRUDEL_SONG_ORDER_STORAGE_KEY = 'strudel-editor-song-order'
 /** How many songs must be queued before the previous and next buttons show. */
 export const STRUDEL_MIN_QUEUE_TO_SKIP = 2
@@ -415,7 +417,6 @@ export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
   { id: 'songs', label: 'Songs' },
   { id: 'midi', label: 'MIDI' },
   { id: 'instrument', label: 'Instrument' },
-  { id: 'sounds', label: 'Sounds' },
   { id: 'synth', label: 'Synth' },
   { id: 'compose', label: 'Compose' },
   { id: 'console', label: 'Console' },

@@ -101,4 +101,30 @@ describe('findStrudelFlowInstrumentIdsBySound', () => {
     expect(kickIds).toEqual(['a'])
     expect(hatIds).toEqual(['b'])
   })
+
+  it('reads a setup variable whose sound is named on a later line', () => {
+    // Arrange
+    const nodes = [
+      { id: 'a', type: 'strudel', position: { x: 0, y: 0 }, data: { kind: 'code', code: 'organ' } },
+      { id: 'b', type: 'strudel', position: { x: 0, y: 0 }, data: { kind: 'code', code: 'bass' } }
+    ] as StrudelFlowNode[]
+    const code = [
+      'const organ = note("<e3 g3>")',
+      '  .sound("gm_drawbar_organ").lpf(2000)',
+      '',
+      'const bass = note(`<',
+      '  [e1 ~ e2]',
+      '>`).sound("gm_electric_bass_finger")',
+      '',
+      'arrange([2, organ])'
+    ].join('\n')
+
+    // Act
+    const organIds = findStrudelFlowInstrumentIdsBySound(nodes, [], 'gm_drawbar_organ', code)
+    const bassIds = findStrudelFlowInstrumentIdsBySound(nodes, [], 'gm_electric_bass_finger', code)
+
+    // Assert
+    expect(organIds).toEqual(['a'])
+    expect(bassIds).toEqual(['b'])
+  })
 })

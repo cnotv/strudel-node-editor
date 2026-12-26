@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ListPlus, Save, X } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, ListPlus, Save, X } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import IconButton from '../../components/IconButton.vue'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
-import { STRUDEL_SONG_ORDER_STORAGE_KEY } from '../config'
+import { STRUDEL_SAMPLES_COLLAPSED_STORAGE_KEY, STRUDEL_SONG_ORDER_STORAGE_KEY } from '../config'
 import {
   movePatternAfter,
   movePatternBefore,
@@ -23,12 +23,11 @@ interface PatternGroup {
   deletable: boolean
   saved: boolean
   draggable: boolean
+  collapsible?: boolean
 }
 
 const props = defineProps<{
-  panel: 'music' | 'sounds'
   savedPatterns: StrudelExample[]
-  examples: StrudelExample[]
   songs: StrudelExample[]
   currentCode: string
   queue: StrudelExample[]
@@ -51,6 +50,13 @@ const songOrder = ref<string[]>(readStoredPatternOrder(readStorage(STRUDEL_SONG_
 const draggedPatternId = ref<string | null>(null)
 const dropTargetPatternId = ref<string | null>(null)
 
+const isSamplesCollapsed = ref(readStorage(STRUDEL_SAMPLES_COLLAPSED_STORAGE_KEY) === 'true')
+
+const toggleSamples = (): void => {
+  isSamplesCollapsed.value = !isSamplesCollapsed.value
+  writeStorage(STRUDEL_SAMPLES_COLLAPSED_STORAGE_KEY, String(isSamplesCollapsed.value))
+}
+
 const isSearching = computed(() => searchQuery.value.trim().length > 0)
 
 const matchesSearch = (pattern: StrudelExample, query: string): boolean =>
@@ -62,36 +68,25 @@ const orderedSongs = computed(() => sortPatternsByStoredOrder(props.songs, songO
 
 const patternGroups = computed<PatternGroup[]>(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  const groups: PatternGroup[] =
-    props.panel === 'music'
-      ? [
-          {
-            id: 'saved',
-            title: 'Saved',
-            patterns: props.savedPatterns,
-            deletable: true,
-            saved: true,
-            draggable: false
-          },
-          {
-            id: 'songs',
-            title: 'Songs',
-            patterns: orderedSongs.value,
-            deletable: false,
-            saved: false,
-            draggable: true
-          }
-        ]
-      : [
-          {
-            id: 'examples',
-            title: 'Examples',
-            patterns: props.examples,
-            deletable: false,
-            saved: false,
-            draggable: false
-          }
-        ]
+  const groups: PatternGroup[] = [
+    {
+      id: 'saved',
+      title: 'Saved',
+      patterns: props.savedPatterns,
+      deletable: true,
+      saved: true,
+      draggable: false
+    },
+    {
+      id: 'songs',
+      title: 'Samples',
+      patterns: orderedSongs.value,
+      deletable: false,
+      saved: false,
+      draggable: true,
+      collapsible: true
+    }
+  ]
   return groups
     .map((group) => ({
       ...group,
@@ -183,8 +178,8 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
     <Input
       :model-value="searchQuery"
       class="strudel-patterns__search"
-      :placeholder="panel === 'music' ? 'Search music...' : 'Search examples...'"
-      :aria-label="panel === 'music' ? 'Search music' : 'Search examples'"
+      placeholder="Search music..."
+      aria-label="Search music"
       @update:model-value="searchQuery = String($event)"
     />
     <section v-if="queue.length > 0" class="strudel-patterns__group" aria-label="Queue">
@@ -221,8 +216,26 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
       class="strudel-patterns__group"
       :aria-label="group.title"
     >
-      <h3 class="strudel-patterns__group-title">{{ group.title }} ({{ group.patterns.length }})</h3>
-      <ul class="strudel-patterns__list">
+      <h3 class="strudel-patterns__group-title">
+        <button
+          v-if="group.collapsible"
+          type="button"
+          class="strudel-patterns__group-toggle"
+          :aria-expanded="!isSamplesCollapsed || isSearching"
+          @click="toggleSamples"
+        >
+          <component
+            :is="isSamplesCollapsed && !isSearching ? ChevronRight : ChevronDown"
+            aria-hidden="true"
+          />
+          {{ group.title }} ({{ group.patterns.length }})
+        </button>
+        <template v-else>{{ group.title }} ({{ group.patterns.length }})</template>
+      </h3>
+      <ul
+        v-show="!group.collapsible || !isSamplesCollapsed || isSearching"
+        class="strudel-patterns__list"
+      >
         <li
           v-for="pattern in group.patterns"
           :key="pattern.id"
@@ -316,6 +329,24 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
   font-weight: 600;
   color: var(--color-muted-foreground);
   text-transform: uppercase;
+}
+
+.strudel-patterns__group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.strudel-patterns__group-toggle svg {
+  width: var(--font-size-sm);
+  height: var(--font-size-sm);
 }
 
 .strudel-patterns__list {

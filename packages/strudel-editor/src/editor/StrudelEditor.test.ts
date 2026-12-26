@@ -232,7 +232,6 @@ describe('StrudelEditor view', () => {
       'Songs',
       'MIDI',
       'Instrument',
-      'Sounds',
       'Synth',
       'Compose',
       'Console',
@@ -240,37 +239,6 @@ describe('StrudelEditor view', () => {
       'Functions',
       'Hints'
     ])
-  })
-
-  it('lists the sounds by group and readable name, filters them, and previews one', async () => {
-    // Arrange
-    const wrapper = await mountEditorView()
-    await openDrawer(wrapper, 'Sounds')
-    await flushPromises()
-    const readSoundGroups = (): string[][] =>
-      wrapper
-        .findAll('.strudel-sounds__group')
-        .map((group) => [
-          group.get('.strudel-sounds__group-title').text(),
-          ...group.findAll('li').map((item) => item.text().replace(/\s+/g, ' '))
-        ])
-
-    // Act
-    const allSounds = readSoundGroups()
-    await wrapper
-      .findAll('.button-selector__btn')
-      .find((filterButton) => filterButton.text() === 'drum machines')
-      ?.trigger('click')
-    const drumMachineSounds = readSoundGroups()
-    await wrapper.find('[aria-label="Preview Bass drum, rolandtr909_bd"]').trigger('click')
-
-    // Assert
-    expect(allSounds).toEqual([
-      ['Dirt samples', 'Bass drum bd (24)', 'Casio (3)'],
-      ['Roland TR909', 'Bass drum rolandtr909_bd (4)']
-    ])
-    expect(drumMachineSounds).toEqual([['Roland TR909', 'Bass drum rolandtr909_bd (4)']])
-    expect(mockPreviewSound).toHaveBeenCalledWith('rolandtr909_bd', 'sample')
   })
 
   it('opens the hints in a drawer from the help button and closes it again', async () => {
@@ -289,7 +257,7 @@ describe('StrudelEditor view', () => {
     expect(wrapper.find('.strudel-editor__drawer').exists()).toBe(false)
   })
 
-  it('splits the songs drawer into music, sounds and import sub-tabs', async () => {
+  it('splits the songs drawer into music and import sub-tabs', async () => {
     // Arrange
     const wrapper = await mountEditorView()
 
@@ -302,22 +270,13 @@ describe('StrudelEditor view', () => {
       .findAll('.strudel-patterns__group-title')
       .map((title) => title.text())
     const musicLinks = wrapper.findAll('.strudel-patterns__link')
-    await wrapper.find('.strudel-editor__drawer-tabs button[aria-label="Sounds"]').trigger('click')
-    const soundGroups = wrapper
-      .findAll('.strudel-patterns__group-title')
-      .map((title) => title.text())
-    const soundLinks = wrapper.findAll('.strudel-patterns__link')
     await wrapper.find('.strudel-editor__drawer-tabs button[aria-label="Import"]').trigger('click')
 
     // Assert
-    expect(subTabLabels).toEqual(['Music', 'Sounds', 'Import'])
-    expect(musicGroups).toEqual([`Songs (${ELECTRO_TUNES.length})`])
+    expect(subTabLabels).toEqual(['Music', 'Import'])
+    expect(musicGroups).toEqual([`Samples (${ELECTRO_TUNES.length})`])
     expect(musicLinks.map((link) => [link.text(), link.attributes('href')])).toEqual(
       ELECTRO_TUNES.map((song) => [song.label, `/?pattern=${song.id}`])
-    )
-    expect(soundGroups).toEqual([`Examples (${STRUDEL_EXAMPLES.length})`])
-    expect(soundLinks.map((link) => [link.text(), link.attributes('href')])).toEqual(
-      STRUDEL_EXAMPLES.map((example) => [example.label, `/?pattern=${example.id}`])
     )
     expect(wrapper.find('.strudel-import').exists()).toBe(true)
   })
@@ -346,7 +305,9 @@ describe('StrudelEditor view', () => {
       'Grease Break (breakbeat funk)',
       'Grease Head (funk)',
       'Warehouse Grease (funk techno)',
-      'Iron Tide (sludge techno)'
+      'Iron Tide (sludge techno)',
+      'Progressive Acid Techno Piano',
+      'Trance Techno Piano'
     ])
   })
 
@@ -709,13 +670,12 @@ describe('StrudelEditor view', () => {
     // Act
     await openDrawer(wrapper, 'Songs')
     const flowStayedOpen = wrapper.find('.strudel-flow-editor-stub').exists()
-    await wrapper.find('.strudel-editor__drawer-tabs button[aria-label="Sounds"]').trigger('click')
     await wrapper.find('.strudel-patterns__link').trigger('click')
 
     // Assert
     expect(flowStayedOpen).toBe(true)
     expect(wrapper.find('.strudel-flow-editor-stub').exists()).toBe(false)
-    expect(readEditorCode(wrapper)).toBe(STRUDEL_EXAMPLES[0].code)
+    expect(readEditorCode(wrapper)).toBe(ELECTRO_TUNES[0].code)
   })
 
   it('opens the settings drawer', async () => {

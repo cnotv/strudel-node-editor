@@ -89,7 +89,10 @@ export const planStrudelFlowSolo = (
 
 const escapeForPattern = (text: string): string => text.replace(/[$()*+.?[\\\]^{|}]/g, '\\$&')
 
-const DECLARATION_PATTERN = /(?:^|\n)\s*(?:const|let|var)\s+([\w$]+)\s*=\s*([^\n]*)/g
+// A declaration runs until the next line that starts in the first column with a word or a
+// comment; a chained call or a closing bracket in the first column belongs to it.
+const DECLARATION_PATTERN =
+  /(?:^|\n)\s*(?:const|let|var)\s+([\w$]+)\s*=\s*([^\n]*(?:\n(?![\w$/])[^\n]*)*)/g
 const IDENTIFIER_PATTERN = /[$A-Z_a-z][\w$]*/g
 const MAX_VARIABLE_DEPTH = 4
 

@@ -1,4 +1,4 @@
-import type { StrudelFlowNode } from './types'
+import type { StrudelFlowArrangeCell, StrudelFlowArrangeElement, StrudelFlowNode } from './types'
 
 const SILENCE = 'silence'
 const SILENT_PATTERNS = new Set([SILENCE, '~', ''])
@@ -11,81 +11,94 @@ const SILENT_PATTERNS = new Set([SILENCE, '~', ''])
 export const isStrudelFlowArrangeSilent = (pattern: string): boolean =>
   SILENT_PATTERNS.has(pattern.trim())
 
-const sameParts = (first: number[], second: number[]): boolean =>
-  first.length === second.length && first.every((part, index) => part === second[index])
+const sameCells = (first: StrudelFlowArrangeCell[], second: StrudelFlowArrangeCell[]): boolean =>
+  first.length === second.length &&
+  first.every(
+    (cell, index) => cell.part === second[index]?.part && cell.calls === second[index]?.calls
+  )
+
+const byPart = (first: StrudelFlowArrangeCell, second: StrudelFlowArrangeCell): number =>
+  first.part - second.part
 
 /**
- * Reads the sections of an arrange call as the set of parts that play in every cycle.
- * @param sections - each section's cycle count and the pattern code of each part it stacks
- * @returns the parts in order of first appearance, and for each cycle the parts that play
+ * Reads the sections of an arrange call as the parts that play in every cycle.
+ * @param sections - each section's cycle count and the parts it stacks
+ * @returns the parts in order of first appearance, and for each cycle the cells that play
  */
 export const readStrudelFlowArrangeSequence = (
-  sections: { cycles: number; patterns: string[] }[]
-): { parts: string[]; sequence: number[][] } => {
-  const playing = (patterns: string[]): string[] =>
-    patterns
-      .map((pattern) => pattern.trim())
-      .filter((pattern) => !isStrudelFlowArrangeSilent(pattern))
-  const parts = [...new Set(sections.flatMap(({ patterns }) => playing(patterns)))]
+  sections: { cycles: number; elements: StrudelFlowArrangeElement[] }[]
+): { parts: string[]; sequence: StrudelFlowArrangeCell[][] } => {
+  const playing = (elements: StrudelFlowArrangeElement[]): StrudelFlowArrangeElement[] =>
+    elements
+      .map(({ pattern, calls }) => ({ pattern: pattern.trim(), calls }))
+      .filter(({ pattern }) => !isStrudelFlowArrangeSilent(pattern))
+  const parts = [
+    ...new Set(sections.flatMap(({ elements }) => playing(elements).map(({ pattern }) => pattern)))
+  ]
   return {
     parts,
-    sequence: sections.flatMap(({ cycles, patterns }) =>
+    sequence: sections.flatMap(({ cycles, elements }) =>
       Array.from({ length: cycles }, () =>
-        [...new Set(playing(patterns).map((pattern) => parts.indexOf(pattern)))].sort(
-          (first, second) => first - second
-        )
+        playing(elements)
+          .map(({ pattern, calls }) => ({ part: parts.indexOf(pattern), calls }))
+          .sort(byPart)
       )
     )
   }
 }
 
 /**
- * Joins runs of cycles that play the same parts into sections.
- * @param sequence - the parts playing in each cycle
+ * Joins runs of cycles that play the same cells into sections.
+ * @param sequence - the cells playing in each cycle
  * @returns the fewest sections that play the same cycles
  */
 export const compressStrudelFlowArrange = (
-  sequence: number[][]
-): { cycles: number; parts: number[] }[] =>
-  sequence.reduce<{ cycles: number; parts: number[] }[]>((sections, parts) => {
+  sequence: StrudelFlowArrangeCell[][]
+): { cycles: number; cells: StrudelFlowArrangeCell[] }[] =>
+  sequence.reduce<{ cycles: number; cells: StrudelFlowArrangeCell[] }[]>((sections, cells) => {
     const last = sections.at(-1)
-    return last !== undefined && sameParts(last.parts, parts)
+    return last !== undefined && sameCells(last.cells, cells)
       ? [...sections.slice(0, -1), { ...last, cycles: last.cycles + 1 }]
-      : [...sections, { cycles: 1, parts }]
+      : [...sections, { cycles: 1, cells }]
   }, [])
 
 /**
  * Plays a part in a cycle, or stops it when it already plays there. Other parts keep playing.
- * @param sequence - the parts playing in each cycle
+ * @param sequence - the cells playing in each cycle
  * @param part - the part to switch
  * @param cycle - the cycle to switch it in
  * @returns the sequence with that cycle changed
  */
 export const toggleStrudelFlowArrangeCycle = (
-  sequence: number[][],
+  sequence: StrudelFlowArrangeCell[][],
   part: number,
   cycle: number
-): number[][] =>
+): StrudelFlowArrangeCell[][] =>
   sequence.map((playing, index) => {
     if (index !== cycle) {
       return playing
     }
-    return playing.includes(part)
-      ? playing.filter((candidate) => candidate !== part)
-      : [...playing, part].sort((first, second) => first - second)
+    return playing.some((cell) => cell.part === part)
+      ? playing.filter((cell) => cell.part !== part)
+      : [...playing, { part, calls: '' }].sort(byPart)
   })
 
 /**
  * Gives an arrangement more or fewer cycles.
- * @param sequence - the parts playing in each cycle
+ * @param sequence - the cells playing in each cycle
  * @param length - how many cycles it should span
  * @returns the sequence cut at that length, or padded with silent cycles
  */
-export const resizeStrudelFlowArrange = (sequence: number[][], length: number): number[][] =>
-  Array.from({ length }, (_, cycle) => sequence[cycle] ?? [])
+export const resizeStrudelFlowArrange = (
+  sequence: StrudelFlowArrangeCell[][],
+  length: number
+): StrudelFlowArrangeCell[][] => Array.from({ length }, (_, cycle) => sequence[cycle] ?? [])
 
-const writeSectionPattern = (parts: number[], partPatterns: string[]): string => {
-  const patterns = parts.flatMap((part) => partPatterns[part] ?? [])
+const writeSectionPattern = (cells: StrudelFlowArrangeCell[], partPatterns: string[]): string => {
+  const patterns = cells.flatMap(({ part, calls }) => {
+    const pattern = partPatterns[part]
+    return pattern === undefined ? [] : [`${pattern}${calls}`]
+  })
   if (patterns.length === 0) {
     return SILENCE
   }
@@ -94,13 +107,16 @@ const writeSectionPattern = (parts: number[], partPatterns: string[]): string =>
 
 /**
  * Writes an arrangement as an `arrange(...)` call; a section with several parts stacks them.
- * @param sequence - the parts playing in each cycle
+ * @param sequence - the cells playing in each cycle
  * @param partPatterns - the code of each part, in cable order
  * @returns the call, or `silence` when no cycle plays a part that exists
  */
-export const writeStrudelFlowArrange = (sequence: number[][], partPatterns: string[]): string => {
+export const writeStrudelFlowArrange = (
+  sequence: StrudelFlowArrangeCell[][],
+  partPatterns: string[]
+): string => {
   const sections = compressStrudelFlowArrange(sequence).map(
-    ({ cycles, parts }) => `[${cycles}, ${writeSectionPattern(parts, partPatterns)}]`
+    ({ cycles, cells }) => `[${cycles}, ${writeSectionPattern(cells, partPatterns)}]`
   )
   return sections.every((section) => section.endsWith(`${SILENCE}]`))
     ? SILENCE

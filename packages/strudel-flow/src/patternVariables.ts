@@ -1,4 +1,5 @@
 import { isStringLiteral, readStringLiteral, splitMiniNotation, splitTopLevel } from './codeScanner'
+import type { StrudelFlowArrangeElement } from './types'
 
 const DECLARATION_PATTERN = /^(?:const|let|var)\s+([$A-Z_a-z][\w$]*)\s*=\s*([\S\s]+?);?\s*$/
 const IDENTIFIER_PATTERN = /^[$A-Z_a-z][\w$]*$/
@@ -217,29 +218,38 @@ const resolveDeclaredExpression = (
       : declared
 }
 
+const STACK_PATTERN = /^stack\s*\(([\S\s]*)\)$/
+
+const chainText = (calls: string[]): string => calls.map((call) => `.${call}`).join('')
+
 /**
- * Writes the pattern a constant holds in place of its name in each section of an
- * `arrange([n, name], ...)`, so every part reads as the nodes it is made of instead of one
- * opaque name. Chained calls after the arrange stay as written.
- * @param expression - one pattern expression
+ * Splits what one section of an `arrange` plays into its parts. A name stands for the code it was
+ * declared with, a stack plays each element as a part of its own, and calls chained after a name
+ * or a stack stay with that section instead of making a part of their own.
+ * @param section - a section's pattern, such as `intro` or `stack(kick, pad.lpf(300))`
  * @param variables - the program's constants, from `readStrudelFlowVariables`
- * @returns the expression with each named part spelled out, or unchanged when it is no arrange
+ * @returns each part's code, and the calls this section adds to it
  */
-export const inlineStrudelFlowArrangeParts = (
-  expression: string,
+export const splitStrudelFlowArrangeSection = (
+  section: string,
   variables: Map<string, string>
-): string => {
-  const [head, ...chained] = splitTopLevel(expression.trim(), '.')
-  const argument = ARRANGE_PATTERN.exec(head ?? '')?.[1]
-  if (argument === undefined) {
-    return expression
+): StrudelFlowArrangeElement[] => {
+  const split = (expression: string, depth: number): StrudelFlowArrangeElement[] => {
+    const [head = '', ...chained] = splitTopLevel(expression.trim(), '.')
+    const stacked = STACK_PATTERN.exec(head.trim())?.[1]
+    if (stacked !== undefined && depth <= MAX_DEPTH) {
+      return splitTopLevel(stacked, ',').flatMap((element) =>
+        split(`${element.trim()}${chainText(chained)}`, depth + 1)
+      )
+    }
+    const name = head.trim()
+    if (!IDENTIFIER_PATTERN.test(name)) {
+      return [{ pattern: expression.trim(), calls: '' }]
+    }
+    const declared = resolveDeclaredExpression(name, variables, 0)
+    return STACK_PATTERN.test(declared) && depth <= MAX_DEPTH
+      ? split(`${declared}${chainText(chained)}`, depth + 1)
+      : [{ pattern: declared, calls: chainText(chained) }]
   }
-  const sections = splitTopLevel(argument, ',').map((section) => {
-    const inner = SECTION_PATTERN.exec(section.trim())?.[1]
-    const [cycles, part, ...rest] = inner === undefined ? [] : splitTopLevel(inner, ',')
-    return part === undefined || rest.length > 0 || !IDENTIFIER_PATTERN.test(part.trim())
-      ? section
-      : `[${cycles}, ${resolveDeclaredExpression(part.trim(), variables, 0)}]`
-  })
-  return [`arrange(${sections.join(', ')})`, ...chained].join('.')
+  return split(section, 0)
 }

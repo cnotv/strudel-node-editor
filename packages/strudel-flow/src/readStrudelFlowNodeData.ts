@@ -38,6 +38,7 @@ import {
 } from './readStoredValue'
 import { readStrudelFlowMachineData } from './machines/machineNodeData'
 import type {
+  StrudelFlowArrangeCell,
   StrudelFlowCall,
   StrudelFlowChordsData,
   StrudelFlowDrumRow,
@@ -219,23 +220,28 @@ const readCalls = (value: unknown): StrudelFlowCall[] =>
     ? value.filter(isStoredCall).map((call) => ({ method: call.method, argument: call.argument }))
     : []
 
-// A patch saved before parts could play together stored one part per cycle, with -1 for none.
-const readArrangeCycle = (value: unknown): number[] => {
-  const stored = Array.isArray(value) ? value : [value]
-  return [
-    ...new Set(
-      stored
-        .map((part) => readInteger(part, -1, -1, STRUDEL_FLOW_MAX_ARRANGE_PARTS))
-        .filter((part) => part >= 0)
-    )
-  ].sort((first, second) => first - second)
+const readArrangeCell = (value: unknown): StrudelFlowArrangeCell[] => {
+  if (isStoredRecord(value) && typeof value.calls === 'string') {
+    const part = readInteger(value.part, -1, -1, STRUDEL_FLOW_MAX_ARRANGE_PARTS)
+    return part >= 0 ? [{ part, calls: value.calls }] : []
+  }
+  const part = readInteger(value, -1, -1, STRUDEL_FLOW_MAX_ARRANGE_PARTS)
+  return part >= 0 ? [{ part, calls: '' }] : []
 }
 
-const readArrangeSequence = (value: unknown): number[][] => {
+// A patch saved before parts could play together stored one part per cycle, with -1 for none; one
+// saved before a cycle could carry calls stored the parts as bare numbers.
+const readArrangeCycle = (value: unknown): StrudelFlowArrangeCell[] =>
+  (Array.isArray(value) ? value : [value])
+    .flatMap(readArrangeCell)
+    .filter((cell, index, cells) => cells.findIndex((other) => other.part === cell.part) === index)
+    .sort((first, second) => first.part - second.part)
+
+const readArrangeSequence = (value: unknown): StrudelFlowArrangeCell[][] => {
   const sequence = (Array.isArray(value) ? value : []).map(readArrangeCycle)
   return sequence.length > 0
     ? sequence
-    : STRUDEL_FLOW_ARRANGE_DEFAULTS.sequence.map((parts) => [...parts])
+    : STRUDEL_FLOW_ARRANGE_DEFAULTS.sequence.map((cells) => cells.map((cell) => ({ ...cell })))
 }
 
 const readFunctionParameter = (value: unknown): StrudelFlowFunctionParameter | null => {

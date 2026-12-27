@@ -478,7 +478,10 @@ describe('parseStrudelFlowPatch', () => {
     const patch = parseStrudelFlowPatch(storedValue)
 
     // Assert
-    expect(patch?.nodes[0]?.data).toEqual({ kind: 'arrange', sequence: [[0], [0], [], [1]] })
+    expect(patch?.nodes[0]?.data).toEqual({
+      kind: 'arrange',
+      sequence: [[{ part: 0, calls: '' }], [{ part: 0, calls: '' }], [], [{ part: 1, calls: '' }]]
+    })
   })
 
   it('opens a patch saved with parts that play together', () => {
@@ -489,7 +492,17 @@ describe('parseStrudelFlowPatch', () => {
           id: 'arrange',
           type: 'strudel',
           position: { x: 0, y: 0 },
-          data: { kind: 'arrange', sequence: [[1, 0], [], [2]] }
+          data: {
+            kind: 'arrange',
+            sequence: [
+              [
+                { part: 1, calls: '.gain(.5)' },
+                { part: 0, calls: '' }
+              ],
+              [],
+              [2]
+            ]
+          }
         }
       ],
       edges: []
@@ -499,6 +512,16 @@ describe('parseStrudelFlowPatch', () => {
     const patch = parseStrudelFlowPatch(storedValue)
 
     // Assert
-    expect(patch?.nodes[0]?.data).toEqual({ kind: 'arrange', sequence: [[0, 1], [], [2]] })
+    expect(patch?.nodes[0]?.data).toEqual({
+      kind: 'arrange',
+      sequence: [
+        [
+          { part: 0, calls: '' },
+          { part: 1, calls: '.gain(.5)' }
+        ],
+        [],
+        [{ part: 2, calls: '' }]
+      ]
+    })
   })
 })

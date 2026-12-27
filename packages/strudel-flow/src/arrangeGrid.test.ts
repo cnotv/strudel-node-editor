@@ -9,14 +9,17 @@ import {
 } from './arrangeGrid'
 import type { StrudelFlowNode } from './types'
 
+const C0 = { part: 0, calls: '' }
+const C1 = { part: 1, calls: '' }
+
 describe('readStrudelFlowArrangeSequence', () => {
   it('gives each distinct pattern a part and silence no part', () => {
     // Arrange
     const sections = [
-      { cycles: 2, patterns: ['intro'] },
-      { cycles: 1, patterns: ['silence'] },
-      { cycles: 2, patterns: ['verse'] },
-      { cycles: 1, patterns: ['intro'] }
+      { cycles: 2, elements: [{ pattern: 'intro', calls: '' }] },
+      { cycles: 1, elements: [{ pattern: 'silence', calls: '' }] },
+      { cycles: 2, elements: [{ pattern: 'verse', calls: '' }] },
+      { cycles: 1, elements: [{ pattern: 'intro', calls: '' }] }
     ]
 
     // Act
@@ -24,7 +27,7 @@ describe('readStrudelFlowArrangeSequence', () => {
 
     // Assert
     expect(result.parts).toEqual(['intro', 'verse'])
-    expect(result.sequence).toEqual([[0], [0], [], [1], [1], [0]])
+    expect(result.sequence).toEqual([[C0], [C0], [], [C1], [C1], [C0]])
   })
 })
 
@@ -32,8 +35,20 @@ describe('readStrudelFlowArrangeSequence with stacked parts', () => {
   it('lets several parts play in one section', () => {
     // Arrange
     const sections = [
-      { cycles: 2, patterns: ['kick', 'pad'] },
-      { cycles: 1, patterns: ['pad', 'lead'] }
+      {
+        cycles: 2,
+        elements: [
+          { pattern: 'kick', calls: '' },
+          { pattern: 'pad', calls: '.lpf(300)' }
+        ]
+      },
+      {
+        cycles: 1,
+        elements: [
+          { pattern: 'pad', calls: '' },
+          { pattern: 'lead', calls: '' }
+        ]
+      }
     ]
 
     // Act
@@ -42,9 +57,9 @@ describe('readStrudelFlowArrangeSequence with stacked parts', () => {
     // Assert
     expect(result.parts).toEqual(['kick', 'pad', 'lead'])
     expect(result.sequence).toEqual([
-      [0, 1],
-      [0, 1],
-      [1, 2]
+      [C0, { part: 1, calls: '.lpf(300)' }],
+      [C0, { part: 1, calls: '.lpf(300)' }],
+      [C1, { part: 2, calls: '' }]
     ])
   })
 })
@@ -52,22 +67,22 @@ describe('readStrudelFlowArrangeSequence with stacked parts', () => {
 describe('compressStrudelFlowArrange', () => {
   it('joins neighbouring cycles of one part', () => {
     // Arrange / Act
-    const sections = compressStrudelFlowArrange([[0], [0], [], [1], [1], [1]])
+    const sections = compressStrudelFlowArrange([[C0], [C0], [], [C1], [C1], [C1]])
 
     // Assert
     expect(sections).toEqual([
-      { cycles: 2, parts: [0] },
-      { cycles: 1, parts: [] },
-      { cycles: 3, parts: [1] }
+      { cycles: 2, cells: [C0] },
+      { cycles: 1, cells: [] },
+      { cycles: 3, cells: [C1] }
     ])
   })
 })
 
 describe('toggleStrudelFlowArrangeCycle', () => {
   it.each([
-    ['switches a part on in a silent cycle', [[0], []], 1, 1, [[0], [1]]],
-    ['plays beside the part that played', [[0], [0]], 1, 1, [[0], [0, 1]]],
-    ['stops a part that already plays', [[0], [0, 1]], 1, 1, [[0], [0]]]
+    ['switches a part on in a silent cycle', [[C0], []], 1, 1, [[C0], [C1]]],
+    ['plays beside the part that played', [[C0], [C0]], 1, 1, [[C0], [C0, C1]]],
+    ['stops a part that already plays', [[C0], [C0, C1]], 1, 1, [[C0], [C0]]]
   ])('%s', (_name, sequence, part, cycle, expected) => {
     // Arrange / Act
     const toggled = toggleStrudelFlowArrangeCycle(sequence, part, cycle)
@@ -80,22 +95,22 @@ describe('toggleStrudelFlowArrangeCycle', () => {
 describe('resizeStrudelFlowArrange', () => {
   it('pads with silence and cuts from the end', () => {
     // Arrange
-    const sequence = [[0], [1]]
+    const sequence = [[C0], [C1]]
 
     // Act
     const longer = resizeStrudelFlowArrange(sequence, 4)
     const shorter = resizeStrudelFlowArrange(longer, 1)
 
     // Assert
-    expect(longer).toEqual([[0], [1], [], []])
-    expect(shorter).toEqual([[0]])
+    expect(longer).toEqual([[C0], [C1], [], []])
+    expect(shorter).toEqual([[C0]])
   })
 })
 
 describe('writeStrudelFlowArrange', () => {
   it('writes sections from the parts in cable order', () => {
     // Arrange / Act
-    const code = writeStrudelFlowArrange([[0], [0], [], [1]], ['s("bd")', 'note("c")'])
+    const code = writeStrudelFlowArrange([[C0], [C0], [], [C1]], ['s("bd")', 'note("c")'])
 
     // Assert
     expect(code).toBe('arrange([2, s("bd")], [1, silence], [1, note("c")])')
@@ -103,15 +118,18 @@ describe('writeStrudelFlowArrange', () => {
 
   it('stacks the parts that play together in a section', () => {
     // Arrange / Act
-    const code = writeStrudelFlowArrange([[0, 1], [0, 1], [1]], ['s("bd")', 'note("c")'])
+    const code = writeStrudelFlowArrange(
+      [[C0, { part: 1, calls: '.gain(.5)' }], [C0, { part: 1, calls: '.gain(.5)' }], [C1]],
+      ['s("bd")', 'note("c")']
+    )
 
     // Assert
-    expect(code).toBe('arrange([2, stack(s("bd"), note("c"))], [1, note("c")])')
+    expect(code).toBe('arrange([2, stack(s("bd"), note("c").gain(.5))], [1, note("c")])')
   })
 
   it('plays silence when no cycle has a part', () => {
     // Arrange / Act
-    const code = writeStrudelFlowArrange([[], [3]], ['s("bd")'])
+    const code = writeStrudelFlowArrange([[], [{ part: 3, calls: '' }]], ['s("bd")'])
 
     // Assert
     expect(code).toBe('silence')

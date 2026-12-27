@@ -356,7 +356,22 @@ export type StrudelFlowCodeData = StrudelFlowMuteFlag & {
  */
 export type StrudelFlowArrangeData = {
   kind: 'arrange'
-  sequence: number[][]
+  sequence: StrudelFlowArrangeCell[][]
+}
+
+/**
+ * One part playing in one cycle. `calls` are the calls the song chains onto the part in that
+ * section only, such as `.lpf(1500)` or `.gain(.2)`, kept as written.
+ */
+export type StrudelFlowArrangeCell = {
+  part: number
+  calls: string
+}
+
+/** A part a section of an arrange call plays: its code, and the calls that section chains onto it. */
+export type StrudelFlowArrangeElement = {
+  pattern: string
+  calls: string
 }
 
 export type StrudelFlowVoiceData = {

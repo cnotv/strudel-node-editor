@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { findBuiltInMachine } from '../../machines/findMachine'
+import { computed } from 'vue'
+import { findMachineOrNull } from '../../machines/findMachine'
 import StrudelFlowMachineFaceplate from './StrudelFlowMachineFaceplate.vue'
 import type { StrudelFlowMachineData } from '../../types'
 
@@ -11,14 +12,20 @@ const emit = defineEmits<{
   update: [data: StrudelFlowMachineData]
 }>()
 
+const definition = computed(() => findMachineOrNull(props.data.machineId))
+
 const onChange = (controlId: string, value: number): void => {
   emit('update', { ...props.data, values: { ...props.data.values, [controlId]: value } })
 }
 </script>
 
 <template>
+  <p v-if="definition === null" class="strudel-flow-machine__missing" role="status">
+    This machine was deleted from your sets. The node passes the sound through unchanged.
+  </p>
   <StrudelFlowMachineFaceplate
-    :definition="findBuiltInMachine(data.machineId)"
+    v-else
+    :definition="definition"
     :values="data.values"
     @change="onChange"
   />

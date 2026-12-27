@@ -464,3 +464,6 @@ export const STRUDEL_FLOW_SAMPLE_FAMILIES: StrudelFlowSampleFamily[] = [
     match: 'fx|noise|glitch|sweep|wind|metal|industrial|space'
   }
 ]
+
+/** The browser storage key that keeps the machines and racks the user made. */
+export const STRUDEL_FLOW_USER_SETS_STORAGE_KEY = 'strudel-flow-user-sets'

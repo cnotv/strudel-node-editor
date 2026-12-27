@@ -1,5 +1,5 @@
 import { isStoredRecord, readStoredNumber } from '../readStoredValue'
-import { findBuiltInMachine, findBuiltInMachineOrNull } from './findMachine'
+import { findMachine, findMachineOrNull } from './findMachine'
 import { machineStepKey, readMachineRowSteps } from './machineSteps'
 import type { StrudelFlowMachineData } from '../types'
 import type { MachineDefinition, MachineValues } from './types'
@@ -21,13 +21,16 @@ const readStepValues = (
         )
       )
 
-const readControlValues = (definition: MachineDefinition, stored: unknown): MachineValues => {
-  const storedValues = isStoredRecord(stored) ? stored : {}
-  const storedNumbers: MachineValues = Object.fromEntries(
-    Object.entries(storedValues).flatMap(([key, value]) =>
-      typeof value === 'number' ? [[key, value]] : []
+const readNumberValues = (stored: unknown): MachineValues =>
+  Object.fromEntries(
+    Object.entries(isStoredRecord(stored) ? stored : {}).flatMap(([key, value]) =>
+      typeof value === 'number' && Number.isFinite(value) ? [[key, value]] : []
     )
   )
+
+const readControlValues = (definition: MachineDefinition, stored: unknown): MachineValues => {
+  const storedValues = isStoredRecord(stored) ? stored : {}
+  const storedNumbers = readNumberValues(stored)
   return {
     ...Object.fromEntries(
       definition.sections
@@ -54,21 +57,24 @@ const readControlValues = (definition: MachineDefinition, stored: unknown): Mach
  * @throws {Error} when no built-in machine has the id
  */
 export const createStrudelFlowMachineData = (machineId: string): StrudelFlowMachineData => {
-  const definition = findBuiltInMachine(machineId)
+  const definition = findMachine(machineId)
   return { kind: 'machine', machineId, values: readControlValues(definition, {}) }
 }
 
 /**
  * Reads a stored machine node, repairing values that are missing or out of range.
  * @param raw - the stored node settings, unvalidated
- * @returns the node data, or null when its machine is not one this editor has
+ * @returns the node data, or null when it names no machine. A machine this editor no longer
+ * has, such as a deleted user machine, keeps its node and numbers so the patch is not lost.
  */
 export const readStrudelFlowMachineData = (raw: unknown): StrudelFlowMachineData | null => {
   const stored = isStoredRecord(raw) ? raw : {}
-  const definition =
-    typeof stored.machineId === 'string' ? findBuiltInMachineOrNull(stored.machineId) : null
+  if (typeof stored.machineId !== 'string' || stored.machineId.length === 0) {
+    return null
+  }
+  const definition = findMachineOrNull(stored.machineId)
   return definition === null
-    ? null
+    ? { kind: 'machine', machineId: stored.machineId, values: readNumberValues(stored.values) }
     : {
         kind: 'machine',
         machineId: definition.id,
@@ -89,7 +95,7 @@ export const migrateLegacyMachineNode = (raw: Record<string, unknown>): Record<s
   if (legacyMachineId === undefined) {
     return raw
   }
-  const controlIds = findBuiltInMachine(legacyMachineId).sections.flatMap((section) =>
+  const controlIds = findMachine(legacyMachineId).sections.flatMap((section) =>
     section.controls.map((control) => control.id)
   )
   return {

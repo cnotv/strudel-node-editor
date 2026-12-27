@@ -1,7 +1,7 @@
 import { writeStrudelFlowChordSymbols } from './chordSymbols'
 import { getStrudelFlowChordNotes } from './chords'
 import { formatStrudelFlowNumber } from './formatNumber'
-import { findBuiltInMachine } from './machines/findMachine'
+import { findMachineOrNull } from './machines/findMachine'
 import { compileMachinePattern } from './machines/compileMachine'
 import { isStrudelFlowCombinerName } from './nodeDefaults'
 import type {
@@ -126,7 +126,10 @@ const generateVoicePattern = (
 const generateMachinePattern = (
   data: Extract<StrudelFlowNodeData, { kind: 'machine' }>,
   input: string
-): string => compileMachinePattern(findBuiltInMachine(data.machineId), data.values, input)
+): string => {
+  const definition = findMachineOrNull(data.machineId)
+  return definition === null ? input : compileMachinePattern(definition, data.values, input)
+}
 
 // An empty mask lets everything through, so it writes nothing rather than `.mask()`.
 const generateMaskPattern = (

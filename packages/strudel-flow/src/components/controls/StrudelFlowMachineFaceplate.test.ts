@@ -1,11 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { findBuiltInMachine } from '../../machines/findMachine'
+import { findMachine } from '../../machines/findMachine'
 import StrudelFlowMachineFaceplate from './StrudelFlowMachineFaceplate.vue'
 
 const mountFaceplate = (machineId: string, values: Record<string, number>) =>
   mount(StrudelFlowMachineFaceplate, {
-    props: { definition: findBuiltInMachine(machineId), values }
+    props: { definition: findMachine(machineId), values }
   })
 
 describe('StrudelFlowMachineFaceplate', () => {

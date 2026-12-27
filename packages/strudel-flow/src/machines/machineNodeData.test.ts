@@ -49,8 +49,8 @@ describe('readStrudelFlowMachineData', () => {
     expect(data?.values).toEqual(expected)
   })
 
-  it.each([[{ machineId: 'no-such-machine' }], [{}], [{ machineId: 4 }]])(
-    'drops a node whose machine is %j',
+  it.each([[{}], [{ machineId: 4 }], [{ machineId: '' }]])(
+    'drops a node that names no machine: %j',
     (raw) => {
       // Arrange / Act
       const data = readStrudelFlowMachineData(raw)
@@ -129,5 +129,20 @@ describe('migrating the other legacy effect nodes', () => {
     // Assert
     expect(data?.machineId).toBe(kind)
     expect(data?.values).toMatchObject(expected)
+  })
+
+  it('keeps a node whose machine is gone, with its numbers, so the patch is not lost', () => {
+    // Arrange / Act
+    const data = readStrudelFlowMachineData({
+      machineId: 'user-deleted',
+      values: { 'lpf-1': 900, bad: 'text' }
+    })
+
+    // Assert
+    expect(data).toEqual({
+      kind: 'machine',
+      machineId: 'user-deleted',
+      values: { 'lpf-1': 900 }
+    })
   })
 })

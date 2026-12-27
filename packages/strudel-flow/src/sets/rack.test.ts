@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRackFromSelection, placeRack } from './rack'
+import { appendRack, createRackFromSelection, placeRack } from './rack'
 import { createStrudelFlowMachineData } from '../machines/machineNodeData'
 import type { StrudelFlowEdge, StrudelFlowNode } from '../types'
 
@@ -57,5 +57,21 @@ describe('racks', () => {
     expect(placed.edges).toEqual([
       { id: 'machine-4-machine-5', source: 'machine-4', target: 'machine-5' }
     ])
+  })
+
+  it('adds a rack to a canvas without touching what is there', () => {
+    // Arrange
+    const rack = createRackFromSelection('rack-1', 'Dub', NODES, EDGES, ['machine-1', 'machine-2'])
+    if (rack === null) {
+      throw new Error('the rack was not made')
+    }
+
+    // Act
+    const added = appendRack(NODES, EDGES, rack)
+
+    // Assert
+    expect(added.nodes).toHaveLength(NODES.length + 2)
+    expect(added.nodes.slice(0, NODES.length)).toEqual(NODES)
+    expect(added.edges).toHaveLength(EDGES.length + 1)
   })
 })

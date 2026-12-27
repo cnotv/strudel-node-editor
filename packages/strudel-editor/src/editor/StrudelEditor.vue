@@ -71,12 +71,18 @@ import type {
   StrudelTabId,
   StrudelTimelineLane
 } from './types'
-import type { StrudelFlowNodeData, StrudelFlowNodeKind } from '@webgamekit/strudel-flow'
+import type {
+  StrudelFlowNodeData,
+  StrudelFlowNodeKind,
+  StrudelFlowRack
+} from '@webgamekit/strudel-flow'
 import FlowTab from './tabs/FlowTab.vue'
 import InstrumentsTab from './tabs/InstrumentsTab.vue'
 import ComposeTab from './tabs/ComposeTab.vue'
 import HintsTab from './tabs/HintsTab.vue'
 import SetsTab from './tabs/SetsTab.vue'
+import RackNameDialog from './sets/RackNameDialog.vue'
+import { userSets } from './sets/userSets'
 import PatternLibrary from './tabs/PatternLibrary.vue'
 import { splitStrudelFiles, watchLaunchedFiles } from './strudelFile'
 import ImportTab from './tabs/ImportTab.vue'
@@ -194,6 +200,7 @@ const {
   compilation: flowCompilation,
   resetPatch: resetFlowPatch,
   addNode: addFlowNode,
+  addRack: addFlowRack,
   updateNodeData: updateFlowNodeData,
   removeNode: removeFlowNode,
   connectNodes: connectFlowNodes,
@@ -601,6 +608,18 @@ const onFlowAddNode = (kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData): v
   writeFlowChangeToCode()
 }
 
+const onFlowAddRack = (rack: StrudelFlowRack): void => {
+  addFlowRack(rack)
+  writeFlowChangeToCode()
+}
+
+const rackNodeIds = ref<string[] | null>(null)
+
+const saveRack = (name: string): void => {
+  userSets.saveRack(name, flowNodes.value, flowEdges.value, rackNodeIds.value ?? [])
+  rackNodeIds.value = null
+}
+
 const onFlowReset = (): void => {
   resetFlowPatch()
   void stopPattern()
@@ -826,10 +845,12 @@ onBeforeUnmount(() => {
           @remove-node="removeFlowNode"
           @show-code="onShowNodeCode"
           @add-node="addFlowNode"
+          @save-rack="rackNodeIds = $event"
           @update:beats-per-minute="setFlowBeatsPerMinute"
           @update:beats-per-cycle="setFlowBeatsPerCycle"
         />
       </div>
+      <RackNameDialog v-if="rackNodeIds !== null" @save="saveRack" @cancel="rackNodeIds = null" />
       <p v-if="flowErrorMessage !== null" class="strudel-editor__error" role="alert">
         {{ flowErrorMessage }}
       </p>
@@ -973,7 +994,11 @@ onBeforeUnmount(() => {
             :log-entries="logEntries"
             @clear="clearLogEntries"
           />
-          <SetsTab v-else-if="activeTab === 'sets'" @add-node="onFlowAddNode" />
+          <SetsTab
+            v-else-if="activeTab === 'sets'"
+            @add-node="onFlowAddNode"
+            @add-rack="onFlowAddRack"
+          />
           <FlowTab
             v-else-if="activeTab === 'flow'"
             @add-node="onFlowAddNode"

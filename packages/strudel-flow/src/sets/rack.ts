@@ -1,3 +1,4 @@
+import { findStrudelFlowNodePosition } from '../layout'
 import type { StrudelFlowEdge, StrudelFlowNode } from '../types'
 import type { StrudelFlowRack } from './types'
 
@@ -89,4 +90,24 @@ export const placeRack = (
         : [{ id: `${source}-${target}`, source, target }]
     })
   }
+}
+
+/**
+ * Adds a rack to a canvas, in the free spot a new node of its first kind would take.
+ * @param nodes - the nodes on the canvas
+ * @param edges - the cables on the canvas
+ * @param rack - the saved rack
+ * @returns the canvas's nodes and cables with the rack added; unchanged for an empty rack
+ */
+export const appendRack = (
+  nodes: StrudelFlowNode[],
+  edges: StrudelFlowEdge[],
+  rack: StrudelFlowRack
+): { nodes: StrudelFlowNode[]; edges: StrudelFlowEdge[] } => {
+  const [firstNode] = rack.nodes
+  if (firstNode === undefined) {
+    return { nodes, edges }
+  }
+  const placed = placeRack(rack, nodes, findStrudelFlowNodePosition(nodes, firstNode.data.kind))
+  return { nodes: [...nodes, ...placed.nodes], edges: [...edges, ...placed.edges] }
 }

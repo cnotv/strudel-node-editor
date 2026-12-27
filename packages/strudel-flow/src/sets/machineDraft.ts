@@ -44,9 +44,14 @@ const labelFromFunctionName = (functionName: string): string =>
  * Adds a knob for a function, once: a function already on the machine is left alone.
  * @param draft - the form state
  * @param functionName - the Strudel function the knob writes
+ * @param range - the range to start from, such as the one the function's documentation gives
  * @returns the draft with the knob at the end, or the same draft when it is full or has it
  */
-export const addDraftKnob = (draft: MachineDraft, functionName: string): MachineDraft =>
+export const addDraftKnob = (
+  draft: MachineDraft,
+  functionName: string,
+  range: Partial<Pick<MachineDraftKnob, 'min' | 'max' | 'step' | 'defaultValue'>> = {}
+): MachineDraft =>
   draft.knobs.length >= MAX_KNOBS || draft.knobs.some((knob) => knob.functionName === functionName)
     ? draft
     : {
@@ -57,7 +62,8 @@ export const addDraftKnob = (draft: MachineDraft, functionName: string): Machine
             functionName,
             label: labelFromFunctionName(functionName),
             curve: 'linear',
-            ...DEFAULT_KNOB_RANGE
+            ...DEFAULT_KNOB_RANGE,
+            ...range
           }
         ]
       }

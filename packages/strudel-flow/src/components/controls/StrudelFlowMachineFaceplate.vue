@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import '../../styles/machineFaceplate.scss'
 import { getEnvelopePoints } from '../../envelopeShape'
 import { formatStrudelFlowKnobValue } from '../../nodePatterns'
 import {

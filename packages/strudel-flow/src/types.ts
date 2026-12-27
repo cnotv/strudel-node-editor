@@ -1,5 +1,6 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { MachineValues } from './machines/types'
+import type { StrudelFlowRack } from './sets/types'
 
 export type StrudelFlowNodeKind =
   | 'pad'
@@ -542,6 +543,8 @@ export type StrudelFlowState = {
   compilation: ComputedRef<StrudelFlowCompilation>
   /** Adds a node; data replaces the kind's defaults, such as a Code node's code. */
   addNode: (kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData) => void
+  /** Adds a saved rack: its nodes with fresh ids, and the cables between them. */
+  addRack: (rack: StrudelFlowRack) => void
   updateNodeData: (nodeId: string, data: StrudelFlowNodeData) => void
   removeNode: (nodeId: string) => void
   /** Adds a cable when the same connection rules the canvas uses allow it. */

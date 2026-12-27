@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { BUILT_IN_MACHINES } from '@webgamekit/strudel-flow'
+import { BUILT_IN_MACHINES, createStrudelFlowMachineData } from '@webgamekit/strudel-flow'
 import SetsTab from './SetsTab.vue'
+import { userSets } from '../sets/userSets'
 
 describe('SetsTab', () => {
   it('lists every built-in machine with its description', () => {
@@ -52,5 +53,111 @@ describe('SetsTab', () => {
 
     // Assert
     expect(wrapper.get('[role="status"]').text()).toContain('No machine matches')
+  })
+
+  describe('my sets', () => {
+    afterEach(() => {
+      userSets.machines.value.forEach((machine) => userSets.deleteMachine(machine.id))
+      userSets.racks.value.forEach((rack) => userSets.deleteRack(rack.id))
+    })
+
+    const buildMachine = async (wrapper: ReturnType<typeof mount>, name: string) => {
+      await wrapper.get('button:not([aria-label])').trigger('click')
+      await wrapper.get('input[aria-label="Machine name"]').setValue(name)
+      await wrapper.get('input[aria-label="Search functions"]').setValue('lpf')
+      await wrapper.get('button[aria-label="Add lpf"]').trigger('click')
+      await wrapper.get('form.machine-builder__form').trigger('submit')
+    }
+
+    it('builds a machine, lists it under My sets and adds it to the canvas', async () => {
+      // Arrange
+      const wrapper = mount(SetsTab)
+
+      // Act
+      await buildMachine(wrapper, 'My lead')
+      await wrapper.get('button[aria-label="Add My lead machine"]').trigger('click')
+
+      // Assert
+      expect(wrapper.text()).toContain('My sets')
+      expect(wrapper.emitted('addNode')).toEqual([
+        ['machine', expect.objectContaining({ machineId: 'user-my-lead' })]
+      ])
+    })
+
+    it('does not save a machine with no function', async () => {
+      // Arrange
+      const wrapper = mount(SetsTab)
+      await wrapper.get('button:not([aria-label])').trigger('click')
+      await wrapper.get('input[aria-label="Machine name"]').setValue('Empty')
+
+      // Act
+      await wrapper.get('form.machine-builder__form').trigger('submit')
+
+      // Assert
+      expect(userSets.machines.value).toEqual([])
+      expect(wrapper.text()).toContain('Add at least one function.')
+    })
+
+    it('removes a machine when it is deleted', async () => {
+      // Arrange
+      const wrapper = mount(SetsTab)
+      await buildMachine(wrapper, 'My lead')
+
+      // Act
+      await wrapper.get('button[aria-label="Delete My lead"]').trigger('click')
+
+      // Assert
+      expect(wrapper.text()).not.toContain('My sets')
+    })
+
+    it('asks to place a saved rack', async () => {
+      // Arrange
+      userSets.saveRack(
+        'Dub',
+        [
+          {
+            id: 'machine-1',
+            type: 'strudel',
+            position: { x: 0, y: 0 },
+            data: createStrudelFlowMachineData('delay')
+          },
+          {
+            id: 'machine-2',
+            type: 'strudel',
+            position: { x: 300, y: 0 },
+            data: createStrudelFlowMachineData('space')
+          }
+        ],
+        [{ id: 'machine-1-machine-2', source: 'machine-1', target: 'machine-2' }],
+        ['machine-1', 'machine-2']
+      )
+      const wrapper = mount(SetsTab)
+
+      // Act
+      await wrapper.get('button[aria-label="Add Dub rack"]').trigger('click')
+
+      // Assert
+      expect(wrapper.emitted('addRack')?.[0]?.[0]).toEqual(
+        expect.objectContaining({
+          name: 'Dub',
+          edges: [expect.objectContaining({ source: 'machine-1' })]
+        })
+      )
+    })
+
+    it('says why a file is refused and keeps what it had', async () => {
+      // Arrange
+      const wrapper = mount(SetsTab)
+      const file = new File(['{"hello":1}'], 'set.json', { type: 'application/json' })
+      const input = wrapper.get('input[type="file"]')
+      Object.defineProperty(input.element, 'files', { value: [file] })
+
+      // Act
+      await input.trigger('change')
+      await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+
+      // Assert
+      expect(wrapper.get('[role="alert"]').text()).toContain('not a Strudel set file')
+    })
   })
 })

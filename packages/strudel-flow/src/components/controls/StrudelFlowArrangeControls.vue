@@ -4,7 +4,6 @@ import { useNodeId, useVueFlow } from '@vue-flow/core'
 import {
   orderStrudelFlowArrangeParts,
   resizeStrudelFlowArrange,
-  STRUDEL_FLOW_ARRANGE_SILENT,
   toggleStrudelFlowArrangeCycle
 } from '../../arrangeGrid'
 import { STRUDEL_FLOW_MAX_ARRANGE_CYCLES } from '../../config'
@@ -96,8 +95,8 @@ const onLengthChange = (length: number): void => {
           :key="cycleIndex"
           type="button"
           class="strudel-flow-pad__cell strudel-flow-arrange__cell"
-          :class="{ 'strudel-flow-pad__cell--on': playing === partIndex }"
-          :aria-pressed="playing === partIndex"
+          :class="{ 'strudel-flow-pad__cell--on': playing.includes(partIndex) }"
+          :aria-pressed="playing.includes(partIndex)"
           :aria-label="`${part.label} cycle ${cycleIndex + 1}`"
           @click="onCycleToggle(partIndex, cycleIndex)"
         />

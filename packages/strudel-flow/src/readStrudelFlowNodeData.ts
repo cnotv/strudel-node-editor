@@ -219,11 +219,23 @@ const readCalls = (value: unknown): StrudelFlowCall[] =>
     ? value.filter(isStoredCall).map((call) => ({ method: call.method, argument: call.argument }))
     : []
 
-const readArrangeSequence = (value: unknown): number[] => {
-  const sequence = (Array.isArray(value) ? value : []).map((part) =>
-    readInteger(part, -1, -1, STRUDEL_FLOW_MAX_ARRANGE_PARTS)
-  )
-  return sequence.length > 0 ? sequence : STRUDEL_FLOW_ARRANGE_DEFAULTS.sequence
+// A patch saved before parts could play together stored one part per cycle, with -1 for none.
+const readArrangeCycle = (value: unknown): number[] => {
+  const stored = Array.isArray(value) ? value : [value]
+  return [
+    ...new Set(
+      stored
+        .map((part) => readInteger(part, -1, -1, STRUDEL_FLOW_MAX_ARRANGE_PARTS))
+        .filter((part) => part >= 0)
+    )
+  ].sort((first, second) => first - second)
+}
+
+const readArrangeSequence = (value: unknown): number[][] => {
+  const sequence = (Array.isArray(value) ? value : []).map(readArrangeCycle)
+  return sequence.length > 0
+    ? sequence
+    : STRUDEL_FLOW_ARRANGE_DEFAULTS.sequence.map((parts) => [...parts])
 }
 
 const readFunctionParameter = (value: unknown): StrudelFlowFunctionParameter | null => {

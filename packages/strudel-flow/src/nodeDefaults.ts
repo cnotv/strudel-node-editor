@@ -102,7 +102,7 @@ export const STRUDEL_FLOW_CODE_DEFAULTS: StrudelFlowCodeData = {
 
 export const STRUDEL_FLOW_ARRANGE_DEFAULTS: StrudelFlowArrangeData = {
   kind: 'arrange',
-  sequence: [0, 0, 0, 0, 1, 1, 1, 1]
+  sequence: [[0], [0], [0], [0], [1], [1], [1], [1]]
 }
 
 export const STRUDEL_FLOW_VOICE_DEFAULTS: StrudelFlowVoiceData = {
@@ -185,7 +185,7 @@ const NODE_DATA_FACTORIES: { [Kind in StrudelFlowNodeKind]: () => StrudelFlowNod
   code: () => ({ ...STRUDEL_FLOW_CODE_DEFAULTS }),
   arrange: () => ({
     ...STRUDEL_FLOW_ARRANGE_DEFAULTS,
-    sequence: [...STRUDEL_FLOW_ARRANGE_DEFAULTS.sequence]
+    sequence: STRUDEL_FLOW_ARRANGE_DEFAULTS.sequence.map((parts) => [...parts])
   }),
   voice: () => ({ ...STRUDEL_FLOW_VOICE_DEFAULTS }),
   machine: () => createStrudelFlowMachineData(DEFAULT_MACHINE_ID),

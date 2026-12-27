@@ -390,7 +390,9 @@ const withoutFirst = (calls: Call[], name: string): Call[] => {
 
 // `arrange([4, intro], [8, verse])`: each part becomes a branch of its own, cabled into an Arrange
 // node that picks the part for every cycle. A section it cannot read keeps the call as code.
-const readArrangeParts = (argument: string): { branches: Branch[]; sequence: number[] } | null => {
+const readArrangeParts = (
+  argument: string
+): { branches: Branch[]; sequence: number[][] } | null => {
   const sections = splitTopLevel(argument, ',').map((text) => {
     const inner = /^\[([\S\s]*)]$/.exec(text.trim())?.[1]
     const [cyclesText, pattern, ...rest] = inner === undefined ? [] : splitTopLevel(inner, ',')
@@ -401,7 +403,7 @@ const readArrangeParts = (argument: string): { branches: Branch[]; sequence: num
       cycles < 1 ||
       cycles > STRUDEL_FLOW_MAX_ARRANGE_CYCLES
       ? null
-      : { cycles, pattern }
+      : { cycles, patterns: [pattern] }
   })
   if (sections.length === 0 || sections.some((section) => section === null)) {
     return null

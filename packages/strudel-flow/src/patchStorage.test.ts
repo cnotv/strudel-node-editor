@@ -459,4 +459,46 @@ describe('parseStrudelFlowPatch', () => {
     // Assert
     expect(patch?.nodes[0]?.data).toEqual({ kind: 'notes', pattern: 'c3', notation: expected })
   })
+
+  it('opens a patch saved with one part per cycle, where -1 played nothing', () => {
+    // Arrange
+    const storedValue = storePatch({
+      nodes: [
+        {
+          id: 'arrange',
+          type: 'strudel',
+          position: { x: 0, y: 0 },
+          data: { kind: 'arrange', sequence: [0, 0, -1, 1] }
+        }
+      ],
+      edges: []
+    })
+
+    // Act
+    const patch = parseStrudelFlowPatch(storedValue)
+
+    // Assert
+    expect(patch?.nodes[0]?.data).toEqual({ kind: 'arrange', sequence: [[0], [0], [], [1]] })
+  })
+
+  it('opens a patch saved with parts that play together', () => {
+    // Arrange
+    const storedValue = storePatch({
+      nodes: [
+        {
+          id: 'arrange',
+          type: 'strudel',
+          position: { x: 0, y: 0 },
+          data: { kind: 'arrange', sequence: [[1, 0], [], [2]] }
+        }
+      ],
+      edges: []
+    })
+
+    // Act
+    const patch = parseStrudelFlowPatch(storedValue)
+
+    // Assert
+    expect(patch?.nodes[0]?.data).toEqual({ kind: 'arrange', sequence: [[0, 1], [], [2]] })
+  })
 })

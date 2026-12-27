@@ -55,7 +55,21 @@ describe('parseStrudelFlowCode', () => {
     ])
     expect(patch?.nodes.at(-1)?.data).toEqual({
       kind: 'arrange',
-      sequence: [0, 0, 0, 0, ...Array.from({ length: 8 }, () => -1), 1, 1, 1, 1, 0, 0, 0, 0]
+      sequence: [
+        [0],
+        [0],
+        [0],
+        [0],
+        ...Array.from({ length: 8 }, () => []),
+        [1],
+        [1],
+        [1],
+        [1],
+        [0],
+        [0],
+        [0],
+        [0]
+      ]
     })
     expect(patch?.edges).toHaveLength(3)
     expect(compilation?.code).toContain(
@@ -80,9 +94,9 @@ describe('parseStrudelFlowCode', () => {
     expect(patch?.nodes.at(-1)?.data).toEqual({
       kind: 'arrange',
       sequence: [
-        ...Array.from({ length: 24 }, () => 0),
-        ...Array.from({ length: 8 }, () => -1),
-        ...Array.from({ length: 20 }, () => 0)
+        ...Array.from({ length: 24 }, () => [0]),
+        ...Array.from({ length: 8 }, () => []),
+        ...Array.from({ length: 20 }, () => [0])
       ]
     })
   })

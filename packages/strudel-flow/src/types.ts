@@ -351,12 +351,12 @@ export type StrudelFlowCodeData = StrudelFlowMuteFlag & {
 }
 
 /**
- * An `arrange([4, intro], [8, verse])` line over the chains cabled into it. Each cycle names the
- * part that plays, by its place among the cables from top to bottom; -1 plays nothing.
+ * An `arrange([4, intro], [8, verse])` line over the chains cabled into it. Each cycle lists the
+ * parts that play together, by their place among the cables from top to bottom; none plays nothing.
  */
 export type StrudelFlowArrangeData = {
   kind: 'arrange'
-  sequence: number[]
+  sequence: number[][]
 }
 
 export type StrudelFlowVoiceData = {

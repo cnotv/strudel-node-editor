@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useNodeId, useVueFlow } from '@vue-flow/core'
 import {
+  findStrudelFlowArrangeCell,
   orderStrudelFlowArrangeParts,
   resizeStrudelFlowArrange,
   toggleStrudelFlowArrangeCycle
@@ -95,8 +96,12 @@ const onLengthChange = (length: number): void => {
           :key="cycleIndex"
           type="button"
           class="strudel-flow-pad__cell strudel-flow-arrange__cell"
-          :class="{ 'strudel-flow-pad__cell--on': playing.includes(partIndex) }"
-          :aria-pressed="playing.includes(partIndex)"
+          :class="{
+            'strudel-flow-pad__cell--on':
+              findStrudelFlowArrangeCell(playing, partIndex) !== undefined
+          }"
+          :aria-pressed="findStrudelFlowArrangeCell(playing, partIndex) !== undefined"
+          :title="findStrudelFlowArrangeCell(playing, partIndex)?.calls || undefined"
           :aria-label="`${part.label} cycle ${cycleIndex + 1}`"
           @click="onCycleToggle(partIndex, cycleIndex)"
         />

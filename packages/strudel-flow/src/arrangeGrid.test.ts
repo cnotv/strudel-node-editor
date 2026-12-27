@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   compressStrudelFlowArrange,
+  findStrudelFlowArrangeCell,
   orderStrudelFlowArrangeParts,
   readStrudelFlowArrangeSequence,
   resizeStrudelFlowArrange,
@@ -61,6 +62,17 @@ describe('readStrudelFlowArrangeSequence with stacked parts', () => {
       [C0, { part: 1, calls: '.lpf(300)' }],
       [C1, { part: 2, calls: '' }]
     ])
+  })
+})
+
+describe('findStrudelFlowArrangeCell', () => {
+  it('finds the cell of a part that plays and nothing for one that sits out', () => {
+    // Arrange
+    const cycle = [C0, { part: 2, calls: '.lpf(300)' }]
+
+    // Act / Assert
+    expect(findStrudelFlowArrangeCell(cycle, 2)).toEqual({ part: 2, calls: '.lpf(300)' })
+    expect(findStrudelFlowArrangeCell(cycle, 1)).toBeUndefined()
   })
 })
 

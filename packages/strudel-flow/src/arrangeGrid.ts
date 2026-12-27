@@ -48,6 +48,17 @@ export const readStrudelFlowArrangeSequence = (
 }
 
 /**
+ * Finds the cell a part plays in one cycle.
+ * @param cycle - the cells playing in that cycle
+ * @param part - the part's place among the cables
+ * @returns the cell, or undefined while the part sits out the cycle
+ */
+export const findStrudelFlowArrangeCell = (
+  cycle: StrudelFlowArrangeCell[],
+  part: number
+): StrudelFlowArrangeCell | undefined => cycle.find((cell) => cell.part === part)
+
+/**
  * Joins runs of cycles that play the same cells into sections.
  * @param sequence - the cells playing in each cycle
  * @returns the fewest sections that play the same cycles

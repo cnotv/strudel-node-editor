@@ -6,6 +6,7 @@ import {
   STRUDEL_FLOW_MIN_BEATS_PER_MINUTE
 } from './config'
 import { canConnectStrudelFlowNodes } from './connections'
+import { migrateLegacyMachineNode, readStrudelFlowMachineData } from './machines/machineNodeData'
 import { isStrudelFlowNodeKind, readStrudelFlowNodeData } from './readStrudelFlowNodeData'
 import { isStoredRecord, readStoredNumber, readStoredString } from './readStoredValue'
 import { normalizeStrudelFlowBeatsPerCycle, normalizeStrudelFlowBeatsPerMinute } from './tempo'
@@ -17,8 +18,12 @@ const readNode = (value: unknown): StrudelFlowNode | null => {
   }
   const id = readStoredString(value.id, '')
   const position = isStoredRecord(value.position) ? value.position : {}
-  const data = isStoredRecord(value.data) ? value.data : {}
-  if (id.length === 0 || !isStrudelFlowNodeKind(data.kind)) {
+  const data = migrateLegacyMachineNode(isStoredRecord(value.data) ? value.data : {})
+  if (
+    id.length === 0 ||
+    !isStrudelFlowNodeKind(data.kind) ||
+    (data.kind === 'machine' && readStrudelFlowMachineData(data) === null)
+  ) {
     return null
   }
   return {

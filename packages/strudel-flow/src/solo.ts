@@ -1,7 +1,7 @@
-import { isStrudelFlowInstrumentKind } from './nodeDefaults'
+import { isStrudelFlowInstrument } from './nodeDefaults'
 import type { StrudelFlowEdge, StrudelFlowNode } from './types'
 
-const isInstrument = (node: StrudelFlowNode): boolean => isStrudelFlowInstrumentKind(node.data.kind)
+const isInstrument = (node: StrudelFlowNode): boolean => isStrudelFlowInstrument(node.data)
 
 const isInstrumentMuted = (node: StrudelFlowNode): boolean =>
   'muted' in node.data && node.data.muted === true

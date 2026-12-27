@@ -1,6 +1,6 @@
 import { splitTopLevel } from './codeScanner'
 import { STRUDEL_FLOW_CALL_PARAMETERS } from './config'
-import { formatStrudelFlowNumber } from './nodePatterns'
+import { formatStrudelFlowNumber } from './formatNumber'
 import type { StrudelFlowCall, StrudelFlowCallField, StrudelFlowCallParameter } from './types'
 
 const NUMBER_PATTERN = /^-?(\d+\.?\d*|\.\d+)(\/(\d+\.?\d*|\.\d+))?$/

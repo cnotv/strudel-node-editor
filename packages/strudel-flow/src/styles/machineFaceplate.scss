@@ -1,0 +1,195 @@
+// Machine faceplates are drawn as the hardware they are modelled on, so their panel colours are
+// fixed per finish and do not follow the canvas theme.
+.strudel-flow-machine {
+  --machine-ink: oklch(24% 0.01 280deg);
+  --machine-accent: oklch(48% 0.1 300deg);
+  --machine-ring: oklch(40% 0.01 280deg / 55%);
+  --machine-knob-light: oklch(52% 0.01 280deg);
+  --machine-knob-dark: oklch(26% 0.01 280deg);
+  --machine-pointer: oklch(96% 0.01 90deg);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  border: 1px solid oklch(0% 0 0deg / 25%);
+  border-radius: 0.5rem;
+  box-shadow: 0 0.25rem 0.5rem oklch(0% 0 0deg / 30%);
+  background: var(--machine-panel);
+  color: var(--machine-ink);
+}
+
+.strudel-flow-machine--cream {
+  --machine-panel: oklch(91% 0.025 90deg);
+}
+
+.strudel-flow-machine--metal {
+  --machine-panel: oklch(82% 0.008 250deg);
+}
+
+.strudel-flow-machine--teal {
+  --machine-panel: oklch(36% 0.025 180deg);
+  --machine-ink: oklch(91% 0.025 90deg);
+  --machine-accent: oklch(86% 0.1 95deg);
+  --machine-ring: oklch(91% 0.025 90deg / 55%);
+  --machine-knob-light: oklch(82% 0.008 250deg);
+  --machine-knob-dark: oklch(55% 0.01 250deg);
+  --machine-pointer: oklch(24% 0.01 280deg);
+}
+
+.strudel-flow-machine__name {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+.strudel-flow-machine__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.strudel-flow-machine__section-title {
+  margin: 0;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.strudel-flow-machine__controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: var(--spacing-3);
+}
+
+.strudel-flow-machine__control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 4rem;
+}
+
+.strudel-flow-machine__label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.strudel-flow-machine__dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 1.5px solid var(--machine-ring);
+  border-radius: 50%;
+}
+
+.strudel-flow-machine__dial:focus-within {
+  outline: 2px solid var(--machine-accent);
+  outline-offset: 2px;
+}
+
+.strudel-flow-machine__face {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  box-shadow: 0 0.15rem 0.2rem oklch(0% 0 0deg / 40%);
+  background: radial-gradient(
+    circle at 40% 35%,
+    var(--machine-knob-light),
+    var(--machine-knob-dark)
+  );
+}
+
+.strudel-flow-machine__pointer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.strudel-flow-machine__pointer::after {
+  content: '';
+  position: absolute;
+  top: 0.45rem;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 0.75rem;
+  border-radius: 1px;
+  background: var(--machine-pointer);
+}
+
+.strudel-flow-machine__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+}
+
+.strudel-flow-machine__function {
+  color: var(--machine-accent);
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.strudel-flow-machine__value {
+  font-size: 0.6rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.strudel-flow-machine__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.strudel-flow-machine__row {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.strudel-flow-machine__row .strudel-flow-machine__label {
+  flex: none;
+  width: 3rem;
+}
+
+.strudel-flow-machine__step {
+  flex: 1;
+  min-width: 0;
+  height: 1.4rem;
+  padding: 0;
+  border: 1px solid var(--machine-ring);
+  border-radius: 0.2rem;
+  background: oklch(0% 0 0deg / 10%);
+  cursor: pointer;
+}
+
+.strudel-flow-machine__step--group-start {
+  margin-left: 0.3rem;
+}
+
+.strudel-flow-machine__step--1 {
+  background: var(--machine-accent);
+}
+
+.strudel-flow-machine__step--2 {
+  background: var(--machine-accent);
+  box-shadow: inset 0 0.45rem 0 oklch(100% 0 0deg / 45%);
+}
+
+.strudel-flow-machine__step:focus-visible {
+  outline: 2px solid var(--machine-accent);
+  outline-offset: 2px;
+}

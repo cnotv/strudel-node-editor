@@ -6,6 +6,7 @@ import { compileStrudelFlow } from './compileStrudelFlow'
 import { parseStrudelFlowPatch } from './patchStorage'
 import { useStrudelFlow } from './useStrudelFlow'
 import type { StrudelFlowState } from './types'
+import { createStrudelFlowMachineData } from './machines/machineNodeData'
 
 const scopes: EffectScope[] = []
 
@@ -152,7 +153,7 @@ describe('useStrudelFlow', () => {
     flow.loadCode(compiledCode)
 
     // Assert
-    expect(flow.nodes.value.map((node) => node.data.kind)).toEqual(['pad', 'voice', 'filter'])
+    expect(flow.nodes.value.map((node) => node.data.kind)).toEqual(['pad', 'voice', 'machine'])
     expect(flow.nodes.value[0]?.position).toEqual(firstPosition)
     expect(flow.compilation.value.code).toBe(compiledCode)
   })
@@ -209,11 +210,11 @@ describe('useStrudelFlow', () => {
   it('refuses a cable that would close a loop', () => {
     // Arrange
     const flow = createFlow()
-    flow.addNode('delay')
-    flow.connectNodes('filter-starter', 'delay-1')
+    flow.addNode('machine', createStrudelFlowMachineData('delay'))
+    flow.connectNodes('filter-starter', 'machine-1')
 
     // Act
-    const closesLoop = flow.connectNodes('delay-1', 'filter-starter')
+    const closesLoop = flow.connectNodes('machine-1', 'filter-starter')
 
     // Assert
     expect(closesLoop).toBe(false)

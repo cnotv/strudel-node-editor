@@ -1,4 +1,4 @@
-import { isStrudelFlowInstrumentKind } from './nodeDefaults'
+import { isStrudelFlowInstrument } from './nodeDefaults'
 import type { StrudelFlowEdge, StrudelFlowNode } from './types'
 
 /** The fields Vue Flow includes when it asks whether a cable or an edge is valid. */
@@ -51,7 +51,7 @@ export const canConnectStrudelFlowNodes = (
   if (sourceNode === undefined || targetNode === undefined) {
     return false
   }
-  if (isStrudelFlowInstrumentKind(targetNode.data.kind)) {
+  if (isStrudelFlowInstrument(targetNode.data)) {
     return false
   }
   if (edges.some((edge) => edge.source === sourceNodeId && edge.target === targetNodeId)) {

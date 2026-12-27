@@ -7,6 +7,7 @@ import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/controls/dist/style.css'
 import '../styles/flowCanvas.scss'
+import '../styles/machineFaceplate.scss'
 import StrudelFlowCable from './StrudelFlowCable.vue'
 import StrudelFlowNode from './StrudelFlowNode.vue'
 import StrudelFlowRadialMenu from './StrudelFlowRadialMenu.vue'
@@ -55,7 +56,7 @@ const emit = defineEmits<{
   'update-node': [nodeId: string, data: StrudelFlowNodeData]
   'remove-node': [nodeId: string]
   'show-code': [nodeId: string]
-  'add-node': [kind: StrudelFlowNodeKind]
+  'add-node': [kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
   'update:beatsPerMinute': [beatsPerMinute: number]
   'update:beatsPerCycle': [beatsPerCycle: number]
 }>()
@@ -165,8 +166,8 @@ const onNodeRemoved = (nodeId: string): void => {
   emit('remove-node', nodeId)
 }
 
-const onAddNode = (kind: StrudelFlowNodeKind): void => {
-  emit('add-node', kind)
+const onAddNode = (kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData): void => {
+  emit('add-node', kind, data)
 }
 
 const openRadialMenu = (): void => {

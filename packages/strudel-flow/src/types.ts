@@ -1,4 +1,5 @@
 import type { ComputedRef, Ref } from 'vue'
+import type { MachineValues } from './machines/types'
 
 export type StrudelFlowNodeKind =
   | 'pad'
@@ -9,8 +10,7 @@ export type StrudelFlowNodeKind =
   | 'code'
   | 'arrange'
   | 'voice'
-  | 'filter'
-  | 'delay'
+  | 'machine'
   | 'space'
   | 'gain'
   | 'level'
@@ -425,17 +425,11 @@ export type StrudelFlowFunctionData = {
   parameters: StrudelFlowFunctionParameter[]
 }
 
-export type StrudelFlowFilterData = {
-  kind: 'filter'
-  cutoff: number
-  resonance: number
-}
-
-export type StrudelFlowDelayData = {
-  kind: 'delay'
-  mix: number
-  time: number
-  feedback: number
+/** A node drawn from a machine definition: each knob's value by control id. */
+export type StrudelFlowMachineData = {
+  kind: 'machine'
+  machineId: string
+  values: MachineValues
 }
 
 export type StrudelFlowSpaceData = {
@@ -515,8 +509,7 @@ export type StrudelFlowNodeData =
   | StrudelFlowCodeData
   | StrudelFlowArrangeData
   | StrudelFlowVoiceData
-  | StrudelFlowFilterData
-  | StrudelFlowDelayData
+  | StrudelFlowMachineData
   | StrudelFlowSpaceData
   | StrudelFlowGainData
   | StrudelFlowLevelData
@@ -570,6 +563,8 @@ export type StrudelFlowCompilation = {
 
 export type StrudelFlowNodeDefinition = {
   kind: StrudelFlowNodeKind
+  /** Which built-in machine a machine node is drawn from. */
+  machineId?: string
   title: string
   category: StrudelFlowNodeCategory
   description: string

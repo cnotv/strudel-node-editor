@@ -10,9 +10,8 @@ import StrudelFlowCallList from './controls/StrudelFlowCallList.vue'
 import StrudelFlowChordsControls from './controls/StrudelFlowChordsControls.vue'
 import StrudelFlowArrangeControls from './controls/StrudelFlowArrangeControls.vue'
 import StrudelFlowCodeControls from './controls/StrudelFlowCodeControls.vue'
-import StrudelFlowDelayControls from './controls/StrudelFlowDelayControls.vue'
 import StrudelFlowEnvelopeControls from './controls/StrudelFlowEnvelopeControls.vue'
-import StrudelFlowFilterControls from './controls/StrudelFlowFilterControls.vue'
+import StrudelFlowMachineControls from './controls/StrudelFlowMachineControls.vue'
 import StrudelFlowFunctionControls from './controls/StrudelFlowFunctionControls.vue'
 import StrudelFlowGainControls from './controls/StrudelFlowGainControls.vue'
 import StrudelFlowLevelControls from './controls/StrudelFlowLevelControls.vue'
@@ -27,7 +26,7 @@ import StrudelFlowVisualizerControls from './controls/StrudelFlowVisualizerContr
 import StrudelFlowVisualPreview from './controls/StrudelFlowVisualPreview.vue'
 import StrudelFlowSpaceControls from './controls/StrudelFlowSpaceControls.vue'
 import StrudelFlowVoiceControls from './controls/StrudelFlowVoiceControls.vue'
-import { isStrudelFlowInstrumentKind } from '../nodeDefaults'
+import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { getStrudelFlowNodeDefinition } from '../nodeDefinitions'
 import { generateStrudelFlowNodePattern } from '../nodePatterns'
 import { STRUDEL_FLOW_VISUALIZER_WIDGET_IDS } from './visualizerWidgetIdsKey'
@@ -62,8 +61,7 @@ const NODE_CONTROLS: Record<Exclude<StrudelFlowNodeKind, 'effect'>, Component> =
   code: markRaw(StrudelFlowCodeControls),
   arrange: markRaw(StrudelFlowArrangeControls),
   voice: markRaw(StrudelFlowVoiceControls),
-  filter: markRaw(StrudelFlowFilterControls),
-  delay: markRaw(StrudelFlowDelayControls),
+  machine: markRaw(StrudelFlowMachineControls),
   space: markRaw(StrudelFlowSpaceControls),
   gain: markRaw(StrudelFlowGainControls),
   level: markRaw(StrudelFlowLevelControls),
@@ -82,7 +80,7 @@ const SAMPLE_PICKING_KINDS = new Set<StrudelFlowNodeKind>(['samples', 'beats'])
 const isMenuOpen = ref(false)
 const isCodeVisible = ref(false)
 
-const definition = computed(() => getStrudelFlowNodeDefinition(props.data.kind))
+const definition = computed(() => getStrudelFlowNodeDefinition(props.data))
 const title = computed(() =>
   props.data.kind === 'function' ? props.data.name : definition.value.title
 )
@@ -95,7 +93,7 @@ const controlProperties = computed(() => {
 })
 const visualizerWidgetIds = inject(STRUDEL_FLOW_VISUALIZER_WIDGET_IDS, null)
 const visualWidgetId = computed(() => visualizerWidgetIds?.value[props.id] ?? null)
-const isInstrument = computed(() => isStrudelFlowInstrumentKind(props.data.kind))
+const isInstrument = computed(() => isStrudelFlowInstrument(props.data))
 const isMuted = computed(() => isStrudelFlowDataMuted(props.data))
 const canSolo = computed(() => isInstrument.value || props.data.kind === 'voice')
 const inputLabel = computed(() => `${title.value} pattern input`)

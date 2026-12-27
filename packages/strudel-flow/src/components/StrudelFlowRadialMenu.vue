@@ -25,11 +25,12 @@ import {
   X
 } from 'lucide-vue-next'
 import { STRUDEL_FLOW_NODE_DEFINITIONS } from '../nodeDefinitions'
-import type { StrudelFlowNodeKind } from '../types'
+import { createStrudelFlowMachineData } from '../machines/machineNodeData'
+import type { StrudelFlowNodeData, StrudelFlowNodeDefinition, StrudelFlowNodeKind } from '../types'
 import type { Component } from 'vue'
 
 const emit = defineEmits<{
-  add: [kind: StrudelFlowNodeKind]
+  add: [kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
 }>()
 
 const MENU_SIZE = 380
@@ -51,8 +52,7 @@ const NODE_ICONS: Record<StrudelFlowNodeKind, Component> = {
   code: markRaw(Code),
   arrange: markRaw(ListOrdered),
   voice: markRaw(AudioLines),
-  filter: markRaw(SlidersHorizontal),
-  delay: markRaw(Clock),
+  machine: markRaw(SlidersHorizontal),
   space: markRaw(Waves),
   gain: markRaw(Gauge),
   level: markRaw(Volume1),
@@ -164,8 +164,21 @@ const close = (): void => {
   isOpen.value = false
 }
 
-const addNode = (kind: StrudelFlowNodeKind): void => {
-  emit('add', kind)
+const MACHINE_ICONS: Record<string, Component> = {
+  filter: markRaw(SlidersHorizontal),
+  delay: markRaw(Clock)
+}
+
+const iconFor = (item: StrudelFlowNodeDefinition): Component =>
+  (item.machineId === undefined ? NODE_ICONS[item.kind] : MACHINE_ICONS[item.machineId]) ??
+  NODE_ICONS[item.kind]
+
+const addNode = (item: StrudelFlowNodeDefinition): void => {
+  emit(
+    'add',
+    item.kind,
+    item.machineId === undefined ? undefined : createStrudelFlowMachineData(item.machineId)
+  )
   close()
 }
 
@@ -220,7 +233,7 @@ defineExpose({ open })
           :class="{ 'strudel-flow-radial__sector--hover': hoveredSector === `item-${index}` }"
           @mouseenter="hoveredSector = `item-${index}`"
           @mouseleave="hoveredSector = null"
-          @click="addNode(item.kind)"
+          @click="addNode(item)"
         />
       </svg>
       <button
@@ -241,20 +254,16 @@ defineExpose({ open })
       </button>
       <button
         v-for="(item, index) in activeCategoryData?.items ?? []"
-        :key="item.kind"
+        :key="item.machineId ?? item.kind"
         type="button"
         class="strudel-flow-radial__item nodrag"
         :style="positionStyle(itemPositions[index] ?? { x: CENTER, y: CENTER })"
         :aria-label="`Add ${item.title} node`"
-        @click="addNode(item.kind)"
+        @click="addNode(item)"
         @focus="hoveredSector = `item-${index}`"
         @blur="hoveredSector = null"
       >
-        <component
-          :is="NODE_ICONS[item.kind]"
-          class="strudel-flow-radial__icon"
-          aria-hidden="true"
-        />
+        <component :is="iconFor(item)" class="strudel-flow-radial__icon" aria-hidden="true" />
         <span>{{ item.title }}</span>
       </button>
       <button

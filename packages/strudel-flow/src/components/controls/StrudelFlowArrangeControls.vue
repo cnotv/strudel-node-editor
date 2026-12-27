@@ -44,7 +44,7 @@ const parts = computed(() => {
   return orderStrudelFlowArrangeParts(
     getNodes.value.filter((node): node is StrudelFlowNode => sourceIds.has(node.id))
   ).map((node, index) => ({
-    label: `${index + 1}. ${getStrudelFlowNodeDefinition(instrumentOf(node).data.kind).title}`
+    label: `${index + 1}. ${getStrudelFlowNodeDefinition(instrumentOf(node).data).title}`
   }))
 })
 

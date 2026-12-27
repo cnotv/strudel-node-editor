@@ -1,5 +1,8 @@
 import { writeStrudelFlowChordSymbols } from './chordSymbols'
 import { getStrudelFlowChordNotes } from './chords'
+import { formatStrudelFlowNumber } from './formatNumber'
+import { findBuiltInMachine } from './machines/findMachine'
+import { compileMachinePattern } from './machines/compileMachine'
 import { isStrudelFlowCombinerName } from './nodeDefaults'
 import type {
   StrudelFlowBeatsData,
@@ -13,14 +16,6 @@ import type {
 } from './types'
 
 const MINI_NOTATION_REST = '~'
-
-/**
- * Rounds a control value to the two decimals a Strudel call reads cleanly as.
- * @param value - the control value
- * @returns the rounded number, or zero when the value is not finite
- */
-export const formatStrudelFlowNumber = (value: number): number =>
-  Number.isFinite(value) ? Math.round(value * 100) / 100 : 0
 
 /**
  * A knob's value written as the reference editor shows it: thousands as "1.65k" or "10.0k", whole numbers
@@ -128,25 +123,10 @@ const generateVoicePattern = (
   input: string
 ): string => (input.length === 0 ? '' : `${input}.sound(${JSON.stringify(data.sound)})`)
 
-const generateFilterPattern = (
-  data: Extract<StrudelFlowNodeData, { kind: 'filter' }>,
+const generateMachinePattern = (
+  data: Extract<StrudelFlowNodeData, { kind: 'machine' }>,
   input: string
-): string =>
-  input.length === 0
-    ? ''
-    : `${input}.lpf(${formatStrudelFlowNumber(data.cutoff)}).lpq(${formatStrudelFlowNumber(
-        data.resonance
-      )})`
-
-const generateDelayPattern = (
-  data: Extract<StrudelFlowNodeData, { kind: 'delay' }>,
-  input: string
-): string =>
-  input.length === 0
-    ? ''
-    : `${input}.delay(${formatStrudelFlowNumber(data.mix)}).delaytime(${formatStrudelFlowNumber(
-        data.time
-      )}).delayfeedback(${formatStrudelFlowNumber(data.feedback)})`
+): string => compileMachinePattern(findBuiltInMachine(data.machineId), data.values, input)
 
 const generateSpacePattern = (
   data: Extract<StrudelFlowNodeData, { kind: 'space' }>,
@@ -278,8 +258,7 @@ const PATTERN_GENERATORS: PatternGenerators = {
   code: generateCodePattern,
   arrange: (_data, input) => input,
   voice: generateVoicePattern,
-  filter: generateFilterPattern,
-  delay: generateDelayPattern,
+  machine: generateMachinePattern,
   space: generateSpacePattern,
   gain: generateGainPattern,
   level: generateLevelPattern,

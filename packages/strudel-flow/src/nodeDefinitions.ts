@@ -1,4 +1,19 @@
-import type { StrudelFlowNodeDefinition, StrudelFlowNodeKind } from './types'
+import { BUILT_IN_MACHINES } from './machines/builtInMachines'
+import type { StrudelFlowNodeData, StrudelFlowNodeDefinition } from './types'
+
+const MACHINE_CATEGORIES = {
+  instrument: 'Instruments',
+  effect: 'Effects',
+  utility: 'Effects'
+} as const
+
+const MACHINE_NODE_DEFINITIONS: StrudelFlowNodeDefinition[] = BUILT_IN_MACHINES.map((machine) => ({
+  kind: 'machine',
+  machineId: machine.id,
+  title: machine.name,
+  category: MACHINE_CATEGORIES[machine.category],
+  description: machine.description
+}))
 
 /** Every node the flow palette offers, in the order it lists them. */
 export const STRUDEL_FLOW_NODE_DEFINITIONS: StrudelFlowNodeDefinition[] = [
@@ -50,18 +65,7 @@ export const STRUDEL_FLOW_NODE_DEFINITIONS: StrudelFlowNodeDefinition[] = [
     category: 'Sounds',
     description: 'The synth or sample bank that plays the notes.'
   },
-  {
-    kind: 'filter',
-    title: 'Filter',
-    category: 'Effects',
-    description: 'A low-pass filter and its resonance.'
-  },
-  {
-    kind: 'delay',
-    title: 'Delay',
-    category: 'Effects',
-    description: 'A feedback delay with mix and time.'
-  },
+  ...MACHINE_NODE_DEFINITIONS,
   {
     kind: 'space',
     title: 'Space',
@@ -126,11 +130,14 @@ export const STRUDEL_FLOW_NODE_DEFINITIONS: StrudelFlowNodeDefinition[] = [
 
 /**
  * The definition the palette and a node's header read their title from.
- * @param kind - the node kind
+ * @param data - the node's data; a machine node is told apart by its machine
  * @returns the matching definition
  */
 export const getStrudelFlowNodeDefinition = (
-  kind: StrudelFlowNodeKind
+  data: StrudelFlowNodeData
 ): StrudelFlowNodeDefinition =>
-  STRUDEL_FLOW_NODE_DEFINITIONS.find((definition) => definition.kind === kind) ??
-  STRUDEL_FLOW_NODE_DEFINITIONS[0]
+  STRUDEL_FLOW_NODE_DEFINITIONS.find(
+    (definition) =>
+      definition.kind === data.kind &&
+      (data.kind !== 'machine' || definition.machineId === data.machineId)
+  ) ?? STRUDEL_FLOW_NODE_DEFINITIONS[0]

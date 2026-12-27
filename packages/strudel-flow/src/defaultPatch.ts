@@ -2,6 +2,7 @@ import {
   STRUDEL_FLOW_DEFAULT_BEATS_PER_CYCLE,
   STRUDEL_FLOW_DEFAULT_BEATS_PER_MINUTE
 } from './config'
+import { createStrudelFlowMachineData } from './machines/machineNodeData'
 import { createStrudelFlowNodeData } from './nodeDefaults'
 import type { StrudelFlowPatch } from './types'
 
@@ -28,7 +29,7 @@ export const createDefaultStrudelFlowPatch = (): StrudelFlowPatch => ({
       id: 'filter-starter',
       type: 'strudel',
       position: { x: 640, y: 420 },
-      data: createStrudelFlowNodeData('filter')
+      data: createStrudelFlowMachineData('filter')
     }
   ],
   edges: [

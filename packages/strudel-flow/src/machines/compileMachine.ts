@@ -1,0 +1,66 @@
+import { formatStrudelFlowNumber } from '../formatNumber'
+import { readMachineRowSteps } from './machineSteps'
+import type {
+  MachineControl,
+  MachineDefinition,
+  MachineSequencer,
+  MachineSequencerRow,
+  MachineValues
+} from './types'
+
+const writeControlCall = (control: MachineControl, values: MachineValues): string => {
+  const requested = values[control.id] ?? control.defaultValue
+  const inRange = Math.min(control.max, Math.max(control.min, requested))
+  return `.${control.functionName}(${formatStrudelFlowNumber(inRange)})`
+}
+
+const SILENT_STEP = '~'
+
+const writeRowPattern = (
+  row: MachineSequencerRow,
+  stepCount: number,
+  values: MachineValues
+): string => {
+  const steps = readMachineRowSteps(row, stepCount, values)
+    .map((state) => (state === 0 ? SILENT_STEP : (row.tokens[state - 1] ?? SILENT_STEP)))
+    .join(' ')
+  const sound = row.sound === undefined ? '' : `.s(${JSON.stringify(row.sound)})`
+  return `${row.functionName}("${steps}")${sound}`
+}
+
+const writeSequencerPattern = (sequencer: MachineSequencer, values: MachineValues): string => {
+  const rowPatterns = sequencer.rows.map((row) => writeRowPattern(row, sequencer.stepCount, values))
+  return rowPatterns.length === 1 ? (rowPatterns[0] ?? '') : `stack(${rowPatterns.join(', ')})`
+}
+
+const chainControlCalls = (
+  definition: MachineDefinition,
+  values: MachineValues,
+  pattern: string
+): string =>
+  definition.sections
+    .flatMap((section) => section.controls)
+    .reduce((chained, control) => `${chained}${writeControlCall(control, values)}`, pattern)
+
+/**
+ * Writes the machine's code. An effect chains one call per control onto the incoming pattern, in
+ * faceplate order. A machine with a sequencer plays its own steps and chains its controls onto them.
+ * @param definition - the machine
+ * @param values - knob and step values by id; a missing one uses its default
+ * @param input - the pattern cabled in, which a sequencer machine ignores
+ * @returns the pattern, or nothing while an effect has nothing cabled in
+ */
+export const compileMachinePattern = (
+  definition: MachineDefinition,
+  values: MachineValues,
+  input: string
+): string => {
+  if (definition.sequencer !== undefined) {
+    return chainControlCalls(
+      definition,
+      values,
+      writeSequencerPattern(definition.sequencer, values)
+    )
+  }
+  return input.length === 0 ? '' : chainControlCalls(definition, values, input)
+}

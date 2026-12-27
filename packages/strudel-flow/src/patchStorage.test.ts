@@ -63,7 +63,11 @@ describe('parseStrudelFlowPatch', () => {
       key: 'C',
       scaleType: 'major'
     })
-    expect(patch?.nodes[1]?.data).toEqual({ kind: 'filter', cutoff: 800, resonance: 4 })
+    expect(patch?.nodes[1]?.data).toEqual({
+      kind: 'machine',
+      machineId: 'filter',
+      values: { cutoff: 800, resonance: 4 }
+    })
   })
 
   it('keeps an empty patch rather than bringing the starter patch back', () => {
@@ -146,7 +150,11 @@ describe('parseStrudelFlowPatch', () => {
       key: 'C',
       scaleType: 'major'
     })
-    expect(patch?.nodes[1]?.data).toEqual({ kind: 'filter', cutoff: 20000, resonance: 0.1 })
+    expect(patch?.nodes[1]?.data).toEqual({
+      kind: 'machine',
+      machineId: 'filter',
+      values: { cutoff: 20000, resonance: 0.1 }
+    })
   })
 
   it('drops self, missing, duplicate, instrument and loop cables but keeps the rest', () => {

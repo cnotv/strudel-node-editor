@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canConnectStrudelFlowNodes, canUseStrudelFlowConnection } from './connections'
 import { createStrudelFlowNodeData } from './nodeDefaults'
+import { createStrudelFlowMachineData } from './machines/machineNodeData'
 import type {
   StrudelFlowEdge,
   StrudelFlowNode,
@@ -29,7 +30,7 @@ describe('canConnectStrudelFlowNodes', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter']
+      ['filter', 'machine']
     ])
 
     // Act
@@ -43,8 +44,8 @@ describe('canConnectStrudelFlowNodes', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter'],
-      ['delay', 'delay']
+      ['filter', 'machine'],
+      ['delay', 'machine']
     ])
 
     // Act
@@ -58,7 +59,7 @@ describe('canConnectStrudelFlowNodes', () => {
 
   it('refuses a node feeding itself', () => {
     // Arrange
-    const nodes = createNodes([['filter', 'filter']])
+    const nodes = createNodes([['filter', 'machine']])
 
     // Act
     const canConnect = canConnectStrudelFlowNodes('filter', 'filter', nodes, [])
@@ -70,7 +71,7 @@ describe('canConnectStrudelFlowNodes', () => {
   it('refuses a cable into an instrument', () => {
     // Arrange
     const nodes = createNodes([
-      ['filter', 'filter'],
+      ['filter', 'machine'],
       ['beats', 'beats']
     ])
 
@@ -85,7 +86,7 @@ describe('canConnectStrudelFlowNodes', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter']
+      ['filter', 'machine']
     ])
 
     // Act
@@ -101,8 +102,8 @@ describe('canConnectStrudelFlowNodes', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter'],
-      ['delay', 'delay']
+      ['filter', 'machine'],
+      ['delay', 'machine']
     ])
 
     // Act
@@ -132,7 +133,7 @@ describe('canUseStrudelFlowConnection', () => {
     // Arrange
     const nodes = createNodes([
       ['beats', 'beats'],
-      ['filter', 'filter']
+      ['filter', 'machine']
     ])
     const validCable = { source: 'beats', target: 'filter' }
     const invalidCable = { source: 'filter', target: 'beats' }
@@ -150,7 +151,7 @@ describe('canUseStrudelFlowConnection', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter']
+      ['filter', 'machine']
     ])
     const edge = { id: 'pad-filter', source: 'pad', target: 'filter' }
 
@@ -159,5 +160,17 @@ describe('canUseStrudelFlowConnection', () => {
 
     // Assert
     expect(keepsEdge).toBe(true)
+  })
+
+  it('treats an instrument machine as a source that takes no cable', () => {
+    // Arrange
+    const nodes = [
+      createNode('drums', createStrudelFlowMachineData('drum-machine')),
+      createNode('filter', createStrudelFlowMachineData('filter'))
+    ]
+
+    // Act / Assert
+    expect(canConnectStrudelFlowNodes('drums', 'filter', nodes, [])).toBe(true)
+    expect(canConnectStrudelFlowNodes('filter', 'drums', nodes, [])).toBe(false)
   })
 })

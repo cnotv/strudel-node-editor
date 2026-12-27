@@ -3,16 +3,14 @@ import {
   findStrudelFlowLaneNodeId,
   getStrudelFlowNodeDefinition,
   isStrudelFlowDataMuted,
-  isStrudelFlowInstrumentKind,
+  isStrudelFlowInstrument,
   isStrudelFlowSoloed
 } from '@webgamekit/strudel-flow'
 import type { StrudelFlowEdge, StrudelFlowNode } from '@webgamekit/strudel-flow'
 import type { StrudelTimelineLane } from '../types'
 
 const readNodeTitle = (node: StrudelFlowNode): string =>
-  node.data.kind === 'function'
-    ? node.data.name
-    : getStrudelFlowNodeDefinition(node.data.kind).title
+  node.data.kind === 'function' ? node.data.name : getStrudelFlowNodeDefinition(node.data).title
 
 // The sound a lane plays names its instrument more reliably than the code it was read from: a
 // note written in a setup variable has no range on any node, and ranges shared by calls of one
@@ -97,7 +95,7 @@ export const attachLaneControls = (
   return nodes
     .filter(
       (node) =>
-        isStrudelFlowInstrumentKind(node.data.kind) &&
+        isStrudelFlowInstrument(node.data) &&
         isStrudelFlowDataMuted(node.data) &&
         !shownIds.includes(node.id)
     )

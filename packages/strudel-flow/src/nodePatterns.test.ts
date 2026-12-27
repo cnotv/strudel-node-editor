@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createStrudelFlowDrumRow } from './nodeDefaults'
-import {
-  formatStrudelFlowKnobValue,
-  formatStrudelFlowNumber,
-  generateStrudelFlowNodePattern
-} from './nodePatterns'
+import { formatStrudelFlowKnobValue, generateStrudelFlowNodePattern } from './nodePatterns'
 import type { StrudelFlowPadData } from './types'
 
 const makePadGrid = (notesByStep: Record<number, number[]> = {}): boolean[][] =>
@@ -22,21 +18,6 @@ const defaultPad = (overrides: Partial<StrudelFlowPadData> = {}): StrudelFlowPad
   grid: makePadGrid({ 0: [0, 4], 1: [2], 2: [4], 3: [2], 4: [0] }),
   columnModifiers: {},
   ...overrides
-})
-
-describe('formatStrudelFlowNumber', () => {
-  it.each([
-    [1200.456, 1200.46],
-    [0.004, 0],
-    [Number.NaN, 0],
-    [Number.POSITIVE_INFINITY, 0]
-  ])('writes %s as %s', (value, expectedValue) => {
-    // Arrange / Act
-    const formattedValue = formatStrudelFlowNumber(value)
-
-    // Assert
-    expect(formattedValue).toBe(expectedValue)
-  })
 })
 
 describe('formatStrudelFlowKnobValue', () => {
@@ -178,12 +159,20 @@ describe('generateStrudelFlowNodePattern', () => {
   it.each([
     [
       'filter',
-      { kind: 'filter' as const, cutoff: 1200.456, resonance: 2.5 },
+      {
+        kind: 'machine' as const,
+        machineId: 'filter',
+        values: { cutoff: 1200.456, resonance: 2.5 }
+      },
       '.lpf(1200.46).lpq(2.5)'
     ],
     [
       'delay',
-      { kind: 'delay' as const, mix: 0.5, time: 0.25, feedback: 0.4 },
+      {
+        kind: 'machine' as const,
+        machineId: 'delay',
+        values: { mix: 0.5, time: 0.25, feedback: 0.4 }
+      },
       '.delay(0.5).delaytime(0.25).delayfeedback(0.4)'
     ],
     [

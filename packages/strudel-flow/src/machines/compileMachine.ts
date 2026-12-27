@@ -48,6 +48,32 @@ const writeSequencerPattern = (sequencer: MachineSequencer, values: MachineValue
   return rowPatterns.length === 1 ? (rowPatterns[0] ?? '') : `stack(${rowPatterns.join(', ')})`
 }
 
+const findControl = (definition: MachineDefinition, id: string): MachineControl | undefined =>
+  definition.sections.flatMap((section) => section.controls).find((control) => control.id === id)
+
+const readControlNumber = (
+  definition: MachineDefinition,
+  id: string,
+  values: MachineValues
+): number => values[id] ?? findControl(definition, id)?.defaultValue ?? 0
+
+const readControlOption = (
+  definition: MachineDefinition,
+  id: string,
+  values: MachineValues
+): string =>
+  findControl(definition, id)?.options?.[Math.round(readControlNumber(definition, id, values))] ??
+  ''
+
+const writeSweepCall = (definition: MachineDefinition, values: MachineValues): string => {
+  const target = readControlOption(definition, 'target', values)
+  const shape = readControlOption(definition, 'shape', values)
+  const [low, high, bars] = ['low', 'high', 'bars'].map((id) =>
+    formatStrudelFlowNumber(readControlNumber(definition, id, values))
+  )
+  return `.${target}(${shape}.range(${low}, ${high}).slow(${bars}))`
+}
+
 const chainControlCalls = (
   definition: MachineDefinition,
   values: MachineValues,
@@ -80,5 +106,10 @@ export const compileMachinePattern = (
       writeSequencerPattern(definition.sequencer, values)
     )
   }
-  return input.length === 0 ? '' : chainControlCalls(definition, values, input)
+  if (input.length === 0) {
+    return ''
+  }
+  return definition.sweep === true
+    ? `${input}${writeSweepCall(definition, values)}`
+    : chainControlCalls(definition, values, input)
 }

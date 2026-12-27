@@ -96,6 +96,44 @@ const withClaimedValues = (machineId: string, claimed: MachineValues): StrudelFl
   return { ...fresh, values: { ...fresh.values, ...claimed } }
 }
 
+const SWEEP_ARGUMENT_PATTERN =
+  /^(\w+)\.range\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)\.slow\(\s*([\d.]+)\s*\)$/
+
+const optionIndexOf = (machine: MachineDefinition, controlId: string, option: string): number =>
+  machineControls(machine)
+    .find((control) => control.id === controlId)
+    ?.options?.indexOf(option) ?? -1
+
+const readSweepValues = (
+  sweep: MachineDefinition,
+  call: Call,
+  parts: RegExpExecArray
+): MachineValues | null => {
+  const [, shape = '', low = '', high = '', bars = ''] = parts
+  const targetIndex = optionIndexOf(sweep, 'target', call.name)
+  const shapeIndex = optionIndexOf(sweep, 'shape', shape)
+  return targetIndex === -1 || shapeIndex === -1
+    ? null
+    : {
+        target: targetIndex,
+        shape: shapeIndex,
+        low: Number(low),
+        high: Number(high),
+        bars: Number(bars)
+      }
+}
+
+// A sweep is one call whose argument is a signal, so it is read whole rather than claimed knob by knob.
+const readSweepMatch = (call: Call | undefined): MachineCodeMatch | null => {
+  const sweep = listMachines().find((machine) => machine.sweep === true)
+  const parts = call === undefined ? null : SWEEP_ARGUMENT_PATTERN.exec(call.argument.trim())
+  if (sweep === undefined || call === undefined || parts === null) {
+    return null
+  }
+  const values = readSweepValues(sweep, call, parts)
+  return values === null ? null : { data: withClaimedValues(sweep.id, values), consumed: 1 }
+}
+
 /**
  * Reads the front of a run of calls as the one effect machine that explains the most of them, so
  * a longer fit such as Overdrive's drive, tone and level beats the Filter's single lpf. When two
@@ -104,8 +142,12 @@ const withClaimedValues = (machineId: string, claimed: MachineValues): StrudelFl
  * @returns the machine node and how many calls it read, or null when no machine owns the first call
  */
 export const matchEffectMachine = (calls: Call[]): MachineCodeMatch | null => {
+  return readSweepMatch(calls[0]) ?? matchClaimingMachine(calls)
+}
+
+const matchClaimingMachine = (calls: Call[]): MachineCodeMatch | null => {
   const best = listMachines()
-    .filter((machine) => machine.sequencer === undefined)
+    .filter((machine) => machine.sequencer === undefined && machine.sweep !== true)
     .reduce<{
       machineId: string
       match: PrefixMatch

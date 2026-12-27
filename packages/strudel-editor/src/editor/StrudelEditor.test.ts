@@ -234,11 +234,22 @@ describe('StrudelEditor view', () => {
       'Instrument',
       'Synth',
       'Compose',
-      'Console',
-      'Settings',
       'Functions',
-      'Hints'
+      'Hints',
+      'Console',
+      'Settings'
     ])
+  })
+
+  it('labels the toolbar groups so each tool says what it is for', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+
+    // Act
+    const groupLabels = wrapper.findAll('.strudel-editor__tool-group').map((label) => label.text())
+
+    // Assert
+    expect(groupLabels).toEqual(['Create', 'Shape', 'System'])
   })
 
   it('opens the hints in a drawer from the help button and closes it again', async () => {

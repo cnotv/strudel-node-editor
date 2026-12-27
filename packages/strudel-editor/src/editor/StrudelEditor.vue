@@ -543,16 +543,25 @@ const onFlowReset = (): void => {
 }
 
 const toolbarTools = [
-  { id: 'songs', label: 'Songs', icon: Music },
-  { id: 'midi', label: 'MIDI', icon: Cable },
-  { id: 'instrument', label: 'Instrument', icon: Mic },
-  { id: 'synth', label: 'Synth', icon: Guitar },
-  { id: 'compose', label: 'Compose', icon: Sparkles },
-  { id: 'console', label: 'Console', icon: Terminal },
-  { id: 'settings', label: 'Settings', icon: Settings },
-  { id: 'flow', label: 'Functions', icon: Braces },
-  { id: 'hints', label: 'Hints', icon: CircleHelp }
-] as const satisfies { id: StrudelTabId; label: string; icon: unknown; wideOnly?: boolean }[]
+  { id: 'songs', label: 'Songs', group: 'Create', icon: Music },
+  { id: 'midi', label: 'MIDI', group: 'Create', icon: Cable },
+  { id: 'instrument', label: 'Instrument', group: 'Create', icon: Mic },
+  { id: 'synth', label: 'Synth', group: 'Create', icon: Guitar },
+  { id: 'compose', label: 'Compose', group: 'Create', icon: Sparkles },
+  { id: 'flow', label: 'Functions', group: 'Shape', icon: Braces },
+  { id: 'hints', label: 'Hints', group: 'Shape', icon: CircleHelp },
+  { id: 'console', label: 'Console', group: 'System', icon: Terminal },
+  { id: 'settings', label: 'Settings', group: 'System', icon: Settings }
+] as const satisfies {
+  id: StrudelTabId
+  label: string
+  group: string
+  icon: unknown
+  wideOnly?: boolean
+}[]
+
+const startsToolGroup = (toolIndex: number): boolean =>
+  toolIndex === 0 || toolbarTools[toolIndex].group !== toolbarTools[toolIndex - 1].group
 
 const visibleTools = toolbarTools
 
@@ -635,20 +644,23 @@ onBeforeUnmount(() => {
     <section class="strudel-editor__code" aria-label="Code">
       <header class="strudel-editor__code-header">
         <div class="strudel-editor__toolbar" role="toolbar" aria-label="Editor tools">
-          <IconButton
-            v-for="tool in visibleTools"
-            :key="tool.id"
-            size="md"
-            variant="ghost"
-            :active="activeTab === tool.id"
-            :title="tool.label"
-            :aria-label="tool.label"
-            :aria-pressed="activeTab === tool.id"
-            :class="{ 'strudel-editor__tool--wide-only': 'wideOnly' in tool }"
-            @click="toggleDrawer(tool.id)"
-          >
-            <component :is="tool.icon" aria-hidden="true" />
-          </IconButton>
+          <template v-for="(tool, toolIndex) in visibleTools" :key="tool.id">
+            <span v-if="startsToolGroup(toolIndex)" class="strudel-editor__tool-group">
+              {{ tool.group }}
+            </span>
+            <IconButton
+              size="md"
+              variant="ghost"
+              :active="activeTab === tool.id"
+              :title="tool.label"
+              :aria-label="tool.label"
+              :aria-pressed="activeTab === tool.id"
+              :class="{ 'strudel-editor__tool--wide-only': 'wideOnly' in tool }"
+              @click="toggleDrawer(tool.id)"
+            >
+              <component :is="tool.icon" aria-hidden="true" />
+            </IconButton>
+          </template>
         </div>
         <slot name="actions" />
         <Toggle
@@ -947,6 +959,19 @@ onBeforeUnmount(() => {
   margin-left: auto;
 }
 
+.strudel-editor__tool-group {
+  margin-inline: var(--spacing-2) var(--spacing-1);
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.strudel-editor__tool-group:first-child {
+  margin-inline-start: 0;
+}
+
 /*
  * A 375px phone leaves 343px: nine 2rem tools and the mode toggle fit on one bar only with the
  * gaps closed and the Sounds browser left to wider screens.
@@ -961,6 +986,10 @@ onBeforeUnmount(() => {
   }
 
   .strudel-editor__tool--wide-only {
+    display: none;
+  }
+
+  .strudel-editor__tool-group {
     display: none;
   }
 }

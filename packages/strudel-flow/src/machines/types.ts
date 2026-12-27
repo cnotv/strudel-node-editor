@@ -1,5 +1,8 @@
 export type MachineCategory = 'instrument' | 'effect' | 'utility'
 
+/** The panel colour the faceplate is drawn in. */
+export type MachineFinish = 'cream' | 'metal' | 'teal'
+
 export type MachineCurve = 'linear' | 'log'
 
 /** One knob on a machine's faceplate, bound to the Strudel function it writes. */
@@ -24,6 +27,7 @@ export type MachineDefinition = {
   id: string
   name: string
   category: MachineCategory
+  finish: MachineFinish
   sections: MachineSection[]
 }
 
@@ -35,3 +39,5 @@ export type MachineValidationResult =
   | { ok: false; errors: string[] }
 
 export type MachineCurveReference = Pick<MachineControl, 'min' | 'max' | 'curve'>
+
+export type MachineSnapReference = Pick<MachineControl, 'min' | 'max' | 'step'>

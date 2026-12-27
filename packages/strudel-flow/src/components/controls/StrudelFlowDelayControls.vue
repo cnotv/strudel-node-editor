@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import StrudelFlowKnob from './StrudelFlowKnob.vue'
+import { findBuiltInMachine } from '../../machines/findMachine'
+import { applyDelayValue, readDelayValues } from '../../machines/machineNodeValues'
+import StrudelFlowMachineFaceplate from './StrudelFlowMachineFaceplate.vue'
 import type { StrudelFlowDelayData } from '../../types'
 
 const props = defineProps<{
@@ -10,45 +12,17 @@ const emit = defineEmits<{
   update: [data: StrudelFlowDelayData]
 }>()
 
-const onMixChange = (mix: number): void => {
-  emit('update', { ...props.data, mix })
-}
+const machine = findBuiltInMachine('delay')
 
-const onTimeChange = (time: number): void => {
-  emit('update', { ...props.data, time })
-}
-
-const onFeedbackChange = (feedback: number): void => {
-  emit('update', { ...props.data, feedback })
+const onChange = (controlId: string, value: number): void => {
+  emit('update', applyDelayValue(props.data, controlId, value))
 }
 </script>
 
 <template>
-  <div class="strudel-flow-knobs">
-    <StrudelFlowKnob
-      label="Mix"
-      :model-value="data.mix"
-      :min="0"
-      :max="1"
-      :step="0.01"
-      @update:model-value="onMixChange"
-    />
-    <StrudelFlowKnob
-      label="Time"
-      :model-value="data.time"
-      :min="0"
-      :max="1"
-      :step="0.01"
-      suffix="s"
-      @update:model-value="onTimeChange"
-    />
-    <StrudelFlowKnob
-      label="Feedback"
-      :model-value="data.feedback"
-      :min="0"
-      :max="1"
-      :step="0.01"
-      @update:model-value="onFeedbackChange"
-    />
-  </div>
+  <StrudelFlowMachineFaceplate
+    :definition="machine"
+    :values="readDelayValues(data)"
+    @change="onChange"
+  />
 </template>

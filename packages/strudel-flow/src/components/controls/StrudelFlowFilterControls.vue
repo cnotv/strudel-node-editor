@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import StrudelFlowKnob from './StrudelFlowKnob.vue'
+import { findBuiltInMachine } from '../../machines/findMachine'
+import { applyFilterValue, readFilterValues } from '../../machines/machineNodeValues'
+import StrudelFlowMachineFaceplate from './StrudelFlowMachineFaceplate.vue'
 import type { StrudelFlowFilterData } from '../../types'
 
 const props = defineProps<{
@@ -10,33 +12,17 @@ const emit = defineEmits<{
   update: [data: StrudelFlowFilterData]
 }>()
 
-const onCutoffChange = (cutoff: number): void => {
-  emit('update', { ...props.data, cutoff })
-}
+const machine = findBuiltInMachine('filter')
 
-const onResonanceChange = (resonance: number): void => {
-  emit('update', { ...props.data, resonance })
+const onChange = (controlId: string, value: number): void => {
+  emit('update', applyFilterValue(props.data, controlId, value))
 }
 </script>
 
 <template>
-  <div class="strudel-flow-knobs">
-    <StrudelFlowKnob
-      label="LPF"
-      :model-value="data.cutoff"
-      :min="20"
-      :max="20000"
-      :step="10"
-      suffix="Hz"
-      @update:model-value="onCutoffChange"
-    />
-    <StrudelFlowKnob
-      label="LPQ"
-      :model-value="data.resonance"
-      :min="0.1"
-      :max="20"
-      :step="0.1"
-      @update:model-value="onResonanceChange"
-    />
-  </div>
+  <StrudelFlowMachineFaceplate
+    :definition="machine"
+    :values="readFilterValues(data)"
+    @change="onChange"
+  />
 </template>

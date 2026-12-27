@@ -3,11 +3,13 @@ import type {
   MachineCurve,
   MachineControl,
   MachineDefinition,
+  MachineFinish,
   MachineSection,
   MachineValidationResult
 } from './types'
 
 const MACHINE_CATEGORIES: readonly MachineCategory[] = ['instrument', 'effect', 'utility']
+const MACHINE_FINISHES: readonly MachineFinish[] = ['cream', 'metal', 'teal']
 const MACHINE_CURVES: readonly MachineCurve[] = ['linear', 'log']
 const MAX_SECTIONS = 8
 const MAX_CONTROLS_PER_SECTION = 12
@@ -27,6 +29,9 @@ const isFiniteNumber = (value: unknown): value is number =>
 
 const isCategory = (value: unknown): value is MachineCategory =>
   MACHINE_CATEGORIES.some((category) => category === value)
+
+const isFinish = (value: unknown): value is MachineFinish =>
+  MACHINE_FINISHES.some((finish) => finish === value)
 
 const isCurve = (value: unknown): value is MachineCurve =>
   MACHINE_CURVES.some((curve) => curve === value)
@@ -132,6 +137,28 @@ const sharedProblems = (sections: unknown[]): string[] => {
   ]
 }
 
+const headerProblems = (candidate: Candidate): string[] => [
+  ...(isShortText(candidate.id) ? [] : ['id must be short text']),
+  ...(isShortText(candidate.name) ? [] : ['name must be short text']),
+  ...(isCategory(candidate.category)
+    ? []
+    : [`category must be one of ${MACHINE_CATEGORIES.join(', ')}`]),
+  ...(isFinish(candidate.finish) ? [] : [`finish must be one of ${MACHINE_FINISHES.join(', ')}`])
+]
+
+const sectionListProblems = (
+  sections: unknown[],
+  knownFunctionNames: ReadonlySet<string>
+): string[] => [
+  ...(sections.length > 0 && sections.length <= MAX_SECTIONS
+    ? []
+    : [`a machine holds 1 to ${MAX_SECTIONS} sections`]),
+  ...sections.flatMap((section, index) =>
+    sectionProblems(section, knownFunctionNames, `section ${index + 1}`)
+  ),
+  ...sharedProblems(sections)
+]
+
 const toControl = (candidate: Candidate): MachineControl => ({
   id: String(candidate.id),
   label: String(candidate.label),
@@ -166,26 +193,17 @@ export const validateMachineDefinition = (
   }
   const sections: unknown[] = candidate.sections
   const errors = [
-    ...(isShortText(candidate.id) ? [] : ['id must be short text']),
-    ...(isShortText(candidate.name) ? [] : ['name must be short text']),
-    ...(isCategory(candidate.category)
-      ? []
-      : [`category must be one of ${MACHINE_CATEGORIES.join(', ')}`]),
-    ...(sections.length > 0 && sections.length <= MAX_SECTIONS
-      ? []
-      : [`a machine holds 1 to ${MAX_SECTIONS} sections`]),
-    ...sections.flatMap((section, index) =>
-      sectionProblems(section, knownFunctionNames, `section ${index + 1}`)
-    ),
-    ...sharedProblems(sections)
+    ...headerProblems(candidate),
+    ...sectionListProblems(sections, knownFunctionNames)
   ]
-  if (errors.length > 0 || !isCategory(candidate.category)) {
+  if (errors.length > 0 || !isCategory(candidate.category) || !isFinish(candidate.finish)) {
     return { ok: false, errors }
   }
   const definition: MachineDefinition = {
     id: String(candidate.id),
     name: String(candidate.name),
     category: candidate.category,
+    finish: candidate.finish,
     sections: sections.filter(isRecord).map(toSection)
   }
   return { ok: true, definition }

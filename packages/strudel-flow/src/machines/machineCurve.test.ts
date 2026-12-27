@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { machinePositionToValue, machineValueToPosition } from './machineCurve'
+import { machinePositionToValue, machineValueToPosition, snapMachineValue } from './machineCurve'
 
 describe('machine curves', () => {
   it.each([
@@ -49,5 +49,21 @@ describe('machine curves', () => {
     // Act / Assert
     expect(machinePositionToValue(reference, 2)).toBe(1)
     expect(machineValueToPosition(reference, -4)).toBe(0)
+  })
+})
+
+describe('snapMachineValue', () => {
+  it.each([
+    [{ min: 20, max: 20000, step: 1 }, 433.456, 433],
+    [{ min: 0, max: 1, step: 0.01 }, 0.333333, 0.33],
+    [{ min: 0.1, max: 20, step: 0.1 }, 7.7777, 7.8],
+    [{ min: 0, max: 1, step: 0.01 }, 1.4, 1],
+    [{ min: 20, max: 20000, step: 1 }, 3, 20]
+  ])('snaps %j value %s to %s', (control, value, expected) => {
+    // Arrange / Act
+    const snapped = snapMachineValue(control, value)
+
+    // Assert
+    expect(snapped).toBe(expected)
   })
 })

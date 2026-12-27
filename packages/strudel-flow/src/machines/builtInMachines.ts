@@ -5,6 +5,7 @@ export const BUILT_IN_MACHINES: MachineDefinition[] = [
     id: 'filter',
     name: 'Filter',
     category: 'effect',
+    finish: 'metal',
     sections: [
       {
         title: 'Filter',
@@ -37,6 +38,7 @@ export const BUILT_IN_MACHINES: MachineDefinition[] = [
     id: 'delay',
     name: 'Delay',
     category: 'effect',
+    finish: 'teal',
     sections: [
       {
         title: 'Echo',

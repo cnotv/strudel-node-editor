@@ -113,6 +113,7 @@ const emit = defineEmits<{
 
 const {
   patternCode,
+  currentSong,
   editorStatus,
   isLoading,
   errorMessage,
@@ -738,7 +739,12 @@ onBeforeUnmount(() => {
     :style="drawerStyle"
   >
     <header class="strudel-editor__top-bar">
-      <span class="strudel-editor__brand">Strudel</span>
+      <div class="strudel-editor__identity">
+        <span class="strudel-editor__brand">Strudel</span>
+        <span v-if="currentSong !== null" class="strudel-editor__song" :title="currentSong.name">
+          {{ currentSong.name }}<template v-if="currentSong.isEdited"> &middot; unsaved</template>
+        </span>
+      </div>
       <TransportControls
         :volume="volume"
         :loop-enabled="loopEnabled"
@@ -1100,8 +1106,23 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 
+.strudel-editor__identity {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
 .strudel-editor__brand {
   font-weight: 700;
+}
+
+.strudel-editor__song {
+  overflow: hidden;
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .strudel-editor__top-bar-end {
@@ -1224,6 +1245,7 @@ onBeforeUnmount(() => {
     border-right: 0;
   }
 
+  .strudel-editor__song,
   .strudel-editor__tool-group,
   .strudel-editor__tool-label,
   .strudel-editor__drawer-handle {

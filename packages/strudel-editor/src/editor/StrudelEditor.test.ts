@@ -270,6 +270,21 @@ describe('StrudelEditor view', () => {
     expect(wrapper.find('.strudel-editor__export').exists()).toBe(true)
   })
 
+  it('names the loaded song in the top bar and flags it once the code changes', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    const songName = () => wrapper.find('.strudel-editor__song').text()
+
+    // Act
+    const nameOnLoad = songName()
+    await wrapper.find('.fake-strudel-code').setValue('s("cp*3")')
+    const nameAfterEdit = songName()
+
+    // Assert
+    expect(nameOnLoad).toBe('Uptown Strut (funk)')
+    expect(nameAfterEdit).toBe('Uptown Strut (funk) \u00b7 unsaved')
+  })
+
   it('shows the tempo in the top bar', async () => {
     // Arrange
     const wrapper = await mountEditorView()

@@ -10,12 +10,14 @@ import {
   STRUDEL_TABS
 } from './config'
 import { ELECTRO_TUNES } from './songs'
+import { useCurrentSong } from './currentSong'
 import { useSavedPatterns } from './useSavedPatterns'
 import { useSongQueue } from './useSongQueue'
 import { useStrudelExport } from './useStrudelExport'
 import { useStrudelLog } from './useStrudelLog'
 import { useStrudelPatternLoad } from './useStrudelPatternLoad'
 import type {
+  StrudelCurrentSong,
   StrudelEditorHandle,
   StrudelEditorStatus,
   StrudelExample,
@@ -72,6 +74,8 @@ type StrudelEditorOptions = {
 
 type StrudelEditorState = StrudelTranscriptionState & {
   selectedExampleId: Ref<string>
+  /** The loaded song and whether its code was changed, or null when none is listed. */
+  currentSong: ComputedRef<StrudelCurrentSong | null>
   patternCode: Ref<string>
   editorStatus: Ref<StrudelEditorStatus>
   /** True from Play until the pattern sounds, while the engine and the instrument presets load. */
@@ -354,7 +358,6 @@ export const useStrudelEditor = (
 
   const { selectExample, selectElectroTune, selectPattern, findListedPattern } =
     createPatternSelection({ exampleList, savedPatterns, loadListedPattern, appendLog })
-
   const songQueue = useSongQueue({
     findPattern: findListedPattern,
     isLooping: () => timeline.loopEnabled.value,
@@ -382,6 +385,7 @@ export const useStrudelEditor = (
 
   return {
     selectedExampleId,
+    currentSong: useCurrentSong(selectedExampleId, patternCode, findListedPattern),
     patternCode,
     editorStatus,
     isLoading,

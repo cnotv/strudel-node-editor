@@ -27,16 +27,18 @@ const byPart = (first: StrudelFlowArrangeCell, second: StrudelFlowArrangeCell): 
  */
 export const readStrudelFlowArrangeSequence = (
   sections: { cycles: number; elements: StrudelFlowArrangeElement[] }[]
-): { parts: string[]; sequence: StrudelFlowArrangeCell[][] } => {
+): { parts: string[]; names: string[]; sequence: StrudelFlowArrangeCell[][] } => {
   const playing = (elements: StrudelFlowArrangeElement[]): StrudelFlowArrangeElement[] =>
     elements
-      .map(({ pattern, calls }) => ({ pattern: pattern.trim(), calls }))
+      .map((element) => ({ ...element, pattern: element.pattern.trim() }))
       .filter(({ pattern }) => !isStrudelFlowArrangeSilent(pattern))
   const parts = [
     ...new Set(sections.flatMap(({ elements }) => playing(elements).map(({ pattern }) => pattern)))
   ]
+  const allElements = sections.flatMap(({ elements }) => playing(elements))
   return {
     parts,
+    names: parts.map((part) => allElements.find(({ pattern }) => pattern === part)?.name ?? ''),
     sequence: sections.flatMap(({ cycles, elements }) =>
       Array.from({ length: cycles }, () =>
         playing(elements)

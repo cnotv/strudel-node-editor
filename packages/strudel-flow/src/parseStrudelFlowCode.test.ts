@@ -55,6 +55,7 @@ describe('parseStrudelFlowCode', () => {
     ])
     expect(patch?.nodes.at(-1)?.data).toEqual({
       kind: 'arrange',
+      partNames: ['', ''],
       sequence: [
         ...Array.from({ length: 4 }, () => [{ part: 0, calls: '' }]),
         ...Array.from({ length: 8 }, () => []),
@@ -84,6 +85,7 @@ describe('parseStrudelFlowCode', () => {
     expect(kinds).toContain('machine')
     expect(patch?.nodes.at(-1)?.data).toEqual({
       kind: 'arrange',
+      partNames: ['kick'],
       sequence: [
         ...Array.from({ length: 24 }, () => [{ part: 0, calls: '' }]),
         ...Array.from({ length: 8 }, () => []),
@@ -871,6 +873,7 @@ describe('appendStrudelFlowBlocks', () => {
     expect(patch?.nodes.filter((node) => node.data.kind === 'code')).toEqual([])
     expect(arrange?.data).toEqual({
       kind: 'arrange',
+      partNames: ['kick', 'pad'],
       sequence: [
         ...Array.from({ length: 4 }, () => [
           { part: 0, calls: '' },

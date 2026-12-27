@@ -357,6 +357,8 @@ export type StrudelFlowCodeData = StrudelFlowMuteFlag & {
 export type StrudelFlowArrangeData = {
   kind: 'arrange'
   sequence: StrudelFlowArrangeCell[][]
+  /** What the song calls each part, such as `kick`, in the same order as the parts; may be shorter. */
+  partNames?: string[]
 }
 
 /**
@@ -372,6 +374,8 @@ export type StrudelFlowArrangeCell = {
 export type StrudelFlowArrangeElement = {
   pattern: string
   calls: string
+  /** The constant the part was declared as, when the section named one. */
+  name?: string
 }
 
 export type StrudelFlowVoiceData = {
@@ -572,4 +576,27 @@ export type StrudelFlowState = {
    * @returns false while the code has a syntax error and the graph was left as it was
    */
   loadCode: (code: string) => boolean
+}
+
+/** The nodes that make one part of an arrangement, which the canvas can fold into one card. */
+export type StrudelFlowPartGroup = {
+  id: string
+  /** What the song calls the part, or the instrument that starts it when the song does not say. */
+  name: string
+  /** The node cabled into the Arrange node. */
+  tailId: string
+  arrangeId: string
+  memberIds: string[]
+  /** The title of each member, in the order they sit on the canvas. */
+  titles: string[]
+}
+
+/** What the canvas draws for a part: the card, or the header over its open nodes. */
+export type StrudelFlowPartGroupNode = {
+  id: string
+  type: 'partGroup'
+  position: StrudelFlowNodePosition
+  selectable: true
+  draggable: false
+  data: { kind: 'partGroup'; group: StrudelFlowPartGroup; isOpen: boolean }
 }

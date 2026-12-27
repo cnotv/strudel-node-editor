@@ -41,10 +41,15 @@ const parts = computed(() => {
   const sourceIds = new Set(
     getEdges.value.filter((edge) => edge.target === nodeId).map((edge) => edge.source)
   )
-  return orderStrudelFlowArrangeParts(
+  const ordered = orderStrudelFlowArrangeParts(
     getNodes.value.filter((node): node is StrudelFlowNode => sourceIds.has(node.id))
-  ).map((node, index) => ({
-    label: `${index + 1}. ${getStrudelFlowNodeDefinition(instrumentOf(node).data).title}`
+  )
+  const names = props.data.partNames ?? []
+  return ordered.map((node, index) => ({
+    label:
+      names.length === ordered.length && names[index] !== ''
+        ? names[index]
+        : `${index + 1}. ${getStrudelFlowNodeDefinition(instrumentOf(node).data).title}`
   }))
 })
 

@@ -335,7 +335,13 @@ const NODE_DATA_READERS: { [Kind in StrudelFlowNodeKind]: NodeDataReader } = {
     kind: 'code',
     code: readStoredString(raw.code, STRUDEL_FLOW_CODE_DEFAULTS.code)
   }),
-  arrange: (raw) => ({ kind: 'arrange', sequence: readArrangeSequence(raw.sequence) }),
+  arrange: (raw) => ({
+    kind: 'arrange',
+    sequence: readArrangeSequence(raw.sequence),
+    ...(Array.isArray(raw.partNames)
+      ? { partNames: raw.partNames.map((name) => (typeof name === 'string' ? name : '')) }
+      : {})
+  }),
   voice: (raw) => ({
     kind: 'voice',
     sound: readStoredString(raw.sound, STRUDEL_FLOW_VOICE_DEFAULTS.sound)

@@ -249,7 +249,7 @@ export const splitStrudelFlowArrangeSection = (
     const declared = resolveDeclaredExpression(name, variables, 0)
     return STACK_PATTERN.test(declared) && depth <= MAX_DEPTH
       ? split(`${declared}${chainText(chained)}`, depth + 1)
-      : [{ pattern: declared, calls: chainText(chained) }]
+      : [{ pattern: declared, calls: chainText(chained), name }]
   }
   return split(section, 0)
 }

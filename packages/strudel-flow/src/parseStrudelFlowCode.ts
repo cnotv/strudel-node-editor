@@ -394,7 +394,7 @@ const withoutFirst = (calls: Call[], name: string): Call[] => {
 const readArrangeParts = (
   argument: string,
   variables: Map<string, string>
-): { branches: Branch[]; sequence: StrudelFlowArrangeCell[][] } | null => {
+): { branches: Branch[]; names: string[]; sequence: StrudelFlowArrangeCell[][] } | null => {
   const sections = splitTopLevel(argument, ',').map((text) => {
     const inner = /^\[([\S\s]*)]$/.exec(text.trim())?.[1]
     const [cyclesText, pattern, ...rest] = inner === undefined ? [] : splitTopLevel(inner, ',')
@@ -410,7 +410,7 @@ const readArrangeParts = (
   if (sections.length === 0 || sections.some((section) => section === null)) {
     return null
   }
-  const { parts, sequence } = readStrudelFlowArrangeSequence(
+  const { parts, names, sequence } = readStrudelFlowArrangeSequence(
     sections.filter((section): section is NonNullable<typeof section> => section !== null)
   )
   return parts.length === 0 || parts.length > STRUDEL_FLOW_MAX_ARRANGE_PARTS
@@ -419,6 +419,7 @@ const readArrangeParts = (
         branches: parts.map((part) =>
           readArrangePart(inlineStrudelFlowPatternVariables(part, variables))
         ),
+        names,
         sequence
       }
 }
@@ -468,7 +469,7 @@ const readHead = (
     return {
       branches: arrangement.branches,
       remaining: calls,
-      effects: [{ kind: 'arrange', sequence: arrangement.sequence }]
+      effects: [{ kind: 'arrange', sequence: arrangement.sequence, partNames: arrangement.names }]
     }
   }
   const drumLine = readDrumLine(head)

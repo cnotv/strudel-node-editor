@@ -111,8 +111,8 @@ describe('splitStrudelFlowArrangeSection', () => {
 
     // Assert
     expect(parts).toEqual([
-      { pattern: 's("bd*4").gain(.9)', calls: '' },
-      { pattern: 'chord(plan).s("pad")', calls: '.lpf(300)' }
+      { pattern: 's("bd*4").gain(.9)', calls: '', name: 'kick' },
+      { pattern: 'chord(plan).s("pad")', calls: '.lpf(300)', name: 'pad' }
     ])
   })
 
@@ -122,9 +122,9 @@ describe('splitStrudelFlowArrangeSection', () => {
 
     // Assert
     expect(parts).toEqual([
-      { pattern: 's("bd*4").gain(.9)', calls: '.gain(.5)' },
-      { pattern: 'chord(plan).s("pad")', calls: '.mask("<1!4 0!4>").gain(.5)' },
-      { pattern: 's("bd*4").gain(.9)', calls: '.mask("<1!4 0!4>").gain(.5)' }
+      { pattern: 's("bd*4").gain(.9)', calls: '.gain(.5)', name: 'kick' },
+      { pattern: 'chord(plan).s("pad")', calls: '.mask("<1!4 0!4>").gain(.5)', name: 'pad' },
+      { pattern: 's("bd*4").gain(.9)', calls: '.mask("<1!4 0!4>").gain(.5)', name: 'kick' }
     ])
   })
 

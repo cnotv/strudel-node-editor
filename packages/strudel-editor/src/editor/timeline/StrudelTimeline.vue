@@ -4,31 +4,19 @@ import {
   Disc3,
   Footprints,
   ChartNoAxesGantt,
-  Volume1,
-  Volume2,
-  VolumeX,
   AlignCenterVertical,
   Lock,
   ScanEye,
   LoaderCircle,
-  Pause,
-  Play,
-  Repeat,
-  SkipBack,
-  SkipForward,
-  Square,
   Timer
 } from 'lucide-vue-next'
 import { StrudelFlowMuteSolo } from '@webgamekit/strudel-flow'
-import IconButton from '../../components/IconButton.vue'
 import { Slider } from '../../components/ui/slider'
 import { Select } from '../../components/ui/select'
 import { Toggle } from '../../components/ui/toggle'
 import {
   STRUDEL_TIMELINE_CENTRED_ANCHOR,
-  STRUDEL_TIMELINE_DEFAULT_VOLUME,
   STRUDEL_TIMELINE_FOLLOW_MARGIN,
-  STRUDEL_TIMELINE_LOW_VOLUME,
   STRUDEL_TIMELINE_MIN_CYCLE_WIDTH,
   STRUDEL_TIMELINE_PROGRESSION_OPTIONS,
   STRUDEL_TIMELINE_SEEK_STEP
@@ -43,15 +31,10 @@ const props = defineProps<{
   lanes?: StrudelTimelineLane[]
   /** False until a pattern has been read, so the lanes have nothing to draw yet. */
   lanesMeasured: boolean
-  /** How loud the live output is, from 0 to 1. */
-  volume: number
   cyclesPerSecond: number
   /** Beats in one cycle, so the readout can say which step the playhead is on. */
   stepsPerCycle: number
-  loopEnabled: boolean
   isPlaying: boolean
-  /** True while the queue holds enough songs to step between. */
-  canSkip?: boolean
   /** True while the sounds load after Play, so the button shows progress instead of a dead click. */
   isLoading?: boolean
 }>()
@@ -59,11 +42,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   seek: [cycle: number]
   play: []
-  pause: []
-  stop: []
-  skip: [step: -1 | 1]
-  'update:loopEnabled': [enabled: boolean]
-  'update:volume': [volume: number]
   selectNote: [ranges: StrudelSourceRange[], laneName: string]
   selectLane: [ranges: StrudelSourceRange[], laneName: string]
   muteLane: [nodeId: string]
@@ -73,29 +51,6 @@ const emit = defineEmits<{
 const trackElement = ref<HTMLElement | null>(null)
 const showLanes = ref(false)
 
-// What the mute button brings back, since muting sets the volume itself to zero.
-const lastAudibleVolume = ref(STRUDEL_TIMELINE_DEFAULT_VOLUME)
-const isMuted = computed(() => props.volume === 0)
-const volumeIcon = computed(() => {
-  if (isMuted.value) {
-    return VolumeX
-  }
-  return props.volume < STRUDEL_TIMELINE_LOW_VOLUME ? Volume1 : Volume2
-})
-const volumeLabel = computed(() => (isMuted.value ? 'Sound off' : 'Sound on'))
-const onVolumeMoved = (values: number[] | undefined): void => {
-  const [level] = values ?? []
-  if (level === undefined) {
-    return
-  }
-  if (level > 0) {
-    lastAudibleVolume.value = level
-  }
-  emit('update:volume', level)
-}
-const onMutePressed = (): void => {
-  emit('update:volume', isMuted.value ? lastAudibleVolume.value : 0)
-}
 const progression = ref<StrudelTimelineProgression>('centered')
 
 // Only a read pattern has lanes, so turning them on before that starts the read.
@@ -237,22 +192,6 @@ watch(() => [props.playheadCycle, layoutProgression.value], moveTimelineWithPlay
   flush: 'post'
 })
 
-const playPauseLabel = computed(() => {
-  if (props.isLoading) {
-    return 'Loading sounds'
-  }
-  return props.isPlaying ? 'Pause' : 'Play from here'
-})
-const loopLabel = computed(() => (props.loopEnabled ? 'Loop on' : 'Loop off'))
-
-const onPlayPausePressed = (): void => {
-  if (props.isPlaying) {
-    emit('pause')
-    return
-  }
-  emit('play')
-}
-
 const onSliderMoved = (values: number[] | undefined): void => {
   const [cycle] = values ?? []
   if (cycle !== undefined) {
@@ -301,82 +240,6 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
 <template>
   <section class="strudel-timeline" aria-label="Timeline">
     <div class="strudel-timeline__controls">
-      <IconButton
-        v-if="canSkip"
-        size="sm"
-        variant="ghost"
-        title="Previous song"
-        aria-label="Previous song"
-        :disabled="isLoading"
-        @click="emit('skip', -1)"
-      >
-        <SkipBack aria-hidden="true" />
-      </IconButton>
-      <IconButton
-        size="sm"
-        variant="ghost"
-        :title="playPauseLabel"
-        :aria-label="playPauseLabel"
-        :disabled="isLoading"
-        :aria-busy="isLoading ? 'true' : undefined"
-        @click="onPlayPausePressed"
-      >
-        <LoaderCircle v-if="isLoading" class="strudel-timeline__spinner" aria-hidden="true" />
-        <Pause v-else-if="isPlaying" aria-hidden="true" />
-        <Play v-else aria-hidden="true" />
-      </IconButton>
-      <IconButton
-        v-if="canSkip"
-        size="sm"
-        variant="ghost"
-        title="Next song"
-        aria-label="Next song"
-        :disabled="isLoading"
-        @click="emit('skip', 1)"
-      >
-        <SkipForward aria-hidden="true" />
-      </IconButton>
-      <IconButton
-        size="sm"
-        variant="ghost"
-        title="Stop and rewind"
-        aria-label="Stop and rewind"
-        @click="emit('stop')"
-      >
-        <Square aria-hidden="true" />
-      </IconButton>
-      <Toggle
-        size="sm"
-        :model-value="loopEnabled"
-        :title="loopLabel"
-        :aria-label="loopLabel"
-        @update:model-value="emit('update:loopEnabled', $event)"
-      >
-        <Repeat aria-hidden="true" />
-      </Toggle>
-      <div class="strudel-timeline__sound">
-        <div class="strudel-timeline__volume">
-          <Slider
-            :model-value="[volume]"
-            :min="0"
-            :max="1"
-            :step="0.05"
-            label="Volume"
-            orientation="vertical"
-            variant="volume"
-            @update:model-value="onVolumeMoved"
-          />
-        </div>
-        <IconButton
-          size="sm"
-          variant="ghost"
-          :title="volumeLabel"
-          :aria-label="volumeLabel"
-          @click="onMutePressed"
-        >
-          <component :is="volumeIcon" aria-hidden="true" />
-        </IconButton>
-      </div>
       <Toggle
         v-model="showLanes"
         size="sm"
@@ -614,36 +477,6 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   flex-direction: column;
   justify-content: center;
   min-height: var(--spacing-5);
-}
-
-/* The panel grows out of the button, sharing its background, as a player's volume does. */
-.strudel-timeline__sound {
-  position: relative;
-  border-radius: var(--radius-md);
-}
-
-.strudel-timeline__sound:hover,
-.strudel-timeline__sound:focus-within {
-  background: var(--panel-item-bg-hover);
-}
-
-.strudel-timeline__volume {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  z-index: 100;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding-block: var(--spacing-2);
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  background: var(--panel-item-bg-hover);
-}
-
-.strudel-timeline__sound:hover .strudel-timeline__volume,
-.strudel-timeline__sound:focus-within .strudel-timeline__volume {
-  display: flex;
 }
 
 .strudel-timeline__ruler {

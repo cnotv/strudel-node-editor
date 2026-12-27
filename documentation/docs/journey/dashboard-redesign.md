@@ -67,4 +67,10 @@ Every step ships a screenshot and one GIF of `/` on the PR; muted, per the repo 
 
 ## Progress
 
-Slice 1 is the grouped toolbar (Create, Shape, System), the first step toward the labelled rail. Everything else above is still to do.
+Built in one pull request: the transport top bar (a shared `TransportControls`, moved out of the
+timeline), the grouped and labelled left rail with Export in the top bar, a Sets panel listing the
+built-in machines, the collapsible timeline and the phone bottom bar.
+
+Not built yet: user-made sets ("My sets", New set and Import set), the tempo pill in the top bar,
+the console docked under a second panel, and resizing or pinning the side panel. User-made sets
+belong with the machine-nodes work.

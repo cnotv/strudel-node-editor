@@ -419,6 +419,7 @@ export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
   { id: 'instrument', label: 'Instrument' },
   { id: 'synth', label: 'Synth' },
   { id: 'compose', label: 'Compose' },
+  { id: 'sets', label: 'Sets' },
   { id: 'console', label: 'Console' },
   { id: 'settings', label: 'Settings' },
   { id: 'flow', label: 'Functions' },

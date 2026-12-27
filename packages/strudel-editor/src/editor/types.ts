@@ -450,6 +450,7 @@ export type StrudelTabId =
   | 'settings'
   | 'synth'
   | 'compose'
+  | 'sets'
   | 'flow'
   | 'instrument'
 

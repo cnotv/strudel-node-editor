@@ -234,11 +234,40 @@ describe('StrudelEditor view', () => {
       'Instrument',
       'Synth',
       'Compose',
+      'Sets',
       'Functions',
       'Hints',
       'Console',
       'Settings'
     ])
+  })
+
+  it('hides the timeline when collapsed and brings it back when expanded', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    const timeline = () => wrapper.get('.strudel-timeline').element as HTMLElement
+
+    // Act
+    await wrapper.get('button[aria-label="Collapse timeline"]').trigger('click')
+    const hiddenWhenCollapsed = timeline().style.display === 'none'
+    await wrapper.get('button[aria-label="Expand timeline"]').trigger('click')
+
+    // Assert
+    expect(hiddenWhenCollapsed).toBe(true)
+    expect(timeline().style.display).not.toBe('none')
+  })
+
+  it('puts the transport in the top bar and opens the export from its button', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+
+    // Act
+    const transportInTopBar = wrapper.find('.strudel-editor__top-bar [aria-label="Transport"]')
+    await wrapper.get('.strudel-editor__top-bar button[aria-label="Export"]').trigger('click')
+
+    // Assert
+    expect(transportInTopBar.exists()).toBe(true)
+    expect(wrapper.find('.strudel-editor__export').exists()).toBe(true)
   })
 
   it('labels the toolbar groups so each tool says what it is for', async () => {

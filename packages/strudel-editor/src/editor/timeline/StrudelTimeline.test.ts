@@ -12,10 +12,8 @@ const mountTimeline = (props: Partial<InstanceType<typeof StrudelTimeline>['$pro
       timelineBars: 8,
       cyclesPerSecond: 0.5,
       stepsPerCycle: 4,
-      loopEnabled: true,
       isPlaying: false,
       lanesMeasured: true,
-      volume: 0,
       ...props
     }
   })
@@ -40,53 +38,6 @@ const mountTimelineOnWideTrack = () => {
 }
 
 describe('StrudelTimeline', () => {
-  it('shows a spinner and disables Play while sounds load', () => {
-    // Arrange
-    const wrapper = mountTimeline({ isLoading: true })
-
-    // Act
-    const playButton = wrapper.get('[aria-label="Loading sounds"]')
-
-    // Assert
-    expect(playButton.attributes('disabled')).toBeDefined()
-    expect(playButton.find('.strudel-timeline__spinner').exists()).toBe(true)
-    expect(playButton.attributes('aria-busy')).toBe('true')
-  })
-
-  it('shows the Play icon, enabled, when nothing is loading', () => {
-    // Arrange
-    const wrapper = mountTimeline({ isLoading: false })
-
-    // Act
-    const playButton = wrapper.get('[aria-label="Play from here"]')
-
-    // Assert
-    expect(playButton.attributes('disabled')).toBeUndefined()
-    expect(wrapper.find('.strudel-timeline__spinner').exists()).toBe(false)
-  })
-
-  it('asks to stop when the Stop button is pressed', async () => {
-    // Arrange
-    const wrapper = mountTimeline()
-
-    // Act
-    await wrapper.get('button[aria-label="Stop and rewind"]').trigger('click')
-
-    // Assert
-    expect(wrapper.emitted('stop')).toHaveLength(1)
-  })
-
-  it('turns looping off when the loop toggle is pressed', async () => {
-    // Arrange
-    const wrapper = mountTimeline()
-
-    // Act
-    await wrapper.get('button[aria-label="Loop on"]').trigger('click')
-
-    // Assert
-    expect(wrapper.emitted('update:loopEnabled')).toEqual([[false]])
-  })
-
   it('reads the cycle, step and time of the playhead', () => {
     // Act
     const readout = mountTimeline().get('.strudel-timeline__readout').text()
@@ -431,30 +382,5 @@ describe('StrudelTimeline', () => {
       '3',
       '4'
     ])
-  })
-})
-
-describe('StrudelTimeline song buttons', () => {
-  it.each([
-    ['Previous song', -1],
-    ['Next song', 1]
-  ])('asks for another song from %s', async (label, step) => {
-    // Arrange
-    const wrapper = mountTimeline({ canSkip: true })
-
-    // Act
-    await wrapper.find(`[aria-label="${label}"]`).trigger('click')
-
-    // Assert
-    expect(wrapper.emitted('skip')).toEqual([[step]])
-  })
-
-  it('offers no other song without a queue to step through', () => {
-    // Act
-    const wrapper = mountTimeline()
-
-    // Assert
-    expect(wrapper.find('[aria-label="Previous song"]').exists()).toBe(false)
-    expect(wrapper.find('[aria-label="Next song"]').exists()).toBe(false)
   })
 })

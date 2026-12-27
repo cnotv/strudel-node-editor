@@ -10,11 +10,14 @@ import {
   watch
 } from 'vue'
 import {
+  Blocks,
   Braces,
   Cable,
   CircleHelp,
   BookMarked,
   BookOpen,
+  ChevronDown,
+  ChevronUp,
   Code,
   Github,
   Guitar,
@@ -29,6 +32,8 @@ import {
 } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import IconButton from '../components/IconButton.vue'
+import TransportControls from '../components/TransportControls.vue'
+import { Button } from '../components/ui/button'
 import { Toggle } from '../components/ui/toggle'
 import {
   FLOW_SYNC_DELAY_MS,
@@ -67,6 +72,7 @@ import FlowTab from './tabs/FlowTab.vue'
 import InstrumentsTab from './tabs/InstrumentsTab.vue'
 import ComposeTab from './tabs/ComposeTab.vue'
 import HintsTab from './tabs/HintsTab.vue'
+import SetsTab from './tabs/SetsTab.vue'
 import PatternLibrary from './tabs/PatternLibrary.vue'
 import { splitStrudelFiles, watchLaunchedFiles } from './strudelFile'
 import ImportTab from './tabs/ImportTab.vue'
@@ -548,6 +554,7 @@ const toolbarTools = [
   { id: 'instrument', label: 'Instrument', group: 'Create', icon: Mic },
   { id: 'synth', label: 'Synth', group: 'Create', icon: Guitar },
   { id: 'compose', label: 'Compose', group: 'Create', icon: Sparkles },
+  { id: 'sets', label: 'Sets', group: 'Create', icon: Blocks },
   { id: 'flow', label: 'Functions', group: 'Shape', icon: Braces },
   { id: 'hints', label: 'Hints', group: 'Shape', icon: CircleHelp },
   { id: 'console', label: 'Console', group: 'System', icon: Terminal },
@@ -559,6 +566,13 @@ const toolbarTools = [
   icon: unknown
   wideOnly?: boolean
 }[]
+
+const isTimelineCollapsed = ref(false)
+
+const openExport = (): void => {
+  setActiveTab('songs')
+  isExportOpen.value = true
+}
 
 const startsToolGroup = (toolIndex: number): boolean =>
   toolIndex === 0 || toolbarTools[toolIndex].group !== toolbarTools[toolIndex - 1].group
@@ -641,28 +655,70 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="strudel-editor pt-nav" :class="{ 'strudel-editor--drawer-open': activeTab !== null }">
+    <header class="strudel-editor__top-bar">
+      <span class="strudel-editor__brand">Strudel</span>
+      <TransportControls
+        :volume="volume"
+        :loop-enabled="loopEnabled"
+        :is-playing="editorStatus === 'playing'"
+        :is-loading="isLoading"
+        :can-skip="queuedPatterns.length >= STRUDEL_MIN_QUEUE_TO_SKIP"
+        @play="onPlayRequested"
+        @pause="onPauseRequested"
+        @stop="onStopRequested"
+        @skip="onSkipRequested"
+        @update:loop-enabled="loopEnabled = $event"
+        @update:volume="volume = $event"
+      />
+      <slot name="actions" />
+      <Button
+        class="strudel-editor__export-action"
+        size="sm"
+        title="Export"
+        aria-label="Export"
+        @click="openExport"
+      >
+        Export
+      </Button>
+    </header>
+
+    <nav class="strudel-editor__toolbar" role="toolbar" aria-label="Editor tools">
+      <template v-for="(tool, toolIndex) in visibleTools" :key="tool.id">
+        <span v-if="startsToolGroup(toolIndex)" class="strudel-editor__tool-group">
+          {{ tool.group }}
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="strudel-editor__tool"
+          :class="{
+            'icon-btn--active': activeTab === tool.id,
+            'strudel-editor__tool--wide-only': 'wideOnly' in tool
+          }"
+          :title="tool.label"
+          :aria-label="tool.label"
+          :aria-pressed="activeTab === tool.id"
+          @click="toggleDrawer(tool.id)"
+        >
+          <component :is="tool.icon" aria-hidden="true" />
+          <span class="strudel-editor__tool-label">{{ tool.label }}</span>
+        </Button>
+      </template>
+    </nav>
+
     <section class="strudel-editor__code" aria-label="Code">
       <header class="strudel-editor__code-header">
-        <div class="strudel-editor__toolbar" role="toolbar" aria-label="Editor tools">
-          <template v-for="(tool, toolIndex) in visibleTools" :key="tool.id">
-            <span v-if="startsToolGroup(toolIndex)" class="strudel-editor__tool-group">
-              {{ tool.group }}
-            </span>
-            <IconButton
-              size="md"
-              variant="ghost"
-              :active="activeTab === tool.id"
-              :title="tool.label"
-              :aria-label="tool.label"
-              :aria-pressed="activeTab === tool.id"
-              :class="{ 'strudel-editor__tool--wide-only': 'wideOnly' in tool }"
-              @click="toggleDrawer(tool.id)"
-            >
-              <component :is="tool.icon" aria-hidden="true" />
-            </IconButton>
-          </template>
-        </div>
-        <slot name="actions" />
+        <IconButton
+          size="md"
+          variant="ghost"
+          :title="isTimelineCollapsed ? 'Expand timeline' : 'Collapse timeline'"
+          :aria-label="isTimelineCollapsed ? 'Expand timeline' : 'Collapse timeline'"
+          :aria-pressed="isTimelineCollapsed"
+          @click="isTimelineCollapsed = !isTimelineCollapsed"
+        >
+          <ChevronUp v-if="isTimelineCollapsed" aria-hidden="true" />
+          <ChevronDown v-else aria-hidden="true" />
+        </IconButton>
         <Toggle
           class="strudel-editor__mode"
           :model-value="editorMode === 'flow'"
@@ -714,24 +770,17 @@ onBeforeUnmount(() => {
         {{ errorMessage || 'Pattern failed to evaluate.' }}
       </p>
       <StrudelTimeline
+        v-show="!isTimelineCollapsed"
         :playhead-cycle="playheadCycle"
         :timeline-bars="timelineBars"
         :lanes="timelineLanes"
         :lanes-measured="loopMeasured"
-        :volume="volume"
         :cycles-per-second="cyclesPerSecond"
         :steps-per-cycle="editorMode === 'flow' ? flowBeatsPerCycle : STRUDEL_BEATS_PER_CYCLE"
-        :loop-enabled="loopEnabled"
         :is-playing="editorStatus === 'playing'"
         :is-loading="isLoading"
-        :can-skip="queuedPatterns.length >= STRUDEL_MIN_QUEUE_TO_SKIP"
         @seek="seekToCycle"
         @play="onPlayRequested"
-        @pause="onPauseRequested"
-        @stop="onStopRequested"
-        @skip="onSkipRequested"
-        @update:loop-enabled="loopEnabled = $event"
-        @update:volume="volume = $event"
         @select-note="onSelectTimelineNote"
         @select-lane="onSelectTimelineLane"
         @mute-lane="onTimelineLaneMuted"
@@ -832,6 +881,7 @@ onBeforeUnmount(() => {
           :log-entries="logEntries"
           @clear="clearLogEntries"
         />
+        <SetsTab v-else-if="activeTab === 'sets'" @add-node="onFlowAddNode" />
         <FlowTab v-else-if="activeTab === 'flow'" @add-node="onFlowAddNode" @reset="onFlowReset" />
         <SettingsTab v-else />
       </div>
@@ -876,17 +926,38 @@ onBeforeUnmount(() => {
 .strudel-editor {
   box-sizing: border-box;
   height: var(--strudel-editor-height, 100dvh);
-  padding-inline: var(--spacing-4);
   padding-bottom: var(--spacing-4);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'code';
-  gap: var(--spacing-4);
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'top top'
+    'rail code';
+  column-gap: var(--spacing-4);
 }
 
 .strudel-editor--drawer-open {
-  grid-template-columns: minmax(0, 1fr) clamp(18rem, 28vw, 26rem);
-  grid-template-areas: 'code drawer';
+  grid-template-columns: max-content minmax(0, 1fr) clamp(18rem, 28vw, 26rem);
+  grid-template-areas:
+    'top top top'
+    'rail code drawer';
+}
+
+.strudel-editor__top-bar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-4);
+  border-bottom: var(--spacing-px) solid var(--color-border);
+}
+
+.strudel-editor__brand {
+  font-weight: 700;
+}
+
+.strudel-editor__export-action {
+  margin-left: auto;
 }
 
 .strudel-editor__code {
@@ -895,7 +966,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--spacing-2);
   min-height: 0;
-  padding-top: var(--spacing-4);
+  padding: var(--spacing-4) var(--spacing-4) 0 0;
 }
 
 .strudel-editor__code-editor {
@@ -913,25 +984,33 @@ onBeforeUnmount(() => {
 
 /*
  * On a phone the editor fills the screen; an open drawer stacks below it, and only then does
- * the editor give up height so the drawer can be scrolled to. The tool row moves to the bottom
- * with it, within thumb reach.
+ * the editor give up height so the drawer can be scrolled to. The rail becomes a bar at the
+ * bottom, within thumb reach, with icons only.
  */
 @media (width <= 900px) {
-  .strudel-editor__code-header {
-    order: 1;
-  }
-
   .strudel-editor {
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'top'
+      'code'
+      'rail';
+    column-gap: 0;
   }
 
   .strudel-editor--drawer-open {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 70dvh max-content;
+    grid-template-rows: auto 70dvh max-content auto;
     grid-template-areas:
+      'top'
       'code'
-      'drawer';
+      'drawer'
+      'rail';
     overflow-y: auto;
+  }
+
+  .strudel-editor__code {
+    padding-inline: var(--spacing-4);
   }
 }
 
@@ -949,10 +1028,23 @@ onBeforeUnmount(() => {
 }
 
 .strudel-editor__toolbar {
+  grid-area: rail;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: var(--spacing-1);
+  min-height: 0;
+  padding: var(--spacing-3) var(--spacing-2) var(--spacing-3) var(--spacing-4);
+  overflow-y: auto;
+  border-right: var(--spacing-px) solid var(--color-border);
+}
+
+.strudel-editor__tool {
+  justify-content: flex-start;
+  gap: var(--spacing-2);
+}
+
+.strudel-editor__tool-label {
+  font-size: var(--font-size-sm);
 }
 
 .strudel-editor__mode {
@@ -960,7 +1052,7 @@ onBeforeUnmount(() => {
 }
 
 .strudel-editor__tool-group {
-  margin-inline: var(--spacing-2) var(--spacing-1);
+  margin: var(--spacing-3) var(--spacing-2) var(--spacing-1);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-xs);
   font-weight: 600;
@@ -969,27 +1061,33 @@ onBeforeUnmount(() => {
 }
 
 .strudel-editor__tool-group:first-child {
-  margin-inline-start: 0;
+  margin-top: 0;
 }
 
-/*
- * A 375px phone leaves 343px: nine 2rem tools and the mode toggle fit on one bar only with the
- * gaps closed and the Sounds browser left to wider screens.
- */
-@media (width <= 480px) {
-  .strudel-editor__code-header {
-    gap: var(--spacing-1);
-  }
-
+@media (width <= 900px) {
   .strudel-editor__toolbar {
-    gap: var(--spacing-px);
+    flex-direction: row;
+    justify-content: space-around;
+    padding: var(--spacing-1) var(--spacing-2);
+    border-top: var(--spacing-px) solid var(--color-border);
+    border-right: 0;
   }
 
-  .strudel-editor__tool--wide-only {
+  .strudel-editor__tool-group,
+  .strudel-editor__tool-label {
     display: none;
   }
 
-  .strudel-editor__tool-group {
+  .strudel-editor__tool {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 0;
+  }
+}
+
+@media (width <= 480px) {
+  .strudel-editor__tool--wide-only {
     display: none;
   }
 }
@@ -1000,7 +1098,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  margin-top: var(--spacing-4);
+  margin: var(--spacing-4) var(--spacing-4) 0 0;
   overflow: hidden;
 }
 

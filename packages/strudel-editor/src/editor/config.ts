@@ -500,7 +500,8 @@ export const TRANSCRIPTION_STAGE_LABELS: Record<TranscriptionStage, string> = {
 export const SECONDS_PER_MINUTE = 60
 
 /** strudel.cc's own colours, applied to the editor alone rather than the page. */
-export const STRUDEL_EDITOR_THEME = 'strudelTheme'
+export const STRUDEL_EDITOR_DARK_THEME = 'strudelTheme'
+export const STRUDEL_EDITOR_LIGHT_THEME = 'githubLight'
 export const STRUDEL_EDITOR_ARIA_LABEL = 'Live code pattern'
 /** Seconds of pattern either side of now that pianoroll and scope painters see. */
 export const STRUDEL_DRAW_TIME: [number, number] = [-2, 2]

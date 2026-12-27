@@ -732,18 +732,21 @@ onBeforeUnmount(() => {
         @skip="onSkipRequested"
         @update:loop-enabled="loopEnabled = $event"
         @update:volume="volume = $event"
-      />
-      <span class="strudel-editor__tempo" title="Tempo">{{ tempoBeatsPerMinute }} BPM</span>
-      <slot name="actions" />
-      <Button
-        class="strudel-editor__export-action"
-        size="sm"
-        title="Export"
-        aria-label="Export"
-        @click="openExport"
       >
-        Export
-      </Button>
+        <span class="strudel-editor__tempo" title="Tempo">{{ tempoBeatsPerMinute }} BPM</span>
+      </TransportControls>
+      <div class="strudel-editor__top-bar-end">
+        <slot name="actions" />
+        <Button
+          class="strudel-editor__export-action"
+          size="sm"
+          title="Export"
+          aria-label="Export"
+          @click="openExport"
+        >
+          Export
+        </Button>
+      </div>
     </header>
 
     <nav class="strudel-editor__toolbar" role="toolbar" aria-label="Editor tools">
@@ -1056,7 +1059,8 @@ onBeforeUnmount(() => {
 
 .strudel-editor__top-bar {
   grid-area: top;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: var(--spacing-3);
   padding: var(--spacing-2) var(--spacing-4);
@@ -1075,8 +1079,11 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 
-.strudel-editor__export-action {
-  margin-left: auto;
+.strudel-editor__top-bar-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
 }
 
 .strudel-editor__code {

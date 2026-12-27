@@ -53,3 +53,8 @@ export { default as StrudelFlowSheet } from './components/notation/StrudelFlowSh
 export { default as StrudelFlowPianoRoll } from './components/notation/StrudelFlowPianoRoll.vue'
 export { default as StrudelFlowNoteNames } from './components/notation/StrudelFlowNoteNames.vue'
 export { default as StrudelFlowRadialMenu } from './components/StrudelFlowRadialMenu.vue'
+export * from './machines/types'
+export * from './machines/builtInMachines'
+export * from './machines/compileMachine'
+export * from './machines/machineCurve'
+export * from './machines/validateMachine'

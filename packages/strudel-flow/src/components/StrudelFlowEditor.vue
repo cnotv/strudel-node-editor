@@ -17,6 +17,7 @@ import StrudelFlowRadialMenu from './StrudelFlowRadialMenu.vue'
 import StrudelFlowToolbar from './StrudelFlowToolbar.vue'
 import { getStrudelFlowVisualizerWidgetIds } from '../compileStrudelFlow'
 import { STRUDEL_FLOW_REFERENCE } from '../config'
+import { STRUDEL_FLOW_PART_GROUPS } from './partGroupsKey'
 import { STRUDEL_FLOW_OVERLAY_TARGET } from './overlayTargetKey'
 import { STRUDEL_FLOW_PREVIEW_SOUND } from './previewSoundKey'
 import { STRUDEL_FLOW_VISUALIZER_WIDGET_IDS } from './visualizerWidgetIdsKey'
@@ -69,6 +70,7 @@ const emit = defineEmits<{
 
 const openGroupIds = ref<string[]>([])
 const partGroups = computed(() => findStrudelFlowPartGroups(props.nodes, props.edges))
+provide(STRUDEL_FLOW_PART_GROUPS, partGroups)
 const folded = computed(() =>
   foldStrudelFlowPartGroups(props.nodes, props.edges, partGroups.value, openGroupIds.value)
 )

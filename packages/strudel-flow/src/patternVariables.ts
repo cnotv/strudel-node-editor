@@ -234,22 +234,40 @@ export const splitStrudelFlowArrangeSection = (
   section: string,
   variables: Map<string, string>
 ): StrudelFlowArrangeElement[] => {
-  const split = (expression: string, depth: number): StrudelFlowArrangeElement[] => {
+  // The calls a section chains on are carried apart from a part's own code, so one part that
+  // different sections shape differently stays one part.
+  const split = (
+    expression: string,
+    sectionCalls: string,
+    depth: number,
+    outerName?: string
+  ): StrudelFlowArrangeElement[] => {
     const [head = '', ...chained] = splitTopLevel(expression.trim(), '.')
+    const calls = `${chainText(chained)}${sectionCalls}`
     const stacked = STACK_PATTERN.exec(head.trim())?.[1]
     if (stacked !== undefined && depth <= MAX_DEPTH) {
       return splitTopLevel(stacked, ',').flatMap((element) =>
-        split(`${element.trim()}${chainText(chained)}`, depth + 1)
+        split(element.trim(), calls, depth + 1, outerName)
       )
     }
     const name = head.trim()
     if (!IDENTIFIER_PATTERN.test(name)) {
-      return [{ pattern: expression.trim(), calls: '' }]
+      return [{ pattern: expression.trim(), calls: sectionCalls, name: outerName }]
     }
-    const declared = resolveDeclaredExpression(name, variables, 0)
-    return STACK_PATTERN.test(declared) && depth <= MAX_DEPTH
-      ? split(`${declared}${chainText(chained)}`, depth + 1)
-      : [{ pattern: declared, calls: chainText(chained), name }]
+    return splitName(name, calls, depth, outerName)
   }
-  return split(section, 0)
+  const splitName = (
+    name: string,
+    calls: string,
+    depth: number,
+    outerName?: string
+  ): StrudelFlowArrangeElement[] => {
+    const declared = resolveDeclaredExpression(name, variables, 0)
+    if (!STACK_PATTERN.test(declared) || depth > MAX_DEPTH) {
+      return [{ pattern: declared, calls, name: outerName ?? name }]
+    }
+    // The section's own name, such as intro, is not a part; a stack named inside one, such as piano, is.
+    return split(declared, calls, depth + 1, outerName ?? (depth > 0 ? name : undefined))
+  }
+  return split(section, '', 0)
 }

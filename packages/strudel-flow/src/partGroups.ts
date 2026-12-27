@@ -24,8 +24,15 @@ const collectSources = (nodeId: string, edges: StrudelFlowEdge[], members: strin
 const collectMembers = (tailId: string, edges: StrudelFlowEdge[]): string[] =>
   collectSources(tailId, edges, [tailId])
 
-const nameOf = (node: StrudelFlowNode, name: string | undefined): string =>
-  name !== undefined && name !== '' ? name : getStrudelFlowNodeDefinition(node.data).title
+const nameParts = (declared: string[], fallbacks: string[]): string[] =>
+  fallbacks.map((fallback, index) => {
+    const name = declared[index]
+    const base = name !== undefined && name !== '' ? name : fallback
+    const earlier = fallbacks
+      .slice(0, index)
+      .filter((_, otherIndex) => (declared[otherIndex] || fallbacks[otherIndex]) === base).length
+    return earlier === 0 ? base : `${base} ${earlier + 1}`
+  })
 
 /**
  * Finds the nodes that make each part of an arrangement, in lane order.
@@ -45,19 +52,25 @@ export const findStrudelFlowPartGroups = (
           nodes.filter((node) => node.id === edge.source)
         )
       )
-      const names = arrange.data.kind === 'arrange' ? (arrange.data.partNames ?? []) : []
-      return tails.map((tail, index) => {
+      const declared = arrange.data.kind === 'arrange' ? (arrange.data.partNames ?? []) : []
+      const parts = tails.map((tail) => {
         const memberIds = collectMembers(tail.id, edges)
-        const members = nodes.filter((node) => memberIds.includes(node.id))
         return {
-          id: `part-${arrange.id}-${index}`,
-          name: nameOf(tail, names.length === tails.length ? names[index] : undefined),
           tailId: tail.id,
-          arrangeId: arrange.id,
           memberIds,
-          titles: orderStrudelFlowArrangeParts(members).map(
-            (member) => getStrudelFlowNodeDefinition(member.data).title
-          )
+          titles: orderStrudelFlowArrangeParts(
+            nodes.filter((node) => memberIds.includes(node.id))
+          ).map((member) => getStrudelFlowNodeDefinition(member.data).title)
         }
       })
+      const names = nameParts(
+        declared.length === parts.length ? declared : [],
+        parts.map(({ titles }) => titles[0] ?? '')
+      )
+      return parts.map((part, index) => ({
+        ...part,
+        id: `part-${arrange.id}-${index}`,
+        name: names[index],
+        arrangeId: arrange.id
+      }))
     })

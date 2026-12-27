@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { useNodeId, useVueFlow } from '@vue-flow/core'
 import {
   findStrudelFlowArrangeCell,
@@ -10,6 +10,7 @@ import {
 import { STRUDEL_FLOW_MAX_ARRANGE_CYCLES } from '../../config'
 import { getStrudelFlowNodeDefinition } from '../../nodeDefinitions'
 import type { StrudelFlowArrangeData, StrudelFlowNode } from '../../types'
+import { STRUDEL_FLOW_PART_GROUPS } from '../partGroupsKey'
 import StrudelFlowStepper from './StrudelFlowStepper.vue'
 
 const CYCLES_PER_RULER_MARK = 4
@@ -23,6 +24,7 @@ const emit = defineEmits<{
 }>()
 
 const nodeId = useNodeId()
+const partGroups = inject(STRUDEL_FLOW_PART_GROUPS, null)
 const { getEdges, getNodes } = useVueFlow()
 
 // A part is named for the instrument that starts its chain, not the effect that ends it.
@@ -44,10 +46,12 @@ const parts = computed(() => {
   const ordered = orderStrudelFlowArrangeParts(
     getNodes.value.filter((node): node is StrudelFlowNode => sourceIds.has(node.id))
   )
-  const names = props.data.partNames ?? []
+  const names = (partGroups?.value ?? [])
+    .filter((group) => group.arrangeId === nodeId)
+    .map((group) => group.name)
   return ordered.map((node, index) => ({
     label:
-      names.length === ordered.length && names[index] !== ''
+      names.length === ordered.length
         ? names[index]
         : `${index + 1}. ${getStrudelFlowNodeDefinition(instrumentOf(node).data).title}`
   }))

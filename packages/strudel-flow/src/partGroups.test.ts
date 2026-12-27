@@ -45,4 +45,22 @@ describe('findStrudelFlowPartGroups', () => {
     // Assert
     expect(groups).toEqual([])
   })
+
+  it('names the parts of a stack declared once after that stack, and numbers a repeat', () => {
+    // Arrange
+    const patch = parseStrudelFlowCode(
+      [
+        'const hook = n("0 1").s("piano")',
+        'const keys = stack(hook.gain(.5), note("c e").s("piano"))',
+        'const kick = s("bd*4")',
+        '$: arrange([4, stack(kick, keys)])'
+      ].join('\n')
+    )
+
+    // Act
+    const groups = findStrudelFlowPartGroups(patch?.nodes ?? [], patch?.edges ?? [])
+
+    // Assert
+    expect(groups.map((group) => group.name)).toEqual(['kick', 'keys', 'keys 2'])
+  })
 })

@@ -3,7 +3,7 @@ import {
   findStrudelFlowLaneNodeId,
   getStrudelFlowNodeDefinition,
   isStrudelFlowDataMuted,
-  isStrudelFlowInstrumentKind,
+  isStrudelFlowInstrument,
   isStrudelFlowSoloed
 } from '@webgamekit/strudel-flow'
 import type { StrudelFlowEdge, StrudelFlowNode } from '@webgamekit/strudel-flow'
@@ -95,7 +95,7 @@ export const attachLaneControls = (
   return nodes
     .filter(
       (node) =>
-        isStrudelFlowInstrumentKind(node.data.kind) &&
+        isStrudelFlowInstrument(node.data) &&
         isStrudelFlowDataMuted(node.data) &&
         !shownIds.includes(node.id)
     )

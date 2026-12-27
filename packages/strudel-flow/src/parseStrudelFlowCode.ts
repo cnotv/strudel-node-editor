@@ -29,7 +29,7 @@ import { createStrudelFlowMachineData } from './machines/machineNodeData'
 import {
   createStrudelFlowDrumRow,
   createStrudelFlowNodeData,
-  isStrudelFlowInstrumentKind
+  isStrudelFlowInstrument
 } from './nodeDefaults'
 import {
   inlineStrudelFlowArrangeParts,
@@ -365,7 +365,7 @@ const codeInstrument = (code: string): StrudelFlowNodeData => ({
 })
 
 const withMuted = (data: StrudelFlowNodeData, muted: boolean): StrudelFlowNodeData =>
-  muted && isStrudelFlowInstrumentKind(data.kind) ? Object.assign({}, data, { muted: true }) : data
+  muted && isStrudelFlowInstrument(data) ? Object.assign({}, data, { muted: true }) : data
 
 const instrumentBranch = (instrument: StrudelFlowNodeData): Branch => ({
   instruments: [instrument],

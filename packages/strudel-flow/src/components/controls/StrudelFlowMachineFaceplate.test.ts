@@ -73,4 +73,41 @@ describe('StrudelFlowMachineFaceplate', () => {
     // Assert
     expect(positions).toEqual([0, 0.25, 1])
   })
+
+  it('draws a row of step buttons for each sequencer row', () => {
+    // Arrange / Act
+    const wrapper = mountFaceplate('drum-machine', { tone: 12000, level: 0.9 })
+
+    // Assert
+    expect(wrapper.findAll('.strudel-flow-machine__row')).toHaveLength(4)
+    expect(wrapper.findAll('.strudel-flow-machine__step')).toHaveLength(64)
+    expect(wrapper.find('[aria-label="Kick step 1, bd"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('[aria-label="Kick step 2, off"]').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('turns a step on when it is pressed', async () => {
+    // Arrange
+    const wrapper = mountFaceplate('drum-machine', {})
+
+    // Act
+    await wrapper.get('[aria-label="Clap step 1, off"]').trigger('click')
+
+    // Assert
+    expect(wrapper.emitted('change')).toEqual([['clap.0', 1]])
+  })
+
+  it('cycles a bass step through its low and high note', async () => {
+    // Arrange
+    const wrapper = mountFaceplate('acid-bass', { 'bass.1': 1 })
+
+    // Act
+    await wrapper.get('[aria-label="Bass step 2, c2"]').trigger('click')
+
+    // Assert
+    expect(wrapper.emitted('change')).toEqual([['bass.1', 2]])
+  })
+
+  it('leaves a filter faceplate without steps', () => {
+    expect(mountFaceplate('filter', {}).find('.strudel-flow-machine__steps').exists()).toBe(false)
+  })
 })

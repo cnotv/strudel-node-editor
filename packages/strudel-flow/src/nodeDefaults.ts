@@ -6,6 +6,7 @@ import {
   STRUDEL_FLOW_PAD_STEP_COUNT,
   STRUDEL_FLOW_STEP_COUNT
 } from './config'
+import { findBuiltInMachineOrNull } from './machines/findMachine'
 import { createStrudelFlowMachineData } from './machines/machineNodeData'
 import type {
   StrudelFlowChordsData,
@@ -248,12 +249,15 @@ export const createStrudelFlowNodeData = (kind: StrudelFlowNodeKind): StrudelFlo
   NODE_DATA_FACTORIES[kind]()
 
 /**
- * Whether a node kind starts a pattern rather than transforming one.
- * @param kind - the node kind
+ * Whether a node starts a pattern rather than transforming one. A machine does when it plays its
+ * own steps.
+ * @param data - the node's data
  * @returns true for an instrument
  */
-export const isStrudelFlowInstrumentKind = (kind: StrudelFlowNodeKind): boolean =>
-  INSTRUMENT_KINDS.includes(kind)
+export const isStrudelFlowInstrument = (data: StrudelFlowNodeData): boolean =>
+  data.kind === 'machine'
+    ? findBuiltInMachineOrNull(data.machineId)?.category === 'instrument'
+    : INSTRUMENT_KINDS.includes(data.kind)
 
 /**
  * Whether a function takes whole patterns as arguments, like `stack`, instead of chaining on one.
@@ -271,16 +275,7 @@ export const isStrudelFlowCombinerName = (name: string): boolean =>
  * @returns true when the node writes a call with nothing chained in front of it
  */
 export const isStrudelFlowSourceNode = (node: StrudelFlowNode, edges: StrudelFlowEdge[]): boolean =>
-  isStrudelFlowInstrumentKind(node.data.kind) ||
+  isStrudelFlowInstrument(node.data) ||
   (node.data.kind === 'function' &&
     !isStrudelFlowCombinerName(node.data.name) &&
     !edges.some((edge) => edge.target === node.id))
-
-/**
- * Whether a node kind transforms an incoming pattern. Sounds count: a voice reshapes the notes
- * it is given rather than starting a pattern.
- * @param kind - the node kind
- * @returns true for an effect or a sound
- */
-export const isStrudelFlowEffectKind = (kind: StrudelFlowNodeKind): boolean =>
-  !INSTRUMENT_KINDS.includes(kind)

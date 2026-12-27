@@ -399,4 +399,19 @@ describe('combiner function nodes', () => {
     // Assert
     expect(code).toContain(expected)
   })
+
+  it('plays a drum machine on its own and filters it through a cabled Filter', () => {
+    // Arrange
+    const nodes = [
+      createNode('drums', createStrudelFlowMachineData('drum-machine')),
+      createNode('filter', createStrudelFlowMachineData('filter'))
+    ]
+
+    // Act
+    const { code } = compile(nodes, [createEdge('drums', 'filter')])
+
+    // Assert
+    expect(code).toContain('stack(s("bd ~ ~ ~ bd')
+    expect(code).toContain('.lpf(12000).gain(0.9).lpf(1500).lpq(1)')
+  })
 })

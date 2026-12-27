@@ -1,7 +1,7 @@
 import { STRUDEL_FLOW_WIDGET_ID_PREFIX } from './config'
 import {
   isStrudelFlowCombinerName,
-  isStrudelFlowInstrumentKind,
+  isStrudelFlowInstrument,
   isStrudelFlowSourceNode
 } from './nodeDefaults'
 import { orderStrudelFlowArrangeParts, writeStrudelFlowArrange } from './arrangeGrid'
@@ -129,7 +129,7 @@ const findEffectIntoInstrument = (
 ): StrudelFlowEdge | undefined =>
   edges.find((edge) => {
     const target = nodesById.get(edge.target)
-    return target !== undefined && isStrudelFlowInstrumentKind(target.data.kind)
+    return target !== undefined && isStrudelFlowInstrument(target.data)
   })
 
 const isMuted = (node: StrudelFlowNode): boolean => 'muted' in node.data && node.data.muted === true

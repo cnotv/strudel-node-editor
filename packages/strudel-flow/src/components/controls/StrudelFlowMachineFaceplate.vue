@@ -5,7 +5,17 @@ import {
   machineValueToPosition,
   snapMachineValue
 } from '../../machines/machineCurve'
-import type { MachineControl, MachineDefinition, MachineValues } from '../../machines/types'
+import {
+  machineStepKey,
+  nextMachineStepState,
+  readMachineRowSteps
+} from '../../machines/machineSteps'
+import type {
+  MachineControl,
+  MachineDefinition,
+  MachineSequencerRow,
+  MachineValues
+} from '../../machines/types'
 
 const props = defineProps<{
   definition: MachineDefinition
@@ -19,6 +29,7 @@ const emit = defineEmits<{
 const KNOB_START_ANGLE = -135
 const KNOB_ANGLE_RANGE = 270
 const KNOB_POSITION_STEPS = 1000
+const STEPS_PER_GROUP = 4
 
 const readValue = (control: MachineControl): number =>
   props.values[control.id] ?? control.defaultValue
@@ -37,11 +48,39 @@ const onKnobInput = (control: MachineControl, event: Event): void => {
     emit('change', control.id, snapMachineValue(control, value))
   }
 }
+
+const readRowSteps = (row: MachineSequencerRow): number[] =>
+  readMachineRowSteps(row, props.definition.sequencer?.stepCount ?? 0, props.values)
+
+const onStepPress = (row: MachineSequencerRow, stepIndex: number, currentState: number): void => {
+  emit('change', machineStepKey(row.id, stepIndex), nextMachineStepState(row, currentState))
+}
+
+const describeStep = (row: MachineSequencerRow, stepIndex: number, state: number): string =>
+  `${row.label} step ${stepIndex + 1}, ${state === 0 ? 'off' : (row.tokens[state - 1] ?? 'on')}`
 </script>
 
 <template>
   <div :class="['strudel-flow-machine', `strudel-flow-machine--${definition.finish}`]">
     <p class="strudel-flow-machine__name">{{ definition.name }}</p>
+    <section v-if="definition.sequencer" class="strudel-flow-machine__steps">
+      <div v-for="row in definition.sequencer.rows" :key="row.id" class="strudel-flow-machine__row">
+        <span class="strudel-flow-machine__label">{{ row.label }}</span>
+        <button
+          v-for="(state, stepIndex) in readRowSteps(row)"
+          :key="stepIndex"
+          type="button"
+          :class="[
+            'strudel-flow-machine__step',
+            `strudel-flow-machine__step--${state}`,
+            { 'strudel-flow-machine__step--group-start': stepIndex % STEPS_PER_GROUP === 0 }
+          ]"
+          :aria-pressed="state !== 0"
+          :aria-label="describeStep(row, stepIndex, state)"
+          @click="onStepPress(row, stepIndex, state)"
+        />
+      </div>
+    </section>
     <section
       v-for="section in definition.sections"
       :key="section.title"

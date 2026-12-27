@@ -67,4 +67,42 @@ describe('compileMachinePattern', () => {
     // Assert
     expect(machineCode).toBe(expectedCode)
   })
+
+  it('plays a drum machine on its default pattern, ignoring any input', () => {
+    // Arrange / Act
+    const drumCode = compileMachinePattern(findMachine('drum-machine'), {}, '')
+
+    // Assert
+    expect(drumCode).toBe(
+      'stack(' +
+        's("bd ~ ~ ~ bd ~ ~ ~ bd ~ ~ ~ bd ~ ~ ~"), ' +
+        's("~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~"), ' +
+        's("hh ~ hh ~ hh ~ hh ~ hh ~ hh ~ hh ~ hh ~"), ' +
+        's("~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ cp")' +
+        ').lpf(12000).gain(0.9)'
+    )
+  })
+
+  it('writes the steps a user switched on', () => {
+    // Arrange
+    const values = { 'kick.0': 0, 'kick.1': 1, 'snare.4': 0, 'snare.5': 1 }
+
+    // Act
+    const drumCode = compileMachinePattern(findMachine('drum-machine'), values, '')
+
+    // Assert
+    expect(drumCode).toContain('s("~ bd ~ ~ bd ~ ~ ~ bd ~ ~ ~ bd ~ ~ ~")')
+    expect(drumCode).toContain('s("~ ~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ sd ~ ~ ~")')
+  })
+
+  it('writes a bass line as notes through its sound, then its knobs', () => {
+    // Arrange / Act
+    const bassCode = compileMachinePattern(findMachine('acid-bass'), { 'bass.1': 2 }, '')
+
+    // Assert
+    expect(bassCode).toBe(
+      'note("c2 c3 c2 c2 ~ c2 ~ c3 c2 ~ c2 ~ c3 ~ c2 ~").s("sawtooth")' +
+        '.lpf(700).lpq(12).release(0.15).gain(0.8)'
+    )
+  })
 })

@@ -90,3 +90,27 @@ describe('migrateLegacyMachineNode', () => {
     expect(migrated).toBe(stored)
   })
 })
+
+describe('machine nodes with steps', () => {
+  it('starts a drum machine on its default pattern as well as its knobs', () => {
+    // Arrange / Act
+    const data = createStrudelFlowMachineData('drum-machine')
+
+    // Assert
+    expect(data.values).toMatchObject({ tone: 12000, level: 0.9, 'kick.0': 1, 'kick.1': 0 })
+    expect(Object.keys(data.values)).toHaveLength(2 + 4 * 16)
+  })
+
+  it('keeps stored steps and repairs a stored step that is out of range', () => {
+    // Arrange
+    const stored = { machineId: 'acid-bass', values: { 'bass.0': 0, 'bass.1': 9, 'bass.2': 'x' } }
+
+    // Act
+    const data = readStrudelFlowMachineData(stored)
+
+    // Assert
+    expect(data?.values['bass.0']).toBe(0)
+    expect(data?.values['bass.1']).toBe(2)
+    expect(data?.values['bass.2']).toBe(1)
+  })
+})

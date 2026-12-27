@@ -26,7 +26,7 @@ import StrudelFlowVisualizerControls from './controls/StrudelFlowVisualizerContr
 import StrudelFlowVisualPreview from './controls/StrudelFlowVisualPreview.vue'
 import StrudelFlowSpaceControls from './controls/StrudelFlowSpaceControls.vue'
 import StrudelFlowVoiceControls from './controls/StrudelFlowVoiceControls.vue'
-import { isStrudelFlowInstrumentKind } from '../nodeDefaults'
+import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { getStrudelFlowNodeDefinition } from '../nodeDefinitions'
 import { generateStrudelFlowNodePattern } from '../nodePatterns'
 import { STRUDEL_FLOW_VISUALIZER_WIDGET_IDS } from './visualizerWidgetIdsKey'
@@ -93,7 +93,7 @@ const controlProperties = computed(() => {
 })
 const visualizerWidgetIds = inject(STRUDEL_FLOW_VISUALIZER_WIDGET_IDS, null)
 const visualWidgetId = computed(() => visualizerWidgetIds?.value[props.id] ?? null)
-const isInstrument = computed(() => isStrudelFlowInstrumentKind(props.data.kind))
+const isInstrument = computed(() => isStrudelFlowInstrument(props.data))
 const isMuted = computed(() => isStrudelFlowDataMuted(props.data))
 const canSolo = computed(() => isInstrument.value || props.data.kind === 'voice')
 const inputLabel = computed(() => `${title.value} pattern input`)

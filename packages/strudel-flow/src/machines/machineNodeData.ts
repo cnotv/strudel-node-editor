@@ -1,18 +1,41 @@
 import { isStoredRecord, readStoredNumber } from '../readStoredValue'
 import { findBuiltInMachine, findBuiltInMachineOrNull } from './findMachine'
+import { machineStepKey, readMachineRowSteps } from './machineSteps'
 import type { StrudelFlowMachineData } from '../types'
 import type { MachineDefinition, MachineValues } from './types'
 
+const readStepValues = (
+  definition: MachineDefinition,
+  storedValues: MachineValues
+): MachineValues =>
+  definition.sequencer === undefined
+    ? {}
+    : Object.fromEntries(
+        definition.sequencer.rows.flatMap((row) =>
+          readMachineRowSteps(row, definition.sequencer?.stepCount ?? 0, storedValues).map(
+            (state, stepIndex) => [machineStepKey(row.id, stepIndex), state]
+          )
+        )
+      )
+
 const readControlValues = (definition: MachineDefinition, stored: unknown): MachineValues => {
   const storedValues = isStoredRecord(stored) ? stored : {}
-  return Object.fromEntries(
-    definition.sections
-      .flatMap((section) => section.controls)
-      .map((control) => [
-        control.id,
-        readStoredNumber(storedValues[control.id], control.defaultValue, control.min, control.max)
-      ])
+  const storedNumbers: MachineValues = Object.fromEntries(
+    Object.entries(storedValues).flatMap(([key, value]) =>
+      typeof value === 'number' ? [[key, value]] : []
+    )
   )
+  return {
+    ...Object.fromEntries(
+      definition.sections
+        .flatMap((section) => section.controls)
+        .map((control) => [
+          control.id,
+          readStoredNumber(storedValues[control.id], control.defaultValue, control.min, control.max)
+        ])
+    ),
+    ...readStepValues(definition, storedNumbers)
+  }
 }
 
 /**

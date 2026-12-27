@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canConnectStrudelFlowNodes, canUseStrudelFlowConnection } from './connections'
 import { createStrudelFlowNodeData } from './nodeDefaults'
+import { createStrudelFlowMachineData } from './machines/machineNodeData'
 import type {
   StrudelFlowEdge,
   StrudelFlowNode,
@@ -159,5 +160,17 @@ describe('canUseStrudelFlowConnection', () => {
 
     // Assert
     expect(keepsEdge).toBe(true)
+  })
+
+  it('treats an instrument machine as a source that takes no cable', () => {
+    // Arrange
+    const nodes = [
+      createNode('drums', createStrudelFlowMachineData('drum-machine')),
+      createNode('filter', createStrudelFlowMachineData('filter'))
+    ]
+
+    // Act / Assert
+    expect(canConnectStrudelFlowNodes('drums', 'filter', nodes, [])).toBe(true)
+    expect(canConnectStrudelFlowNodes('filter', 'drums', nodes, [])).toBe(false)
   })
 })

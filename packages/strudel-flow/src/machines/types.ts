@@ -18,6 +18,27 @@ export type MachineControl = {
   curve: MachineCurve
 }
 
+/**
+ * One line of a step sequencer. A step holds 0 for silent, or the 1-based position of the token it
+ * plays, so a drum row has one token and a bass row can have a low and a high note.
+ */
+export type MachineSequencerRow = {
+  id: string
+  label: string
+  /** The Strudel function the row's steps are written into, such as s or note. */
+  functionName: string
+  /** What each non-zero step writes into the pattern, such as bd or c2. */
+  tokens: string[]
+  /** The sound a note row plays through, chained as .s(sound). */
+  sound?: string
+  defaultSteps: number[]
+}
+
+export type MachineSequencer = {
+  stepCount: number
+  rows: MachineSequencerRow[]
+}
+
 export type MachineSection = {
   title: string
   controls: MachineControl[]
@@ -30,6 +51,8 @@ export type MachineDefinition = {
   category: MachineCategory
   finish: MachineFinish
   sections: MachineSection[]
+  /** Present on a machine that plays its own pattern instead of reshaping one cabled in. */
+  sequencer?: MachineSequencer
 }
 
 /** A machine's knob positions, by control id. */

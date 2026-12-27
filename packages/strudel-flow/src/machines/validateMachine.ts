@@ -7,6 +7,7 @@ import type {
   MachineSection,
   MachineValidationResult
 } from './types'
+import { sequencerProblems, toSequencer } from './validateSequencer'
 
 const MACHINE_CATEGORIES: readonly MachineCategory[] = ['instrument', 'effect', 'utility']
 const MACHINE_FINISHES: readonly MachineFinish[] = ['cream', 'metal', 'teal']
@@ -199,7 +200,8 @@ export const validateMachineDefinition = (
   const sections: unknown[] = candidate.sections
   const errors = [
     ...headerProblems(candidate),
-    ...sectionListProblems(sections, knownFunctionNames)
+    ...sectionListProblems(sections, knownFunctionNames),
+    ...sequencerProblems(candidate.sequencer, knownFunctionNames)
   ]
   if (errors.length > 0 || !isCategory(candidate.category) || !isFinish(candidate.finish)) {
     return { ok: false, errors }
@@ -210,7 +212,8 @@ export const validateMachineDefinition = (
     description: String(candidate.description),
     category: candidate.category,
     finish: candidate.finish,
-    sections: sections.filter(isRecord).map(toSection)
+    sections: sections.filter(isRecord).map(toSection),
+    ...(candidate.sequencer === undefined ? {} : { sequencer: toSequencer(candidate.sequencer) })
   }
   return { ok: true, definition }
 }

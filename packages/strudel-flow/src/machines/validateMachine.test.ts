@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { validateMachineDefinition } from './validateMachine'
 import { BUILT_IN_MACHINES } from './builtInMachines'
 
-const knownFunctionNames = new Set(['lpf', 'lpq', 'delay', 'delaytime', 'delayfeedback', 'gain'])
+const knownFunctionNames = new Set([
+  'lpf',
+  'lpq',
+  'delay',
+  'delaytime',
+  'delayfeedback',
+  'gain',
+  'release',
+  's',
+  'note'
+])
 
 const validControl = {
   id: 'cutoff',
@@ -93,6 +103,38 @@ describe('validateMachineDefinition', () => {
       id: `control-${index}`
     }))
     const candidate = { ...machineWith({}), sections: [{ title: 'Many', controls }] }
+
+    // Act
+    const result = validateMachineDefinition(candidate, knownFunctionNames)
+
+    // Assert
+    expect(result.ok).toBe(false)
+  })
+
+  it.each([
+    ['a token that closes the string', { tokens: ['bd")'] }],
+    ['a token with a space', { tokens: ['bd sd'] }],
+    ['a sound with a quote', { sound: 'saw"tooth' }],
+    ['an unknown function', { functionName: 'hush' }],
+    ['a default step beyond the tokens', { defaultSteps: [2] }],
+    ['no tokens', { tokens: [] }]
+  ])('refuses a sequencer row with %s', (_name, change) => {
+    // Arrange
+    const drums = BUILT_IN_MACHINES.find((machine) => machine.id === 'drum-machine')
+    const row = { ...drums?.sequencer?.rows[0], ...change }
+    const candidate = { ...drums, sequencer: { stepCount: 16, rows: [row] } }
+
+    // Act
+    const result = validateMachineDefinition(candidate, knownFunctionNames)
+
+    // Assert
+    expect(result.ok).toBe(false)
+  })
+
+  it('refuses a sequencer with too many steps', () => {
+    // Arrange
+    const drums = BUILT_IN_MACHINES.find((machine) => machine.id === 'drum-machine')
+    const candidate = { ...drums, sequencer: { ...drums?.sequencer, stepCount: 33 } }
 
     // Act
     const result = validateMachineDefinition(candidate, knownFunctionNames)

@@ -141,6 +141,136 @@ export const INSTRUMENT_MACHINES: MachineDefinition[] = [
     ]
   },
   {
+    id: 'piano',
+    name: 'Piano',
+    description: 'A sixteen step piano with clip, room and delay.',
+    category: 'instrument',
+    finish: 'cream',
+    sequencer: {
+      stepCount: 16,
+      rows: [
+        {
+          id: 'keys',
+          label: 'Keys',
+          functionName: 'note',
+          tokens: ['c4', 'e4', 'g4'],
+          sound: 'gm_piano',
+          defaultSteps: [1, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0]
+        }
+      ]
+    },
+    sections: [
+      {
+        title: 'Piano',
+        controls: [
+          {
+            id: 'clip',
+            label: 'Clip',
+            functionName: 'clip',
+            min: 0.1,
+            max: 2,
+            step: 0.01,
+            defaultValue: 0.8,
+            curve: 'linear'
+          },
+          {
+            id: 'room',
+            label: 'Room',
+            functionName: 'room',
+            min: 0,
+            max: 1,
+            step: 0.01,
+            defaultValue: 0.35,
+            curve: 'linear'
+          },
+          {
+            id: 'delay',
+            label: 'Delay',
+            functionName: 'delay',
+            min: 0,
+            max: 1,
+            step: 0.01,
+            defaultValue: 0.3,
+            curve: 'linear'
+          },
+          {
+            id: 'level',
+            label: 'Level',
+            functionName: 'gain',
+            min: 0,
+            max: 1.5,
+            step: 0.01,
+            defaultValue: 0.6,
+            curve: 'linear'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'riser-and-roll',
+    name: 'Riser and roll',
+    description: 'A white noise riser and a snare roll for a build-up.',
+    category: 'instrument',
+    finish: 'teal',
+    sequencer: {
+      stepCount: 16,
+      rows: [
+        {
+          id: 'noise',
+          label: 'Noise',
+          functionName: 's',
+          tokens: ['white'],
+          defaultSteps: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          id: 'roll',
+          label: 'Roll',
+          functionName: 's',
+          tokens: ['sd'],
+          defaultSteps: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+        }
+      ]
+    },
+    sections: [
+      {
+        title: 'Build',
+        controls: [
+          {
+            id: 'highpass',
+            label: 'High-pass',
+            functionName: 'hpf',
+            min: 20,
+            max: 12000,
+            step: 1,
+            defaultValue: 400,
+            curve: 'log'
+          },
+          {
+            id: 'decay',
+            label: 'Decay',
+            functionName: 'decay',
+            min: 0.01,
+            max: 0.5,
+            step: 0.01,
+            defaultValue: 0.08,
+            curve: 'linear'
+          },
+          {
+            id: 'level',
+            label: 'Level',
+            functionName: 'gain',
+            min: 0,
+            max: 1,
+            step: 0.01,
+            defaultValue: 0.2,
+            curve: 'linear'
+          }
+        ]
+      }
+    ]
+  },
+  {
     id: 'poly-synth',
     matchWholeRun: true,
     name: 'Poly synth',

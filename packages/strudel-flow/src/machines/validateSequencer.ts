@@ -6,7 +6,7 @@ const MAX_TOKENS = 4
 const MAX_TEXT_LENGTH = 60
 // A token is written inside the quotes of a mini-notation string, so it may hold only characters
 // that cannot end the string or change how it is read.
-const SAFE_TOKEN = /^[A-Za-z][\d#A-Za-z]{0,11}$/
+const SAFE_TOKEN = /^[A-Za-z][\w#]{0,11}$/
 
 type Candidate = Record<string, unknown>
 

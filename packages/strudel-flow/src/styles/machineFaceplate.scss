@@ -193,3 +193,64 @@
   outline: 2px solid var(--machine-accent);
   outline-offset: 2px;
 }
+
+.strudel-flow-machine__display {
+  width: 100%;
+  height: 3.5rem;
+  border-radius: 0.25rem;
+  background: oklch(24% 0.01 280deg);
+}
+
+.strudel-flow-machine__display polyline {
+  fill: none;
+  stroke: var(--machine-accent);
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.strudel-flow-machine__switches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: var(--spacing-3);
+}
+
+.strudel-flow-machine__switch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.strudel-flow-machine__switch-lever {
+  position: relative;
+  width: 1.1rem;
+  height: 2.2rem;
+  border-radius: 0.55rem;
+  background: var(--machine-knob-dark);
+}
+
+.strudel-flow-machine__switch-lever::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.15rem;
+  bottom: 0.15rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--machine-pointer), var(--machine-knob-light));
+  transition: bottom 0.12s;
+}
+
+.strudel-flow-machine__switch--on .strudel-flow-machine__switch-lever::after {
+  bottom: calc(100% - 0.95rem);
+}
+
+.strudel-flow-machine__switch:focus-visible {
+  outline: 2px solid var(--machine-accent);
+  outline-offset: 2px;
+}

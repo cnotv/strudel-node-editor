@@ -17,12 +17,15 @@ import {
   Music2,
   Piano,
   Plus,
+  LayoutGrid,
   Rows3,
   SlidersHorizontal,
+  SlidersVertical,
   Volume1,
   Wand2,
   Waves,
-  X
+  X,
+  Zap
 } from 'lucide-vue-next'
 import { STRUDEL_FLOW_NODE_DEFINITIONS } from '../nodeDefinitions'
 import { createStrudelFlowMachineData } from '../machines/machineNodeData'
@@ -53,14 +56,10 @@ const NODE_ICONS: Record<StrudelFlowNodeKind, Component> = {
   arrange: markRaw(ListOrdered),
   voice: markRaw(AudioLines),
   machine: markRaw(SlidersHorizontal),
-  space: markRaw(Waves),
-  gain: markRaw(Gauge),
-  level: markRaw(Volume1),
   mask: markRaw(EyeOff),
   struct: markRaw(Rows3),
   slow: markRaw(Hourglass),
   voicing: markRaw(Piano),
-  envelope: markRaw(Activity),
   visualizer: markRaw(AudioWaveform),
   effect: markRaw(Wand2)
 }
@@ -166,7 +165,17 @@ const close = (): void => {
 
 const MACHINE_ICONS: Record<string, Component> = {
   filter: markRaw(SlidersHorizontal),
-  delay: markRaw(Clock)
+  delay: markRaw(Clock),
+  space: markRaw(Waves),
+  gain: markRaw(Gauge),
+  level: markRaw(Volume1),
+  envelope: markRaw(Activity),
+  overdrive: markRaw(Zap),
+  'channel-strip': markRaw(SlidersVertical),
+  'drum-machine': markRaw(Drum),
+  'acid-bass': markRaw(AudioLines),
+  'poly-synth': markRaw(Piano),
+  'sampler-pads': markRaw(LayoutGrid)
 }
 
 const iconFor = (item: StrudelFlowNodeDefinition): Component =>

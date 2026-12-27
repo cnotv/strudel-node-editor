@@ -338,24 +338,19 @@ describe('parseStrudelFlowPatch', () => {
 
     // Assert
     expect(patch?.nodes[0]?.data).toEqual({
-      kind: 'space',
-      room: 1,
-      roomSize: 20,
-      roomFade: 4,
-      roomLowPass: 5000,
-      roomDim: 3000
+      kind: 'machine',
+      machineId: 'space',
+      values: { room: 1, roomSize: 20, roomFade: 4, roomLowPass: 5000, roomDim: 3000 }
     })
     expect(patch?.nodes[1]?.data).toEqual({
-      kind: 'level',
-      pan: 0,
-      postgain: 0.5
+      kind: 'machine',
+      machineId: 'level',
+      values: { pan: 0, postgain: 0.5 }
     })
     expect(patch?.nodes[2]?.data).toEqual({
-      kind: 'envelope',
-      attack: 0,
-      decay: 0.5,
-      sustain: 1,
-      release: 1.5
+      kind: 'machine',
+      machineId: 'envelope',
+      values: { attack: 0, decay: 0.5, sustain: 1, release: 1.5 }
     })
     expect(patch?.nodes[3]?.data).toEqual({
       kind: 'visualizer',

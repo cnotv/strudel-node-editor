@@ -178,22 +178,27 @@ describe('generateStrudelFlowNodePattern', () => {
     [
       'space',
       {
-        kind: 'space' as const,
-        room: 0.4,
-        roomSize: 2,
-        roomFade: 0.5,
-        roomLowPass: 10000,
-        roomDim: 8000
+        kind: 'machine' as const,
+        machineId: 'space',
+        values: { room: 0.4, roomSize: 2, roomFade: 0.5, roomLowPass: 10000, roomDim: 8000 }
       },
       '.room(0.4).roomsize(2).roomfade(0.5).roomlp(10000).roomdim(8000)'
     ],
-    ['gain', { kind: 'gain' as const, gain: 0.8 }, '.gain(0.8)'],
-    ['level', { kind: 'level' as const, pan: 0.5, postgain: 1 }, '.pan(0.5).postgain(1)'],
+    ['gain', { kind: 'machine' as const, machineId: 'gain', values: { gain: 0.8 } }, '.gain(0.8)'],
+    [
+      'level',
+      { kind: 'machine' as const, machineId: 'level', values: { pan: 0.5, postgain: 1 } },
+      '.pan(0.5).postgain(1)'
+    ],
     ['mask', { kind: 'mask' as const, argument: '"<1 0>"' }, '.mask("<1 0>")'],
     ['empty mask', { kind: 'mask' as const, argument: ' ' }, ''],
     [
       'envelope',
-      { kind: 'envelope' as const, attack: 0.1, decay: 0.1, sustain: 0.7, release: 0.2 },
+      {
+        kind: 'machine' as const,
+        machineId: 'envelope',
+        values: { attack: 0.1, decay: 0.1, sustain: 0.7, release: 0.2 }
+      },
       '.attack(0.1).decay(0.1).sustain(0.7).release(0.2)'
     ],
     [

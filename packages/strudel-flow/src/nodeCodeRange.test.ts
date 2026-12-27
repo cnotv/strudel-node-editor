@@ -33,12 +33,12 @@ describe('findStrudelFlowNodeCode', () => {
   it.each([
     ['beats-1', 's("bd*4")'],
     ['beats-2', 's("~ cp ~ cp")'],
-    ['gain-2', 'gain(.3)'],
+    ['machine-2', 'gain(.3)'],
     ['mask-1', 'mask("<1!40 0!8>")'],
     ['mask-2', 'mask(body)'],
     ['visualizer-1', '_punchcard()'],
     ['voice-1', 's("sawtooth")'],
-    ['gain-3', 'gain(.6)']
+    ['machine-4', 'gain(.6)']
   ])('finds the code %s writes in hand-written code', (nodeId, expectedCode) => {
     // Act
     const found = codeOf(SONG, nodeId)
@@ -84,7 +84,7 @@ describe('getStrudelFlowNodeCodeRanges', () => {
     )
     expect(found).toMatchObject({
       'beats-1': 's("bd*4")',
-      'gain-2': 'gain(.3)',
+      'machine-2': 'gain(.3)',
       'mask-2': 'mask(body)',
       'voice-1': 's("sawtooth")'
     })

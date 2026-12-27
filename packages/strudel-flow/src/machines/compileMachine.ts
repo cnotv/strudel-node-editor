@@ -11,8 +11,23 @@ import type {
 const writeControlCall = (control: MachineControl, values: MachineValues): string => {
   const requested = values[control.id] ?? control.defaultValue
   const inRange = Math.min(control.max, Math.max(control.min, requested))
-  return `.${control.functionName}(${formatStrudelFlowNumber(inRange)})`
+  if (control.skipWhenDefault === true && inRange === control.defaultValue) {
+    return ''
+  }
+  const option = control.options?.[Math.round(inRange)]
+  return option === undefined
+    ? `.${control.functionName}(${formatStrudelFlowNumber(inRange)})`
+    : `.${control.functionName}(${JSON.stringify(option)})`
 }
+
+const writeSwitchCalls = (definition: MachineDefinition, values: MachineValues): string =>
+  (definition.switches ?? [])
+    .filter((machineSwitch) => values[machineSwitch.id] === 1)
+    .map(
+      (machineSwitch) =>
+        `.${machineSwitch.functionName}(${formatStrudelFlowNumber(machineSwitch.onValue)})`
+    )
+    .join('')
 
 const SILENT_STEP = '~'
 
@@ -38,9 +53,12 @@ const chainControlCalls = (
   values: MachineValues,
   pattern: string
 ): string =>
-  definition.sections
+  `${definition.sections
     .flatMap((section) => section.controls)
-    .reduce((chained, control) => `${chained}${writeControlCall(control, values)}`, pattern)
+    .reduce(
+      (chained, control) => `${chained}${writeControlCall(control, values)}`,
+      pattern
+    )}${writeSwitchCalls(definition, values)}`
 
 /**
  * Writes the machine's code. An effect chains one call per control onto the incoming pattern, in

@@ -128,33 +128,6 @@ const generateMachinePattern = (
   input: string
 ): string => compileMachinePattern(findBuiltInMachine(data.machineId), data.values, input)
 
-const generateSpacePattern = (
-  data: Extract<StrudelFlowNodeData, { kind: 'space' }>,
-  input: string
-): string =>
-  input.length === 0
-    ? ''
-    : `${input}.room(${formatStrudelFlowNumber(data.room)}).roomsize(${formatStrudelFlowNumber(
-        data.roomSize
-      )}).roomfade(${formatStrudelFlowNumber(data.roomFade)}).roomlp(${formatStrudelFlowNumber(
-        data.roomLowPass
-      )}).roomdim(${formatStrudelFlowNumber(data.roomDim)})`
-
-const generateGainPattern = (
-  data: Extract<StrudelFlowNodeData, { kind: 'gain' }>,
-  input: string
-): string => (input.length === 0 ? '' : `${input}.gain(${formatStrudelFlowNumber(data.gain)})`)
-
-const generateLevelPattern = (
-  data: Extract<StrudelFlowNodeData, { kind: 'level' }>,
-  input: string
-): string =>
-  input.length === 0
-    ? ''
-    : `${input}.pan(${formatStrudelFlowNumber(data.pan)}).postgain(${formatStrudelFlowNumber(
-        data.postgain
-      )})`
-
 // An empty mask lets everything through, so it writes nothing rather than `.mask()`.
 const generateMaskPattern = (
   data: Extract<StrudelFlowNodeData, { kind: 'mask' }>,
@@ -176,18 +149,6 @@ const generateSlowPattern = (
   data: Extract<StrudelFlowNodeData, { kind: 'slow' }>,
   input: string
 ): string => (input.length === 0 ? '' : `${input}.slow(${formatStrudelFlowNumber(data.amount)})`)
-
-const generateEnvelopePattern = (
-  data: Extract<StrudelFlowNodeData, { kind: 'envelope' }>,
-  input: string
-): string =>
-  input.length === 0
-    ? ''
-    : `${input}.attack(${formatStrudelFlowNumber(data.attack)}).decay(${formatStrudelFlowNumber(
-        data.decay
-      )}).sustain(${formatStrudelFlowNumber(data.sustain)}).release(${formatStrudelFlowNumber(
-        data.release
-      )})`
 
 const generateVisualizerPattern = (
   data: Extract<StrudelFlowNodeData, { kind: 'visualizer' }>,
@@ -259,14 +220,10 @@ const PATTERN_GENERATORS: PatternGenerators = {
   arrange: (_data, input) => input,
   voice: generateVoicePattern,
   machine: generateMachinePattern,
-  space: generateSpacePattern,
-  gain: generateGainPattern,
-  level: generateLevelPattern,
   mask: generateMaskPattern,
   struct: generateStructPattern,
   slow: generateSlowPattern,
   voicing: (_data, input) => (input.length === 0 ? '' : `${input}.voicing()`),
-  envelope: generateEnvelopePattern,
   visualizer: generateVisualizerPattern,
   effect: (data, input) => (input.length === 0 ? '' : `${input}${chainCalls(data.calls)}`),
   function: generateFunctionPattern

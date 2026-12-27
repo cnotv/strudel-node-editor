@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { getEnvelopePoints } from '../../envelopeShape'
 import { formatStrudelFlowKnobValue } from '../../nodePatterns'
 import {
   machinePositionToValue,
@@ -14,6 +16,7 @@ import type {
   MachineControl,
   MachineDefinition,
   MachineSequencerRow,
+  MachineSwitch,
   MachineValues
 } from '../../machines/types'
 
@@ -30,6 +33,9 @@ const KNOB_START_ANGLE = -135
 const KNOB_ANGLE_RANGE = 270
 const KNOB_POSITION_STEPS = 1000
 const STEPS_PER_GROUP = 4
+const DISPLAY_WIDTH = 160
+const DISPLAY_HEIGHT = 56
+const DISPLAY_PADDING = 4
 
 const readValue = (control: MachineControl): number =>
   props.values[control.id] ?? control.defaultValue
@@ -58,6 +64,41 @@ const onStepPress = (row: MachineSequencerRow, stepIndex: number, currentState: 
 
 const describeStep = (row: MachineSequencerRow, stepIndex: number, state: number): string =>
   `${row.label} step ${stepIndex + 1}, ${state === 0 ? 'off' : (row.tokens[state - 1] ?? 'on')}`
+
+const readControlValue = (controlId: string): number => {
+  const control = props.definition.sections
+    .flatMap((section) => section.controls)
+    .find((candidate) => candidate.id === controlId)
+  return props.values[controlId] ?? control?.defaultValue ?? 0
+}
+
+const describeValue = (control: MachineControl): string => {
+  const option = control.options?.[Math.round(readValue(control))]
+  return option ?? String(formatStrudelFlowKnobValue(readValue(control)))
+}
+
+const isSwitchOn = (machineSwitch: MachineSwitch): boolean => props.values[machineSwitch.id] === 1
+
+const onSwitchPress = (machineSwitch: MachineSwitch): void => {
+  emit('change', machineSwitch.id, isSwitchOn(machineSwitch) ? 0 : 1)
+}
+
+const displayCurve = computed(() => {
+  const { display } = props.definition
+  if (display === undefined) {
+    return null
+  }
+  const points = getEnvelopePoints({
+    attack: readControlValue(display.attackId),
+    decay: readControlValue(display.decayId),
+    sustain: readControlValue(display.sustainId),
+    release: readControlValue(display.releaseId)
+  }).map(
+    ({ x, y }) =>
+      `${DISPLAY_PADDING + x * (DISPLAY_WIDTH - DISPLAY_PADDING * 2)},${DISPLAY_HEIGHT - DISPLAY_PADDING - y * (DISPLAY_HEIGHT - DISPLAY_PADDING * 2)}`
+  )
+  return points.join(' ')
+})
 </script>
 
 <template>
@@ -81,6 +122,15 @@ const describeStep = (row: MachineSequencerRow, stepIndex: number, state: number
         />
       </div>
     </section>
+    <svg
+      v-if="displayCurve !== null"
+      class="strudel-flow-machine__display"
+      :viewBox="`0 0 ${DISPLAY_WIDTH} ${DISPLAY_HEIGHT}`"
+      role="img"
+      aria-label="Envelope shape"
+    >
+      <polyline :points="displayCurve" />
+    </svg>
     <section
       v-for="section in definition.sections"
       :key="section.title"
@@ -107,16 +157,31 @@ const describeStep = (row: MachineSequencerRow, stepIndex: number, state: number
               :step="1 / KNOB_POSITION_STEPS"
               :value="readPosition(control)"
               :aria-label="control.label"
-              :aria-valuetext="String(formatStrudelFlowKnobValue(readValue(control)))"
+              :aria-valuetext="describeValue(control)"
               @input="onKnobInput(control, $event)"
             />
           </span>
           <span class="strudel-flow-machine__function">{{ control.functionName }}</span>
-          <span class="strudel-flow-machine__value">{{
-            formatStrudelFlowKnobValue(readValue(control))
-          }}</span>
+          <span class="strudel-flow-machine__value">{{ describeValue(control) }}</span>
         </label>
       </div>
     </section>
+    <div v-if="definition.switches" class="strudel-flow-machine__switches">
+      <button
+        v-for="machineSwitch in definition.switches"
+        :key="machineSwitch.id"
+        type="button"
+        :class="[
+          'strudel-flow-machine__switch',
+          { 'strudel-flow-machine__switch--on': isSwitchOn(machineSwitch) }
+        ]"
+        :aria-pressed="isSwitchOn(machineSwitch)"
+        @click="onSwitchPress(machineSwitch)"
+      >
+        <span class="strudel-flow-machine__switch-lever" />
+        <span class="strudel-flow-machine__label">{{ machineSwitch.label }}</span>
+        <span class="strudel-flow-machine__function">{{ machineSwitch.functionName }}</span>
+      </button>
+    </div>
   </div>
 </template>

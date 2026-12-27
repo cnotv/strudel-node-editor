@@ -110,4 +110,38 @@ describe('StrudelFlowMachineFaceplate', () => {
   it('leaves a filter faceplate without steps', () => {
     expect(mountFaceplate('filter', {}).find('.strudel-flow-machine__steps').exists()).toBe(false)
   })
+  it('shows a switch as pressed only while it is on and reports 0 or 1', async () => {
+    // Arrange
+    const wrapper = mountFaceplate('acid-bass', { accent: 0, slide: 1 })
+    const [accentSwitch, slideSwitch] = wrapper.findAll('.strudel-flow-machine__switch')
+
+    // Act
+    await accentSwitch?.trigger('click')
+
+    // Assert
+    expect(accentSwitch?.attributes('aria-pressed')).toBe('false')
+    expect(slideSwitch?.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.emitted('change')).toEqual([['accent', 1]])
+  })
+
+  it('names the chosen option on a selector knob', () => {
+    // Arrange / Act
+    const wrapper = mountFaceplate('poly-synth', { wave: 3 })
+
+    // Assert
+    expect(wrapper.text().toLowerCase()).toContain('square')
+  })
+
+  it('draws the envelope shape on the Envelope faceplate', () => {
+    // Arrange / Act
+    const wrapper = mountFaceplate('envelope', {
+      attack: 0.1,
+      decay: 0.2,
+      sustain: 0.5,
+      release: 0.3
+    })
+
+    // Assert
+    expect(wrapper.find('polyline').exists()).toBe(true)
+  })
 })

@@ -15,10 +15,7 @@ import type {
   StrudelFlowDrumRow,
   StrudelFlowEdge,
   StrudelFlowEffectData,
-  StrudelFlowEnvelopeData,
   StrudelFlowFunctionData,
-  StrudelFlowGainData,
-  StrudelFlowLevelData,
   StrudelFlowMaskData,
   StrudelFlowSlowData,
   StrudelFlowStructData,
@@ -29,7 +26,6 @@ import type {
   StrudelFlowNotesData,
   StrudelFlowPadData,
   StrudelFlowSamplesData,
-  StrudelFlowSpaceData,
   StrudelFlowVisualizerData,
   StrudelFlowVoiceData
 } from './types'
@@ -127,26 +123,6 @@ export const STRUDEL_FLOW_FUNCTION_DEFAULTS: StrudelFlowFunctionData = {
   parameters: [{ kind: 'text', name: 'note', label: 'Note', value: '"c3"' }]
 }
 
-export const STRUDEL_FLOW_SPACE_DEFAULTS: StrudelFlowSpaceData = {
-  kind: 'space',
-  room: 0.4,
-  roomSize: 2,
-  roomFade: 0.5,
-  roomLowPass: 10000,
-  roomDim: 8000
-}
-
-export const STRUDEL_FLOW_GAIN_DEFAULTS: StrudelFlowGainData = {
-  kind: 'gain',
-  gain: 1
-}
-
-export const STRUDEL_FLOW_LEVEL_DEFAULTS: StrudelFlowLevelData = {
-  kind: 'level',
-  pan: 0.5,
-  postgain: 1
-}
-
 export const STRUDEL_FLOW_MASK_DEFAULTS: StrudelFlowMaskData = {
   kind: 'mask',
   argument: '"<1 1 1 0>"'
@@ -164,14 +140,6 @@ export const STRUDEL_FLOW_SLOW_DEFAULTS: StrudelFlowSlowData = {
 
 export const STRUDEL_FLOW_VOICING_DEFAULTS: StrudelFlowVoicingData = {
   kind: 'voicing'
-}
-
-export const STRUDEL_FLOW_ENVELOPE_DEFAULTS: StrudelFlowEnvelopeData = {
-  kind: 'envelope',
-  attack: 0.1,
-  decay: 0.1,
-  sustain: 0.7,
-  release: 0.2
 }
 
 export const STRUDEL_FLOW_VISUALIZER_DEFAULTS: StrudelFlowVisualizerData = {
@@ -221,14 +189,10 @@ const NODE_DATA_FACTORIES: { [Kind in StrudelFlowNodeKind]: () => StrudelFlowNod
   }),
   voice: () => ({ ...STRUDEL_FLOW_VOICE_DEFAULTS }),
   machine: () => createStrudelFlowMachineData(DEFAULT_MACHINE_ID),
-  space: () => ({ ...STRUDEL_FLOW_SPACE_DEFAULTS }),
-  gain: () => ({ ...STRUDEL_FLOW_GAIN_DEFAULTS }),
-  level: () => ({ ...STRUDEL_FLOW_LEVEL_DEFAULTS }),
   mask: () => ({ ...STRUDEL_FLOW_MASK_DEFAULTS }),
   struct: () => ({ ...STRUDEL_FLOW_STRUCT_DEFAULTS }),
   slow: () => ({ ...STRUDEL_FLOW_SLOW_DEFAULTS }),
   voicing: () => ({ ...STRUDEL_FLOW_VOICING_DEFAULTS }),
-  envelope: () => ({ ...STRUDEL_FLOW_ENVELOPE_DEFAULTS }),
   visualizer: () => ({ ...STRUDEL_FLOW_VISUALIZER_DEFAULTS }),
   effect: () => ({
     ...STRUDEL_FLOW_EFFECT_DEFAULTS,

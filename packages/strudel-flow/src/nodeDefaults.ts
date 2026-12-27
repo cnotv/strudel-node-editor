@@ -6,7 +6,7 @@ import {
   STRUDEL_FLOW_PAD_STEP_COUNT,
   STRUDEL_FLOW_STEP_COUNT
 } from './config'
-import { findBuiltInMachineOrNull } from './machines/findMachine'
+import { findMachineOrNull } from './machines/findMachine'
 import { createStrudelFlowMachineData } from './machines/machineNodeData'
 import type {
   StrudelFlowChordsData,
@@ -220,7 +220,7 @@ export const createStrudelFlowNodeData = (kind: StrudelFlowNodeKind): StrudelFlo
  */
 export const isStrudelFlowInstrument = (data: StrudelFlowNodeData): boolean =>
   data.kind === 'machine'
-    ? findBuiltInMachineOrNull(data.machineId)?.category === 'instrument'
+    ? findMachineOrNull(data.machineId)?.category === 'instrument'
     : INSTRUMENT_KINDS.includes(data.kind)
 
 /**

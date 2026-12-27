@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { parseStrudelFlowCode } from '../parseStrudelFlowCode'
 import { compileStrudelFlow } from '../compileStrudelFlow'
 import { compileMachinePattern } from './compileMachine'
+import { readStrudelFlowMachineData } from './machineNodeData'
+import { setUserMachines } from './machineRegistry'
+import { generateStrudelFlowNodePattern } from '../nodePatterns'
+import { createUserSets } from '../sets/createUserSets'
+import { addDraftKnob, createBlankMachineDraft } from '../sets/machineDraft'
 import { BUILT_IN_MACHINES } from './builtInMachines'
 
 const machineIdsOf = (code: string): string[] =>
@@ -89,5 +94,51 @@ describe('reading machines back from code', () => {
     // Assert
     expect(compiled).toContain('.postgain(1.4)')
     expect(compiled).toContain('.legato(1)')
+  })
+})
+
+describe('reading a user machine back from code', () => {
+  afterEach(() => {
+    setUserMachines([])
+  })
+
+  it('reads the calls of a machine the user made as that machine', () => {
+    // Arrange
+    const sets = createUserSets(new Set(['shape', 'coarse']))
+    const draft = addDraftKnob(addDraftKnob(createBlankMachineDraft(), 'shape'), 'coarse')
+    sets.saveMachine({ ...draft, name: 'Crunch' })
+
+    // Act
+    const ids = machineIdsOf('$: note("c3").shape(0.5).coarse(0.5)')
+
+    // Assert
+    expect(ids).toEqual(['notes', 'user-crunch'])
+  })
+
+  it('falls back to function nodes once the machine is deleted', () => {
+    // Arrange
+    const sets = createUserSets(new Set(['shape', 'coarse']))
+    const draft = addDraftKnob(addDraftKnob(createBlankMachineDraft(), 'shape'), 'coarse')
+    sets.saveMachine({ ...draft, name: 'Crunch' })
+    sets.deleteMachine('user-crunch')
+
+    // Act
+    const ids = machineIdsOf('$: note("c3").shape(0.5).coarse(0.5)')
+
+    // Assert
+    expect(ids).not.toContain('user-crunch')
+  })
+
+  it('keeps a node of a deleted machine and passes the sound through', () => {
+    // Arrange
+    const data = { kind: 'machine' as const, machineId: 'user-gone', values: { 'lpf-1': 900 } }
+
+    // Act
+    const kept = readStrudelFlowMachineData(data)
+    const code = generateStrudelFlowNodePattern(data, 's("bd")')
+
+    // Assert
+    expect(kept).toEqual(data)
+    expect(code).toBe('s("bd")')
   })
 })

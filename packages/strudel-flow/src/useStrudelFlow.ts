@@ -7,6 +7,7 @@ import { createDefaultStrudelFlowPatch } from './defaultPatch'
 import { findStrudelFlowNodePosition } from './layout'
 import { createStrudelFlowNodeData } from './nodeDefaults'
 import { parseStrudelFlowPatch } from './patchStorage'
+import { appendRack } from './sets/rack'
 import { parseStrudelFlowCode } from './parseStrudelFlowCode'
 import { normalizeStrudelFlowBeatsPerCycle, normalizeStrudelFlowBeatsPerMinute } from './tempo'
 import type {
@@ -18,6 +19,7 @@ import type {
   StrudelFlowPatch,
   StrudelFlowState
 } from './types'
+import type { StrudelFlowRack } from './sets/types'
 
 const readInitialPatch = (): StrudelFlowPatch =>
   parseStrudelFlowPatch(readStorage(STRUDEL_FLOW_PATCH_STORAGE_KEY)) ??
@@ -85,6 +87,12 @@ export const useStrudelFlow = (): StrudelFlowState => {
     ]
   }
 
+  const addRack = (rack: StrudelFlowRack): void => {
+    const added = appendRack(nodes.value, edges.value, rack)
+    nodes.value = added.nodes
+    edges.value = added.edges
+  }
+
   const updateNodeData = (nodeId: string, data: StrudelFlowNodeData): void => {
     nodes.value = nodes.value.map((node) => (node.id === nodeId ? { ...node, data } : node))
   }
@@ -145,6 +153,7 @@ export const useStrudelFlow = (): StrudelFlowState => {
     beatsPerCycle,
     compilation,
     addNode,
+    addRack,
     updateNodeData,
     removeNode,
     connectNodes,

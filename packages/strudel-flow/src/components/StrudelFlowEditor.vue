@@ -8,6 +8,7 @@ import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/controls/dist/style.css'
 import '../styles/flowCanvas.scss'
 import '../styles/machineFaceplate.scss'
+import '../styles/selectionToolbar.scss'
 import StrudelFlowCable from './StrudelFlowCable.vue'
 import StrudelFlowNode from './StrudelFlowNode.vue'
 import StrudelFlowRadialMenu from './StrudelFlowRadialMenu.vue'
@@ -57,6 +58,7 @@ const emit = defineEmits<{
   'remove-node': [nodeId: string]
   'show-code': [nodeId: string]
   'add-node': [kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
+  'save-rack': [nodeIds: string[]]
   'update:beatsPerMinute': [beatsPerMinute: number]
   'update:beatsPerCycle': [beatsPerCycle: number]
 }>()
@@ -170,6 +172,15 @@ const onAddNode = (kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData): void 
   emit('add-node', kind, data)
 }
 
+const MIN_NODES_FOR_RACK = 2
+const selectedNodeIds = computed(
+  () => flowStore.value?.getSelectedNodes.value.map((node) => node.id) ?? []
+)
+
+const deleteSelection = (): void => {
+  selectedNodeIds.value.forEach(onNodeRemoved)
+}
+
 const openRadialMenu = (): void => {
   radialMenu.value?.open()
 }
@@ -215,6 +226,24 @@ const openRadialMenu = (): void => {
         <StrudelFlowCable v-bind="edgeProperties" />
       </template>
     </VueFlow>
+    <div
+      v-if="selectedNodeIds.length >= MIN_NODES_FOR_RACK"
+      class="strudel-flow-selection"
+      role="toolbar"
+      aria-label="Selected nodes"
+    >
+      <span class="strudel-flow-selection__count">{{ selectedNodeIds.length }} selected</span>
+      <button
+        type="button"
+        class="strudel-flow-selection__action"
+        @click="emit('save-rack', selectedNodeIds)"
+      >
+        Save as rack
+      </button>
+      <button type="button" class="strudel-flow-selection__action" @click="deleteSelection">
+        Delete
+      </button>
+    </div>
     <StrudelFlowToolbar
       :beats-per-minute="beatsPerMinute"
       :beats-per-cycle="beatsPerCycle"

@@ -1,6 +1,6 @@
 import { isStringLiteral, readCall, readStringLiteral, splitTopLevel } from '../codeScanner'
 import type { Call } from '../codeScanner'
-import { BUILT_IN_MACHINES } from './builtInMachines'
+import { listMachines } from './findMachine'
 import { createStrudelFlowMachineData } from './machineNodeData'
 import { machineStepKey } from './machineSteps'
 import type { StrudelFlowMachineData } from '../types'
@@ -104,16 +104,18 @@ const withClaimedValues = (machineId: string, claimed: MachineValues): StrudelFl
  * @returns the machine node and how many calls it read, or null when no machine owns the first call
  */
 export const matchEffectMachine = (calls: Call[]): MachineCodeMatch | null => {
-  const best = BUILT_IN_MACHINES.filter((machine) => machine.sequencer === undefined).reduce<{
-    machineId: string
-    match: PrefixMatch
-  } | null>((leader, machine) => {
-    const match = matchPrefix(machine, calls)
-    const isAllowed = machine.matchWholeRun !== true || match.isWhole
-    return isAllowed && match.consumed > (leader?.match.consumed ?? 0)
-      ? { machineId: machine.id, match }
-      : leader
-  }, null)
+  const best = listMachines()
+    .filter((machine) => machine.sequencer === undefined)
+    .reduce<{
+      machineId: string
+      match: PrefixMatch
+    } | null>((leader, machine) => {
+      const match = matchPrefix(machine, calls)
+      const isAllowed = machine.matchWholeRun !== true || match.isWhole
+      return isAllowed && match.consumed > (leader?.match.consumed ?? 0)
+        ? { machineId: machine.id, match }
+        : leader
+    }, null)
   return best === null
     ? null
     : {
@@ -236,7 +238,9 @@ export const readInstrumentMachineHead = (
   head: Call,
   calls: Call[]
 ): { data: StrudelFlowMachineData; remaining: Call[] } | null =>
-  BUILT_IN_MACHINES.filter((machine) => machine.sequencer !== undefined).reduce<{
-    data: StrudelFlowMachineData
-    remaining: Call[]
-  } | null>((found, machine) => found ?? readInstrumentMachine(machine, head, calls), null)
+  listMachines()
+    .filter((machine) => machine.sequencer !== undefined)
+    .reduce<{
+      data: StrudelFlowMachineData
+      remaining: Call[]
+    } | null>((found, machine) => found ?? readInstrumentMachine(machine, head, calls), null)

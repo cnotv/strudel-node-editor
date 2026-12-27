@@ -139,7 +139,7 @@ export const BUILT_IN_MACHINES: MachineDefinition[] = [
             min: 0,
             max: 1.5,
             step: 0.01,
-            defaultValue: 0.9,
+            defaultValue: 0.4,
             curve: 'linear'
           }
         ]

@@ -412,6 +412,6 @@ describe('combiner function nodes', () => {
 
     // Assert
     expect(code).toContain('stack(s("bd ~ ~ ~ bd')
-    expect(code).toContain('.lpf(12000).gain(0.9).lpf(1500).lpq(1)')
+    expect(code).toContain('.lpf(12000).gain(0.4).lpf(1500).lpq(1)')
   })
 })

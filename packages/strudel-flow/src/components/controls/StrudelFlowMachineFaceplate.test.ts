@@ -76,7 +76,7 @@ describe('StrudelFlowMachineFaceplate', () => {
 
   it('draws a row of step buttons for each sequencer row', () => {
     // Arrange / Act
-    const wrapper = mountFaceplate('drum-machine', { tone: 12000, level: 0.9 })
+    const wrapper = mountFaceplate('drum-machine', { tone: 12000, level: 0.5 })
 
     // Assert
     expect(wrapper.findAll('.strudel-flow-machine__row')).toHaveLength(4)

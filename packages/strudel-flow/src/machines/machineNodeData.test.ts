@@ -97,7 +97,7 @@ describe('machine nodes with steps', () => {
     const data = createStrudelFlowMachineData('drum-machine')
 
     // Assert
-    expect(data.values).toMatchObject({ tone: 12000, level: 0.9, 'kick.0': 1, 'kick.1': 0 })
+    expect(data.values).toMatchObject({ tone: 12000, level: 0.4, 'kick.0': 1, 'kick.1': 0 })
     expect(Object.keys(data.values)).toHaveLength(2 + 4 * 16)
   })
 

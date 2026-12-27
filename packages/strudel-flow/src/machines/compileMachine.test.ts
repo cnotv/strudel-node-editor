@@ -79,7 +79,7 @@ describe('compileMachinePattern', () => {
         's("~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~"), ' +
         's("hh ~ hh ~ hh ~ hh ~ hh ~ hh ~ hh ~ hh ~"), ' +
         's("~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ cp")' +
-        ').lpf(12000).gain(0.9)'
+        ').lpf(12000).gain(0.4)'
     )
   })
 

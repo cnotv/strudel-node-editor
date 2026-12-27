@@ -81,7 +81,7 @@ describe('migrateLegacyMachineNode', () => {
 
   it('leaves any other node as it was stored', () => {
     // Arrange
-    const stored = { kind: 'gain', gain: 0.5 }
+    const stored = { kind: 'slow', amount: 0.5 }
 
     // Act
     const migrated = migrateLegacyMachineNode(stored)
@@ -98,7 +98,7 @@ describe('machine nodes with steps', () => {
 
     // Assert
     expect(data.values).toMatchObject({ tone: 12000, level: 0.4, 'kick.0': 1, 'kick.1': 0 })
-    expect(Object.keys(data.values)).toHaveLength(2 + 4 * 16)
+    expect(Object.keys(data.values)).toHaveLength(2 + 1 + 4 * 16)
   })
 
   it('keeps stored steps and repairs a stored step that is out of range', () => {
@@ -112,5 +112,22 @@ describe('machine nodes with steps', () => {
     expect(data?.values['bass.0']).toBe(0)
     expect(data?.values['bass.1']).toBe(2)
     expect(data?.values['bass.2']).toBe(1)
+  })
+})
+
+describe('migrating the other legacy effect nodes', () => {
+  it.each([
+    ['space', { room: 0.3, roomSize: 5 }, { room: 0.3, roomSize: 5 }],
+    ['gain', { gain: 0.5 }, { gain: 0.5 }],
+    ['level', { pan: 0.2, postgain: 1.5 }, { pan: 0.2, postgain: 1.5 }],
+    ['envelope', { attack: 0.5, release: 1 }, { attack: 0.5, release: 1 }]
+  ])('keeps the knob positions of a stored %s node', (kind, stored, expected) => {
+    // Arrange / Act
+    const migrated = migrateLegacyMachineNode({ kind, ...stored })
+    const data = readStrudelFlowMachineData(migrated)
+
+    // Assert
+    expect(data?.machineId).toBe(kind)
+    expect(data?.values).toMatchObject(expected)
   })
 })

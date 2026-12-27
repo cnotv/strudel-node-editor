@@ -49,7 +49,7 @@ describe('separateStrudelFlowNodes', () => {
     // Arrange
     const samples = { ...node('samples', 80, 100, { width: 480, height: 570 }), id: 'samples-1' }
     const notes = { ...node('notes', 80, 450, { width: 384, height: 300 }), id: 'notes-1' }
-    const gain = { ...node('gain', 80, 2000, { width: 256, height: 200 }), id: 'gain-1' }
+    const gain = { ...node('machine', 80, 2000, { width: 256, height: 200 }), id: 'gain-1' }
 
     // Act
     const result = separateStrudelFlowNodes([samples, notes, gain])

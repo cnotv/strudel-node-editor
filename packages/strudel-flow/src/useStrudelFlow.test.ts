@@ -263,12 +263,12 @@ describe('useStrudelFlow', () => {
     const flow = createFlow()
 
     // Act
-    flow.addNode('space')
+    flow.addNode('machine', createStrudelFlowMachineData('space'))
     flow.setBeatsPerMinute(140)
     await nextTick()
     const storedPatch = readStoredPatch()
     STARTER_IDS.forEach(flow.removeNode)
-    flow.removeNode('space-1')
+    flow.removeNode('machine-1')
     await nextTick()
 
     // Assert

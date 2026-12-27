@@ -7,9 +7,16 @@ import type {
   MachineSection,
   MachineValidationResult
 } from './types'
+import {
+  displayProblems,
+  optionProblems,
+  switchListProblems,
+  toDisplay,
+  toSwitches
+} from './validateMachineExtras'
 import { sequencerProblems, toSequencer } from './validateSequencer'
 
-const MACHINE_CATEGORIES: readonly MachineCategory[] = ['instrument', 'effect', 'utility']
+const MACHINE_CATEGORIES: readonly MachineCategory[] = ['instrument', 'sound', 'effect', 'utility']
 const MACHINE_FINISHES: readonly MachineFinish[] = ['cream', 'metal', 'teal']
 const MACHINE_CURVES: readonly MachineCurve[] = ['linear', 'log']
 const MAX_SECTIONS = 8
@@ -96,7 +103,8 @@ const controlProblems = (
       : [`${label}: unknown Strudel function "${String(candidate.functionName)}"`]),
     ...(isCurve(candidate.curve) ? [] : [`${label}: curve must be linear or log`]),
     ...numberProblems(label, candidate),
-    ...rangeProblems(label, candidate)
+    ...rangeProblems(label, candidate),
+    ...optionProblems(label, candidate.options)
   ]
 }
 
@@ -173,7 +181,9 @@ const toControl = (candidate: Candidate): MachineControl => ({
   max: Number(candidate.max),
   step: Number(candidate.step),
   defaultValue: Number(candidate.defaultValue),
-  curve: candidate.curve === 'log' ? 'log' : 'linear'
+  curve: candidate.curve === 'log' ? 'log' : 'linear',
+  ...(Array.isArray(candidate.options) ? { options: candidate.options.map(String) } : {}),
+  ...(candidate.skipWhenDefault === true ? { skipWhenDefault: true } : {})
 })
 
 const toSection = (candidate: Candidate): MachineSection => ({
@@ -201,7 +211,9 @@ export const validateMachineDefinition = (
   const errors = [
     ...headerProblems(candidate),
     ...sectionListProblems(sections, knownFunctionNames),
-    ...sequencerProblems(candidate.sequencer, knownFunctionNames)
+    ...sequencerProblems(candidate.sequencer, knownFunctionNames),
+    ...switchListProblems(candidate.switches, knownFunctionNames, collectControlIds(sections)),
+    ...displayProblems(candidate.display, collectControlIds(sections))
   ]
   if (errors.length > 0 || !isCategory(candidate.category) || !isFinish(candidate.finish)) {
     return { ok: false, errors }
@@ -213,7 +225,10 @@ export const validateMachineDefinition = (
     category: candidate.category,
     finish: candidate.finish,
     sections: sections.filter(isRecord).map(toSection),
-    ...(candidate.sequencer === undefined ? {} : { sequencer: toSequencer(candidate.sequencer) })
+    ...(candidate.sequencer === undefined ? {} : { sequencer: toSequencer(candidate.sequencer) }),
+    ...(candidate.switches === undefined ? {} : { switches: toSwitches(candidate.switches) }),
+    ...(candidate.display === undefined ? {} : { display: toDisplay(candidate.display) }),
+    ...(candidate.matchWholeRun === true ? { matchWholeRun: true } : {})
   }
   return { ok: true, definition }
 }

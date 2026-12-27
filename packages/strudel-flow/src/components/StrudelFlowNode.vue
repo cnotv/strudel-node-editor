@@ -10,11 +10,8 @@ import StrudelFlowCallList from './controls/StrudelFlowCallList.vue'
 import StrudelFlowChordsControls from './controls/StrudelFlowChordsControls.vue'
 import StrudelFlowArrangeControls from './controls/StrudelFlowArrangeControls.vue'
 import StrudelFlowCodeControls from './controls/StrudelFlowCodeControls.vue'
-import StrudelFlowEnvelopeControls from './controls/StrudelFlowEnvelopeControls.vue'
 import StrudelFlowMachineControls from './controls/StrudelFlowMachineControls.vue'
 import StrudelFlowFunctionControls from './controls/StrudelFlowFunctionControls.vue'
-import StrudelFlowGainControls from './controls/StrudelFlowGainControls.vue'
-import StrudelFlowLevelControls from './controls/StrudelFlowLevelControls.vue'
 import StrudelFlowMaskControls from './controls/StrudelFlowMaskControls.vue'
 import StrudelFlowSlowControls from './controls/StrudelFlowSlowControls.vue'
 import StrudelFlowStructControls from './controls/StrudelFlowStructControls.vue'
@@ -24,7 +21,6 @@ import StrudelFlowPatternControls from './controls/StrudelFlowPatternControls.vu
 import StrudelFlowSamplesControls from './controls/StrudelFlowSamplesControls.vue'
 import StrudelFlowVisualizerControls from './controls/StrudelFlowVisualizerControls.vue'
 import StrudelFlowVisualPreview from './controls/StrudelFlowVisualPreview.vue'
-import StrudelFlowSpaceControls from './controls/StrudelFlowSpaceControls.vue'
 import StrudelFlowVoiceControls from './controls/StrudelFlowVoiceControls.vue'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { getStrudelFlowNodeDefinition } from '../nodeDefinitions'
@@ -62,14 +58,10 @@ const NODE_CONTROLS: Record<Exclude<StrudelFlowNodeKind, 'effect'>, Component> =
   arrange: markRaw(StrudelFlowArrangeControls),
   voice: markRaw(StrudelFlowVoiceControls),
   machine: markRaw(StrudelFlowMachineControls),
-  space: markRaw(StrudelFlowSpaceControls),
-  gain: markRaw(StrudelFlowGainControls),
-  level: markRaw(StrudelFlowLevelControls),
   mask: markRaw(StrudelFlowMaskControls),
   struct: markRaw(StrudelFlowStructControls),
   slow: markRaw(StrudelFlowSlowControls),
   voicing: markRaw(StrudelFlowVoicingControls),
-  envelope: markRaw(StrudelFlowEnvelopeControls),
   visualizer: markRaw(StrudelFlowVisualizerControls),
   function: markRaw(StrudelFlowFunctionControls)
 }

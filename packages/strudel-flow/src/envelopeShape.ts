@@ -1,4 +1,4 @@
-import type { StrudelFlowEnvelopeData } from './types'
+export type EnvelopeStages = { attack: number; decay: number; sustain: number; release: number }
 
 export type EnvelopePoint = { x: number; y: number }
 
@@ -12,9 +12,7 @@ const MINIMUM_HOLD = 0.1
  * @param envelope - the four ADSR values
  * @returns five corner points from silence, through peak and sustain, back to silence
  */
-export const getEnvelopePoints = (
-  envelope: Pick<StrudelFlowEnvelopeData, 'attack' | 'decay' | 'sustain' | 'release'>
-): EnvelopePoint[] => {
+export const getEnvelopePoints = (envelope: EnvelopeStages): EnvelopePoint[] => {
   const { attack, decay, sustain, release } = envelope
   const stagesTotal = attack + decay + release
   const hold = Math.max(stagesTotal * SUSTAIN_HOLD_SHARE, MINIMUM_HOLD)

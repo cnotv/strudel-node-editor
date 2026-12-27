@@ -11,14 +11,10 @@ export type StrudelFlowNodeKind =
   | 'arrange'
   | 'voice'
   | 'machine'
-  | 'space'
-  | 'gain'
-  | 'level'
   | 'mask'
   | 'struct'
   | 'slow'
   | 'voicing'
-  | 'envelope'
   | 'visualizer'
   | 'effect'
   | 'function'
@@ -426,30 +422,10 @@ export type StrudelFlowFunctionData = {
 }
 
 /** A node drawn from a machine definition: each knob's value by control id. */
-export type StrudelFlowMachineData = {
+export type StrudelFlowMachineData = StrudelFlowMuteFlag & {
   kind: 'machine'
   machineId: string
   values: MachineValues
-}
-
-export type StrudelFlowSpaceData = {
-  kind: 'space'
-  room: number
-  roomSize: number
-  roomFade: number
-  roomLowPass: number
-  roomDim: number
-}
-
-export type StrudelFlowGainData = {
-  kind: 'gain'
-  gain: number
-}
-
-export type StrudelFlowLevelData = {
-  kind: 'level'
-  pan: number
-  postgain: number
 }
 
 /** `.mask(...)`: which steps or cycles of the pattern play. The argument is kept as written. */
@@ -473,14 +449,6 @@ export type StrudelFlowSlowData = {
 /** `.voicing()`: spreads chord symbols into played notes. */
 export type StrudelFlowVoicingData = {
   kind: 'voicing'
-}
-
-export type StrudelFlowEnvelopeData = {
-  kind: 'envelope'
-  attack: number
-  decay: number
-  sustain: number
-  release: number
 }
 
 export type StrudelFlowVisualName =
@@ -510,14 +478,10 @@ export type StrudelFlowNodeData =
   | StrudelFlowArrangeData
   | StrudelFlowVoiceData
   | StrudelFlowMachineData
-  | StrudelFlowSpaceData
-  | StrudelFlowGainData
-  | StrudelFlowLevelData
   | StrudelFlowMaskData
   | StrudelFlowStructData
   | StrudelFlowSlowData
   | StrudelFlowVoicingData
-  | StrudelFlowEnvelopeData
   | StrudelFlowVisualizerData
   | StrudelFlowEffectData
   | StrudelFlowFunctionData

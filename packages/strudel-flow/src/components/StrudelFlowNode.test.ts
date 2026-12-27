@@ -11,7 +11,7 @@ describe('StrudelFlowNode options menu', () => {
   it('asks to show the node in the code from Go to code', async () => {
     // Arrange
     const wrapper = mount(StrudelFlowNode, {
-      props: { id: 'gain-1', data: { kind: 'gain', gain: 0.5 } }
+      props: { id: 'gain-1', data: { kind: 'machine', machineId: 'gain', values: { gain: 0.5 } } }
     })
     await wrapper.get('button[aria-label="Gain options"]').trigger('click')
 
@@ -34,7 +34,11 @@ describe('StrudelFlowNode playing state', () => {
   ])('marks the card as playing when isPlaying is %s', (isPlaying, expected) => {
     // Arrange
     const wrapper = mount(StrudelFlowNode, {
-      props: { id: 'gain-1', data: { kind: 'gain', gain: 0.5 }, isPlaying }
+      props: {
+        id: 'gain-1',
+        data: { kind: 'machine', machineId: 'gain', values: { gain: 0.5 } },
+        isPlaying
+      }
     })
 
     // Act

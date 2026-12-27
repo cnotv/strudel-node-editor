@@ -4,11 +4,13 @@ import {
   isStringLiteral,
   isStrudelCodeSyntaxValid,
   isWrappedInParentheses,
+  readCall,
   readStringLiteral,
   splitStatements,
   splitTopLevel,
   stripLineComments
 } from './codeScanner'
+import type { Call } from './codeScanner'
 import {
   STRUDEL_FLOW_DEFAULT_BEATS_PER_CYCLE,
   STRUDEL_FLOW_MAX_ARRANGE_CYCLES,
@@ -24,13 +26,8 @@ import {
   STRUDEL_FLOW_SCALE_OPTIONS
 } from './config'
 import { doStrudelFlowNodesOverlap, getStrudelFlowNodeSize } from './layout'
-import { BUILT_IN_MACHINES } from './machines/builtInMachines'
-import { createStrudelFlowMachineData } from './machines/machineNodeData'
-import {
-  createStrudelFlowDrumRow,
-  createStrudelFlowNodeData,
-  isStrudelFlowInstrument
-} from './nodeDefaults'
+import { matchEffectMachine, readInstrumentMachineHead } from './machines/readMachineCode'
+import { createStrudelFlowDrumRow, isStrudelFlowInstrument } from './nodeDefaults'
 import {
   inlineStrudelFlowArrangeParts,
   inlineStrudelFlowPatternVariables,
@@ -51,8 +48,6 @@ import type {
   StrudelFlowVisualName
 } from './types'
 
-type Call = { name: string; argument: string }
-
 type Scale = Pick<StrudelFlowPadData, 'key' | 'octave' | 'scaleType'>
 
 /** Instruments with the effects only they pass through, as one element of a `stack(...)`. */
@@ -62,12 +57,6 @@ type Branch = { instruments: StrudelFlowNodeData[]; effects: StrudelFlowNodeData
 type ParsedChain = { branches: Branch[]; effects: StrudelFlowNodeData[] }
 
 type Tempo = { beatsPerMinute: number; beatsPerCycle: number }
-
-type EffectKind = 'machine' | 'space' | 'gain' | 'level' | 'envelope'
-
-type EffectCall = { kind: EffectKind; field: string; machineId?: string }
-
-type EffectChainState = ParsedChain & { fieldsOnLast: string[] }
 
 type BuildState = {
   nodes: StrudelFlowNode[]
@@ -98,47 +87,12 @@ const MASK_CALL = 'mask'
 const STRUCT_CALL = 'struct'
 const SLOW_CALL = 'slow'
 const VOICING_CALL = 'voicing'
+const MIN_CALLS_TO_OVERRIDE_STANDALONE = 2
 const SAMPLE_HEADS = new Set(['s', 'sound'])
 const CHORD_HEAD = 'chord'
 const LABEL_PATTERN = /^(_?\$|[A-Z_a-z]\w*)\s*:(?!:)\s*/
 const SETUP_PATTERN = /^(const|let|var|function|async|await|import|class)\b/
 const TEMPO_PATTERN = /^setc(pm|ps)\s*\(([^)]*)\)$/
-
-// Each machine control claims the call it writes; when two machines write the same call, the
-// first in the list reads it back.
-const MACHINE_CALLS: Record<string, EffectCall> = Object.fromEntries(
-  [...BUILT_IN_MACHINES]
-    .reverse()
-    .flatMap((machine) =>
-      machine.sections
-        .flatMap((section) => section.controls)
-        .map((control) => [
-          control.functionName,
-          { kind: 'machine', field: control.id, machineId: machine.id }
-        ])
-    )
-)
-
-const EFFECT_CALLS: Record<string, EffectCall> = {
-  ...MACHINE_CALLS,
-  room: { kind: 'space', field: 'room' },
-  roomsize: { kind: 'space', field: 'roomSize' },
-  roomfade: { kind: 'space', field: 'roomFade' },
-  roomlp: { kind: 'space', field: 'roomLowPass' },
-  roomdim: { kind: 'space', field: 'roomDim' },
-  gain: { kind: 'gain', field: 'gain' },
-  pan: { kind: 'level', field: 'pan' },
-  postgain: { kind: 'level', field: 'postgain' },
-  attack: { kind: 'envelope', field: 'attack' },
-  decay: { kind: 'envelope', field: 'decay' },
-  sustain: { kind: 'envelope', field: 'sustain' },
-  release: { kind: 'envelope', field: 'release' }
-}
-
-const readCall = (segment: string): Call | null => {
-  const match = /^\s*([$A-Z_a-z][\w$]*)\s*\(([\S\s]*)\)\s*$/.exec(segment)
-  return match === null ? null : { name: match[1], argument: match[2].trim() }
-}
 
 const readNumber = (argument: string): number | null => {
   const value = Number(argument.trim())
@@ -478,6 +432,13 @@ const readHead = (
   if (head === null) {
     return { branches: [instrumentBranch(codeInstrument(headText))], remaining: calls }
   }
+  const instrumentMachine = readInstrumentMachineHead(head, calls)
+  if (instrumentMachine !== null) {
+    return {
+      branches: [instrumentBranch(instrumentMachine.data)],
+      remaining: instrumentMachine.remaining
+    }
+  }
   const structBeats = readStructDrumRow(
     head,
     calls.find((call) => call.name === 'struct')
@@ -511,38 +472,14 @@ const readHead = (
   }
 }
 
-const setEffectField = (
-  effect: StrudelFlowNodeData,
-  field: string,
-  value: number
-): StrudelFlowNodeData =>
-  effect.kind === 'machine'
-    ? { ...effect, values: { ...effect.values, [field]: value } }
-    : Object.assign({}, effect, { [field]: value })
-
-const isSameEffect = (effect: StrudelFlowNodeData | undefined, descriptor: EffectCall): boolean =>
-  effect?.kind === descriptor.kind &&
-  (effect.kind !== 'machine' || effect.machineId === descriptor.machineId)
-
-const createEffectNode = (descriptor: EffectCall): StrudelFlowNodeData =>
-  descriptor.machineId === undefined
-    ? createStrudelFlowNodeData(descriptor.kind)
-    : createStrudelFlowMachineData(descriptor.machineId)
-
-const replaceLast = (list: StrudelFlowNodeData[], data: StrudelFlowNodeData) => [
-  ...list.slice(0, -1),
-  data
-]
-
 // A call no dedicated node covers gets an Effect node of its own, never a place on the node
 // before it, so every node shows only what it controls.
-const addGenericCall = (state: EffectChainState, call: Call): EffectChainState => ({
+const addGenericCall = (state: ParsedChain, call: Call): ParsedChain => ({
   ...state,
   effects: [
     ...state.effects,
     { kind: 'effect', calls: [{ method: call.name, argument: call.argument }] }
-  ],
-  fieldsOnLast: []
+  ]
 })
 
 // The calls whose argument one node reads whole; each returns null when it cannot.
@@ -578,45 +515,43 @@ const readVoiceOrVisual = (call: Call): StrudelFlowNodeData | null => {
 const readStandaloneEffect = (call: Call): StrudelFlowNodeData | null =>
   PATTERN_ARGUMENT_NODES[call.name]?.(call) ?? readVoiceOrVisual(call)
 
-// Consecutive calls of one effect, such as `.lpf(800).lpq(4)`, share a node until a field
-// repeats; a call with a pattern or a slider for its argument gets an Effect node instead.
-const addEffectCall = (state: EffectChainState, call: Call): EffectChainState => {
+// The effect machine that explains the most calls from the front of the run reads them together,
+// such as `.lpf(800).lpq(4)` as one Filter. A voice or visual call stands alone unless a machine
+// reads it together with others, so a bare `.s("sawtooth")` stays a Voice and `.s("sawtooth")`
+// followed by a filter and an envelope is a Poly synth.
+const readEffectMachineAt = (calls: Call[]): ReturnType<typeof matchEffectMachine> => {
+  const match = matchEffectMachine(calls)
+  const [first] = calls
+  const isStandalone = first !== undefined && readStandaloneEffect(first) !== null
+  return match !== null && (!isStandalone || match.consumed >= MIN_CALLS_TO_OVERRIDE_STANDALONE)
+    ? match
+    : null
+}
+
+const addSingleCall = (state: ParsedChain, call: Call): ParsedChain => {
   const standalone = readStandaloneEffect(call)
-  if (standalone !== null) {
-    return { ...state, effects: [...state.effects, standalone], fieldsOnLast: [] }
+  return standalone === null
+    ? addGenericCall(state, call)
+    : { ...state, effects: [...state.effects, standalone] }
+}
+
+const addCalls = (state: ParsedChain, calls: Call[]): ParsedChain => {
+  const [call] = calls
+  if (call === undefined) {
+    return state
   }
-  const descriptor = EFFECT_CALLS[call.name]
-  const value = readNumber(call.argument)
-  if (descriptor === undefined || value === null) {
-    return addGenericCall(state, call)
-  }
-  const last = state.effects.at(-1)
-  if (
-    isSameEffect(last, descriptor) &&
-    last !== undefined &&
-    !state.fieldsOnLast.includes(descriptor.field)
-  ) {
-    return {
-      ...state,
-      effects: replaceLast(state.effects, setEffectField(last, descriptor.field, value)),
-      fieldsOnLast: [...state.fieldsOnLast, descriptor.field]
-    }
-  }
-  return {
-    ...state,
-    effects: [
-      ...state.effects,
-      setEffectField(createEffectNode(descriptor), descriptor.field, value)
-    ],
-    fieldsOnLast: [descriptor.field]
-  }
+  const match = readEffectMachineAt(calls)
+  return match === null
+    ? addCalls(addSingleCall(state, call), calls.slice(1))
+    : addCalls({ ...state, effects: [...state.effects, match.data] }, calls.slice(match.consumed))
 }
 
 const applyCalls = (chain: ParsedChain, calls: Call[]): ParsedChain => {
   const muted = calls.some((call) => call.name === 'hush')
-  const applied = calls
-    .filter((call) => call.name !== 'hush')
-    .reduce(addEffectCall, { ...chain, fieldsOnLast: [] })
+  const applied = addCalls(
+    chain,
+    calls.filter((call) => call.name !== 'hush')
+  )
   return { branches: muteBranches(applied.branches, muted), effects: applied.effects }
 }
 

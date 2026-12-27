@@ -1,4 +1,4 @@
-export type MachineCategory = 'instrument' | 'effect' | 'utility'
+export type MachineCategory = 'instrument' | 'sound' | 'effect' | 'utility'
 
 /** The panel colour the faceplate is drawn in. */
 export type MachineFinish = 'cream' | 'metal' | 'teal'
@@ -16,6 +16,28 @@ export type MachineControl = {
   step: number
   defaultValue: number
   curve: MachineCurve
+  /** Makes the knob a selector: its value is the position in this list, written as a string. */
+  options?: string[]
+  /** Writes no call while the knob sits on its default, for a control that is bypassed there. */
+  skipWhenDefault?: boolean
+}
+
+/** A two-position switch that writes its call only while it is on. */
+export type MachineSwitch = {
+  id: string
+  label: string
+  functionName: string
+  /** The argument the call carries while the switch is on. */
+  onValue: number
+}
+
+/** A readout drawn above the knobs, from the values of knobs it names. */
+export type MachineDisplay = {
+  kind: 'envelope'
+  attackId: string
+  decayId: string
+  sustainId: string
+  releaseId: string
 }
 
 /**
@@ -51,6 +73,13 @@ export type MachineDefinition = {
   category: MachineCategory
   finish: MachineFinish
   sections: MachineSection[]
+  switches?: MachineSwitch[]
+  display?: MachineDisplay
+  /**
+   * Read back from code only when the code names every control, so a run of calls that merely
+   * overlaps the machine is not turned into one that writes the missing calls.
+   */
+  matchWholeRun?: boolean
   /** Present on a machine that plays its own pattern instead of reshaping one cabled in. */
   sequencer?: MachineSequencer
 }

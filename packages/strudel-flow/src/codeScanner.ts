@@ -266,3 +266,16 @@ export const readStringLiteral = (literal: string): string => {
   }
   return trimmed.slice(1, -1).replace(/\\'/g, "'")
 }
+
+/** One call of a chain, such as `lpf(800)`: its name and its argument as written. */
+export type Call = { name: string; argument: string }
+
+/**
+ * Reads one chained call from its text.
+ * @param segment - the text of one call, such as `lpf(800)`
+ * @returns the call, or null when the text is not a single call
+ */
+export const readCall = (segment: string): Call | null => {
+  const match = /^\s*([$A-Z_a-z][\w$]*)\s*\(([\S\s]*)\)\s*$/.exec(segment)
+  return match === null ? null : { name: match[1], argument: match[2].trim() }
+}

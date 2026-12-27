@@ -4,7 +4,6 @@ import {
   STRUDEL_FLOW_MAX_ARRANGE_PARTS,
   STRUDEL_FLOW_MAX_DRUM_ROWS,
   STRUDEL_FLOW_KEY_OPTIONS,
-  STRUDEL_FLOW_MAX_ROOM_SIZE,
   STRUDEL_FLOW_NOTATION_OPTIONS,
   STRUDEL_FLOW_PAD_MODIFIER_OPTIONS,
   STRUDEL_FLOW_PAD_NOTE_COUNT,
@@ -21,17 +20,13 @@ import {
   STRUDEL_FLOW_CHORDS_DEFAULTS,
   STRUDEL_FLOW_ARRANGE_DEFAULTS,
   STRUDEL_FLOW_CODE_DEFAULTS,
-  STRUDEL_FLOW_ENVELOPE_DEFAULTS,
   STRUDEL_FLOW_FUNCTION_DEFAULTS,
-  STRUDEL_FLOW_GAIN_DEFAULTS,
-  STRUDEL_FLOW_LEVEL_DEFAULTS,
   STRUDEL_FLOW_MASK_DEFAULTS,
   STRUDEL_FLOW_SLOW_DEFAULTS,
   STRUDEL_FLOW_STRUCT_DEFAULTS,
   STRUDEL_FLOW_NOTES_DEFAULTS,
   STRUDEL_FLOW_PAD_DEFAULTS,
   STRUDEL_FLOW_SAMPLES_DEFAULTS,
-  STRUDEL_FLOW_SPACE_DEFAULTS,
   STRUDEL_FLOW_VISUALIZER_DEFAULTS,
   STRUDEL_FLOW_VOICE_DEFAULTS
 } from './nodeDefaults'
@@ -63,14 +58,10 @@ const NODE_KINDS: StrudelFlowNodeKind[] = [
   'arrange',
   'voice',
   'machine',
-  'space',
-  'gain',
-  'level',
   'mask',
   'struct',
   'slow',
   'voicing',
-  'envelope',
   'visualizer',
   'effect',
   'function'
@@ -332,28 +323,6 @@ const NODE_DATA_READERS: { [Kind in StrudelFlowNodeKind]: NodeDataReader } = {
     sound: readStoredString(raw.sound, STRUDEL_FLOW_VOICE_DEFAULTS.sound)
   }),
   machine: (raw) => readStrudelFlowMachineData(raw) ?? createStrudelFlowNodeData('machine'),
-  space: (raw) => ({
-    kind: 'space',
-    room: readStoredNumber(raw.room, STRUDEL_FLOW_SPACE_DEFAULTS.room, 0, 1),
-    roomSize: readStoredNumber(
-      raw.roomSize,
-      STRUDEL_FLOW_SPACE_DEFAULTS.roomSize,
-      0,
-      STRUDEL_FLOW_MAX_ROOM_SIZE
-    ),
-    roomFade: readStoredNumber(raw.roomFade, STRUDEL_FLOW_SPACE_DEFAULTS.roomFade, 0, 10),
-    roomLowPass: readStoredNumber(
-      raw.roomLowPass,
-      STRUDEL_FLOW_SPACE_DEFAULTS.roomLowPass,
-      0,
-      20000
-    ),
-    roomDim: readStoredNumber(raw.roomDim, STRUDEL_FLOW_SPACE_DEFAULTS.roomDim, 0, 20000)
-  }),
-  gain: (raw) => ({
-    kind: 'gain',
-    gain: readStoredNumber(raw.gain, STRUDEL_FLOW_GAIN_DEFAULTS.gain, 0, 2)
-  }),
   mask: (raw) => ({
     kind: 'mask',
     argument: readStoredString(raw.argument, STRUDEL_FLOW_MASK_DEFAULTS.argument)
@@ -367,18 +336,6 @@ const NODE_DATA_READERS: { [Kind in StrudelFlowNodeKind]: NodeDataReader } = {
     amount: readStoredNumber(raw.amount, STRUDEL_FLOW_SLOW_DEFAULTS.amount, 0.25, 8)
   }),
   voicing: () => ({ kind: 'voicing' }),
-  level: (raw) => ({
-    kind: 'level',
-    pan: readStoredNumber(raw.pan, STRUDEL_FLOW_LEVEL_DEFAULTS.pan, 0, 1),
-    postgain: readStoredNumber(raw.postgain, STRUDEL_FLOW_LEVEL_DEFAULTS.postgain, 0, 2)
-  }),
-  envelope: (raw) => ({
-    kind: 'envelope',
-    attack: readStoredNumber(raw.attack, STRUDEL_FLOW_ENVELOPE_DEFAULTS.attack, 0, 2),
-    decay: readStoredNumber(raw.decay, STRUDEL_FLOW_ENVELOPE_DEFAULTS.decay, 0, 2),
-    sustain: readStoredNumber(raw.sustain, STRUDEL_FLOW_ENVELOPE_DEFAULTS.sustain, 0, 1),
-    release: readStoredNumber(raw.release, STRUDEL_FLOW_ENVELOPE_DEFAULTS.release, 0, 2)
-  }),
   visualizer: (raw) => ({
     kind: 'visualizer',
     visual:

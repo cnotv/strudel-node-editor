@@ -11,7 +11,28 @@ const knownFunctionNames = new Set([
   'gain',
   'release',
   's',
-  'note'
+  'note',
+  'room',
+  'roomsize',
+  'roomfade',
+  'roomlp',
+  'roomdim',
+  'pan',
+  'postgain',
+  'attack',
+  'decay',
+  'sustain',
+  'distort',
+  'crush',
+  'hpf',
+  'detune',
+  'speed',
+  'begin',
+  'end',
+  'chop',
+  'cut',
+  'loop',
+  'legato'
 ])
 
 const validControl = {

@@ -15,7 +15,10 @@ const node = (
     id,
     type: 'strudel',
     position: { x: 0, y: 0 },
-    data: kind === 'gain' ? { kind, gain: 0.5 } : { kind, ...(muted ? { muted } : {}) }
+    data:
+      kind === 'gain'
+        ? { kind: 'machine', machineId: 'gain', values: { gain: 0.5 } }
+        : { kind, ...(muted ? { muted } : {}) }
   }) as StrudelFlowNode
 
 const edge = (source: string, target: string): StrudelFlowEdge => ({

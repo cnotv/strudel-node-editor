@@ -76,7 +76,7 @@ describe('parseStrudelFlowCode', () => {
 
     // Assert
     expect(kinds).not.toContain('code')
-    expect(kinds).toContain('gain')
+    expect(kinds).toContain('machine')
     expect(patch?.nodes.at(-1)?.data).toEqual({
       kind: 'arrange',
       sequence: [
@@ -125,7 +125,7 @@ describe('parseStrudelFlowCode', () => {
 
     // Assert
     expect(kinds).not.toContain('code')
-    expect(kinds).toEqual(['notes', 'voice', 'gain'])
+    expect(kinds).toEqual(['notes', 'voice', 'machine'])
   })
 
   it('keeps an arrange call with an unreadable section as Code', () => {
@@ -223,14 +223,14 @@ describe('parseStrudelFlowCode', () => {
   it.each([
     ['filter', createStrudelFlowMachineData('filter')],
     ['delay', createStrudelFlowMachineData('delay')],
-    ['space', createStrudelFlowNodeData('space')],
-    ['gain', createStrudelFlowNodeData('gain')],
-    ['level', createStrudelFlowNodeData('level')],
+    ['space', createStrudelFlowMachineData('space')],
+    ['gain', createStrudelFlowMachineData('gain')],
+    ['level', createStrudelFlowMachineData('level')],
     ['mask', createStrudelFlowNodeData('mask')],
     ['struct', createStrudelFlowNodeData('struct')],
     ['slow', createStrudelFlowNodeData('slow')],
     ['voicing', createStrudelFlowNodeData('voicing')],
-    ['envelope', createStrudelFlowNodeData('envelope')],
+    ['envelope', createStrudelFlowMachineData('envelope')],
     ['visualizer', createStrudelFlowNodeData('visualizer')]
   ])('round-trips a pad through a %s effect', (kind, effect) => {
     // Arrange
@@ -426,14 +426,14 @@ describe('parseStrudelFlowCode', () => {
   it.each([
     ['note("c3 e3").s("sawtooth").lpf(800).fast(2)', ['notes', 'voice', 'machine', 'effect']],
     ['s("bd*2 [~ sd]")', ['samples']],
-    ['stack(note("c3"), s("hh*4")).room(.5)', ['notes', 'beats', 'space']],
+    ['stack(note("c3"), s("hh*4")).room(.5)', ['notes', 'beats', 'machine']],
     ['s("hh*8 [~ sd]")', ['samples']],
     ['s("bd(3,8)")', ['samples']],
     ['$: s("bd").struct("1 ~ ~ ~ 1 ~ ~ ~ 1 ~ ~ ~ 1 ~ ~ ~")', ['beats']],
     ['$: note("c3").lpf(slider(800, 200, 4000))', ['notes', 'effect']],
     ['$: "c3 e3".note().jux(rev)', ['code', 'effect', 'effect']],
     ['$: stack(note("c3"), s("bd")).jux(rev)', ['notes', 'beats', 'effect']],
-    ['$: note("c3")\n  // a comment between calls\n  .gain(.5)', ['notes', 'gain']],
+    ['$: note("c3")\n  // a comment between calls\n  .gain(.5)', ['notes', 'machine']],
     ['$: note("c3")\n$: s("bd")', ['notes', 'beats']]
   ])('maps %s onto nodes', (code, kinds) => {
     // Arrange / Act
@@ -597,12 +597,12 @@ describe('parseStrudelFlowCode', () => {
     // Assert
     expect(parsed?.nodes.map((node) => node.data)).toEqual([
       expect.objectContaining({ kind: 'beats' }),
-      { kind: 'gain', gain: 0.5 },
+      { kind: 'machine', machineId: 'gain', values: { gain: 0.5 } },
       { kind: 'mask', argument: '"<1!40 0!8>"' }
     ])
     expect(parsed?.edges.map((edge) => `${edge.source}>${edge.target}`)).toEqual([
-      'beats-1>gain-1',
-      'gain-1>mask-1'
+      'beats-1>machine-1',
+      'machine-1>mask-1'
     ])
   })
 
@@ -615,9 +615,9 @@ describe('parseStrudelFlowCode', () => {
 
     // Assert
     expect(parsed?.edges.map((edge) => `${edge.source}>${edge.target}`)).toEqual([
-      'notes-1>space-1',
-      'samples-1>space-1',
-      'space-1>gain-1'
+      'notes-1>machine-1',
+      'samples-1>machine-1',
+      'machine-1>machine-2'
     ])
   })
 
@@ -638,7 +638,7 @@ describe('parseStrudelFlowCode', () => {
     )
     expect(parsed?.nodes.map((node) => node.data)).toEqual([
       { kind: 'notes', pattern: 'c3 e3 g3', notation: 'auto' },
-      { kind: 'gain', gain: 0.7 }
+      { kind: 'machine', machineId: 'gain', values: { gain: 0.7 } }
     ])
   })
 
@@ -686,8 +686,8 @@ describe('parseStrudelFlowCode', () => {
     // Assert
     expect(parsed?.edges.map((edge) => `${edge.source}>${edge.target}`)).toEqual([
       'notes-1>voice-1',
-      'voice-1>space-1',
-      'samples-1>space-1'
+      'voice-1>machine-1',
+      'samples-1>machine-1'
     ])
     expect(compileStrudelFlow(parsed!).code).toContain(
       '$: stack(note("c3").sound("sawtooth"), s("bd*2 [~ sd]")).room(0.5)'

@@ -3,6 +3,7 @@ import type { StrudelFlowNodeData, StrudelFlowNodeDefinition } from './types'
 
 const MACHINE_CATEGORIES = {
   instrument: 'Instruments',
+  sound: 'Sounds',
   effect: 'Effects',
   utility: 'Effects'
 } as const
@@ -67,24 +68,6 @@ export const STRUDEL_FLOW_NODE_DEFINITIONS: StrudelFlowNodeDefinition[] = [
   },
   ...MACHINE_NODE_DEFINITIONS,
   {
-    kind: 'space',
-    title: 'Space',
-    category: 'Effects',
-    description: 'A room reverb with size, fade and damping.'
-  },
-  {
-    kind: 'gain',
-    title: 'Gain',
-    category: 'Effects',
-    description: 'How loud the pattern plays.'
-  },
-  {
-    kind: 'level',
-    title: 'Level',
-    category: 'Effects',
-    description: 'Stereo pan and postgain.'
-  },
-  {
     kind: 'mask',
     title: 'Mask',
     category: 'Effects',
@@ -107,12 +90,6 @@ export const STRUDEL_FLOW_NODE_DEFINITIONS: StrudelFlowNodeDefinition[] = [
     title: 'Voicing',
     category: 'Effects',
     description: 'Spreads chord symbols into played notes.'
-  },
-  {
-    kind: 'envelope',
-    title: 'Envelope',
-    category: 'Effects',
-    description: 'An attack, decay, sustain and release shape.'
   },
   {
     kind: 'visualizer',

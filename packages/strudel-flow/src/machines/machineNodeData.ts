@@ -4,6 +4,9 @@ import { machineStepKey, readMachineRowSteps } from './machineSteps'
 import type { StrudelFlowMachineData } from '../types'
 import type { MachineDefinition, MachineValues } from './types'
 
+// Node kinds that existed before their machines did; each machine kept its control ids.
+const LEGACY_MACHINE_KINDS = ['filter', 'delay', 'space', 'gain', 'level', 'envelope']
+
 const readStepValues = (
   definition: MachineDefinition,
   storedValues: MachineValues
@@ -34,6 +37,12 @@ const readControlValues = (definition: MachineDefinition, stored: unknown): Mach
           readStoredNumber(storedValues[control.id], control.defaultValue, control.min, control.max)
         ])
     ),
+    ...Object.fromEntries(
+      (definition.switches ?? []).map((machineSwitch) => [
+        machineSwitch.id,
+        storedNumbers[machineSwitch.id] === 1 ? 1 : 0
+      ])
+    ),
     ...readStepValues(definition, storedNumbers)
   }
 }
@@ -63,26 +72,29 @@ export const readStrudelFlowMachineData = (raw: unknown): StrudelFlowMachineData
     : {
         kind: 'machine',
         machineId: definition.id,
-        values: readControlValues(definition, stored.values)
+        values: readControlValues(definition, stored.values),
+        ...(definition.sequencer !== undefined && stored.muted === true ? { muted: true } : {})
       }
 }
 
 /**
- * Turns a Filter or Delay node stored before those were machines into a machine node, so a saved
- * patch keeps its knob positions.
+ * Turns a node stored before its kind became a machine into a machine node, so a saved patch
+ * keeps its knob positions.
  * @param raw - one stored node's settings
- * @returns machine settings for a stored filter or delay, and anything else untouched
+ * @returns machine settings for a stored Filter, Delay, Space, Gain, Level or Envelope, and
+ * anything else untouched
  */
 export const migrateLegacyMachineNode = (raw: Record<string, unknown>): Record<string, unknown> => {
-  if (raw.kind !== 'filter' && raw.kind !== 'delay') {
+  const legacyMachineId = LEGACY_MACHINE_KINDS.find((machineId) => machineId === raw.kind)
+  if (legacyMachineId === undefined) {
     return raw
   }
-  const controlIds = findBuiltInMachine(raw.kind).sections.flatMap((section) =>
+  const controlIds = findBuiltInMachine(legacyMachineId).sections.flatMap((section) =>
     section.controls.map((control) => control.id)
   )
   return {
     kind: 'machine',
-    machineId: raw.kind,
+    machineId: legacyMachineId,
     values: Object.fromEntries(controlIds.map((controlId) => [controlId, raw[controlId]]))
   }
 }

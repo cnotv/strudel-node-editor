@@ -1,6 +1,12 @@
 import type { Component, Ref } from 'vue'
 import type { StrudelFlowTabInstrument } from '@webgamekit/strudel-flow'
 
+/** The song the top bar names, and whether the code on screen has changed since it loaded. */
+export type StrudelCurrentSong = {
+  name: string
+  isEdited: boolean
+}
+
 export type StrudelExample = {
   id: string
   label: string

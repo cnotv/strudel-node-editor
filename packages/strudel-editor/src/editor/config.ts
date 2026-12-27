@@ -371,6 +371,10 @@ export const STRUDEL_TIMELINE_PROGRESSION_OPTIONS = [
   { value: 'centered', label: 'Centre' }
 ] as const
 /** The volume a first visit starts at, and the one the sound button restores after a mute. */
+export const STRUDEL_DRAWER_MIN_WIDTH = 288
+export const STRUDEL_DRAWER_MAX_WIDTH = 640
+export const STRUDEL_DRAWER_WIDE_VIEWPORT_SHARE = 0.6
+export const STRUDEL_DRAWER_KEY_STEP = 24
 export const STRUDEL_TIMELINE_DEFAULT_VOLUME = 0.8
 /** Below this the speaker icon shows one wave, above it two. */
 export const STRUDEL_TIMELINE_LOW_VOLUME = 0.5

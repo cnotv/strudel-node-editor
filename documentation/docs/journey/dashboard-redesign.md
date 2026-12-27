@@ -67,10 +67,10 @@ Every step ships a screenshot and one GIF of `/` on the PR; muted, per the repo 
 
 ## Progress
 
-Built in one pull request: the transport top bar (a shared `TransportControls`, moved out of the
-timeline), the grouped and labelled left rail with Export in the top bar, a Sets panel listing the
-built-in machines, the collapsible timeline and the phone bottom bar.
+Built in one pull request: the transport top bar with the tempo (a shared `TransportControls`,
+moved out of the timeline), the grouped and labelled left rail with Export in the top bar, a Sets
+panel listing the built-in machines, a side panel that resizes by dragging its edge or with the
+arrow keys, a console that docks under any panel, the collapsible timeline and the phone bottom bar.
 
-Not built yet: user-made sets ("My sets", New set and Import set), the tempo pill in the top bar,
-the console docked under a second panel, and resizing or pinning the side panel. User-made sets
-belong with the machine-nodes work.
+Not built yet: user-made sets ("My sets", New set and Import set). They belong with the
+machine-nodes work.

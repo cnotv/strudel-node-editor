@@ -234,11 +234,100 @@ describe('StrudelEditor view', () => {
       'Instrument',
       'Synth',
       'Compose',
-      'Console',
-      'Settings',
+      'Sets',
       'Functions',
-      'Hints'
+      'Hints',
+      'Console',
+      'Settings'
     ])
+  })
+
+  it('hides the timeline when collapsed and brings it back when expanded', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    const timeline = () => wrapper.get('.strudel-timeline').element as HTMLElement
+
+    // Act
+    await wrapper.get('button[aria-label="Collapse timeline"]').trigger('click')
+    const hiddenWhenCollapsed = timeline().style.display === 'none'
+    await wrapper.get('button[aria-label="Expand timeline"]').trigger('click')
+
+    // Assert
+    expect(hiddenWhenCollapsed).toBe(true)
+    expect(timeline().style.display).not.toBe('none')
+  })
+
+  it('puts the transport in the top bar and opens the export from its button', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+
+    // Act
+    const transportInTopBar = wrapper.find('.strudel-editor__top-bar [aria-label="Transport"]')
+    await wrapper.get('.strudel-editor__top-bar button[aria-label="Export"]').trigger('click')
+
+    // Assert
+    expect(transportInTopBar.exists()).toBe(true)
+    expect(wrapper.find('.strudel-editor__export').exists()).toBe(true)
+  })
+
+  it('shows the tempo in the top bar', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+
+    // Act
+    const tempo = wrapper.get('.strudel-editor__top-bar .strudel-editor__tempo').text()
+
+    // Assert
+    expect(tempo).toMatch(/^\d+ BPM$/)
+  })
+
+  it('resizes the side panel from its handle with the arrow keys', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await openDrawer(wrapper, 'Songs')
+
+    // Act
+    await wrapper.get('[role="separator"][aria-label="Resize panel"]').trigger('keydown', {
+      key: 'ArrowLeft'
+    })
+
+    // Assert
+    expect(wrapper.get('.strudel-editor').attributes('style')).toContain(
+      '--strudel-drawer-width: 288px'
+    )
+  })
+
+  it('docks the console under the side panel and undocks it again', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await openDrawer(wrapper, 'Console')
+
+    // Act
+    await wrapper.get('button[aria-label="Dock console"]').trigger('click')
+    const dockedWithoutPanel =
+      wrapper.find('.strudel-editor__console-dock').exists() &&
+      !wrapper.find('.strudel-editor__drawer-title').exists()
+    await openDrawer(wrapper, 'Songs')
+    const dockedBesidePanel =
+      wrapper.find('.strudel-editor__console-dock').exists() &&
+      wrapper.find('.strudel-editor__drawer-title').exists()
+    await wrapper.get('button[aria-label="Undock console"]').trigger('click')
+
+    // Assert
+    expect(dockedWithoutPanel).toBe(true)
+    expect(dockedBesidePanel).toBe(true)
+    expect(wrapper.find('.strudel-editor__console-dock').exists()).toBe(false)
+  })
+
+  it('labels the toolbar groups so each tool says what it is for', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+
+    // Act
+    const groupLabels = wrapper.findAll('.strudel-editor__tool-group').map((label) => label.text())
+
+    // Assert
+    expect(groupLabels).toEqual(['Create', 'Shape', 'System'])
   })
 
   it('opens the hints in a drawer from the help button and closes it again', async () => {

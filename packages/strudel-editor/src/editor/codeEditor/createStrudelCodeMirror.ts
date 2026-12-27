@@ -1,4 +1,4 @@
-import { EditorState, Prec } from '@codemirror/state'
+import { Compartment, EditorState, Prec } from '@codemirror/state'
 import type { Extension } from '@codemirror/state'
 import { EditorView, drawSelection, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
@@ -15,7 +15,7 @@ import {
   updateMiniLocations,
   updateSliderWidgets
 } from '@strudel/codemirror'
-import { STRUDEL_EDITOR_THEME } from '../config'
+import { isDarkColourScheme, pickEditorThemeName } from './editorTheme'
 import { inlineWidgetField, showInlineWidgets } from './inlineWidgets'
 import { createCompletionVocabulary } from './completionVocabulary'
 import { createStrudelCompletionSource } from './strudelCompletions'
@@ -50,6 +50,16 @@ const runAndClaim = (handler: () => void) => (): boolean => {
   return true
 }
 
+const themeCompartment = new Compartment()
+
+const readCurrentThemeName = (): string =>
+  pickEditorThemeName(
+    isDarkColourScheme(
+      document.documentElement,
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    )
+  )
+
 const buildExtensions = (
   options: StrudelCodeMirrorOptions,
   completionVocabulary: StrudelCompletionVocabulary
@@ -58,7 +68,7 @@ const buildExtensions = (
   history(),
   drawSelection(),
   javascript(),
-  theme(STRUDEL_EDITOR_THEME),
+  themeCompartment.of(theme(readCurrentThemeName())),
   EditorView.lineWrapping,
   EditorView.contentAttributes.of({ 'aria-label': options.ariaLabel }),
   // Above the strudel.cc theme, so the visuals canvas behind the editor stays visible.
@@ -156,13 +166,27 @@ const buildExtensions = (
  * @returns controls to replace the code, show an evaluation and highlight playing notes
  */
 export const createStrudelCodeMirror = (options: StrudelCodeMirrorOptions): StrudelCodeMirror => {
-  applyThemeVariables(options.parent, STRUDEL_EDITOR_THEME)
+  applyThemeVariables(options.parent, readCurrentThemeName())
   const view = new EditorView({
     state: EditorState.create({
       doc: options.initialCode,
       extensions: buildExtensions(options, createCompletionVocabulary())
     }),
     parent: options.parent
+  })
+  // The dashboard's tokens change with the system setting or the root's class, so the editor's
+  // theme follows both rather than being picked once.
+  const followColourScheme = (): void => {
+    const themeName = readCurrentThemeName()
+    applyThemeVariables(options.parent, themeName)
+    view.dispatch({ effects: themeCompartment.reconfigure(theme(themeName)) })
+  }
+  const schemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
+  schemeQuery.addEventListener('change', followColourScheme)
+  const rootObserver = new MutationObserver(followColourScheme)
+  rootObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class', 'data-theme']
   })
   return {
     setCode: (patternCode: string): boolean => {
@@ -197,6 +221,8 @@ export const createStrudelCodeMirror = (options: StrudelCodeMirrorOptions): Stru
       updateMiniLocations(view, [])
     },
     destroy: (): void => {
+      schemeQuery.removeEventListener('change', followColourScheme)
+      rootObserver.disconnect()
       view.destroy()
     }
   }

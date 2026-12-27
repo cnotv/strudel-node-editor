@@ -10,13 +10,18 @@ import {
   watch
 } from 'vue'
 import {
+  Blocks,
   Braces,
   Cable,
   CircleHelp,
   BookMarked,
   BookOpen,
+  ChevronDown,
+  ChevronUp,
   Code,
   Github,
+  PanelBottomClose,
+  PanelBottomOpen,
   Guitar,
   Mic,
   Music,
@@ -29,9 +34,13 @@ import {
 } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import IconButton from '../components/IconButton.vue'
+import TransportControls from '../components/TransportControls.vue'
+import { Button } from '../components/ui/button'
+import { clampDrawerWidth, readBeatsPerMinute } from './drawerWidth'
 import { Toggle } from '../components/ui/toggle'
 import {
   FLOW_SYNC_DELAY_MS,
+  STRUDEL_DRAWER_KEY_STEP,
   STRUDEL_MIN_QUEUE_TO_SKIP,
   STRUDEL_BEATS_PER_CYCLE,
   STRUDEL_DOCUMENTATION_URL,
@@ -67,6 +76,7 @@ import FlowTab from './tabs/FlowTab.vue'
 import InstrumentsTab from './tabs/InstrumentsTab.vue'
 import ComposeTab from './tabs/ComposeTab.vue'
 import HintsTab from './tabs/HintsTab.vue'
+import SetsTab from './tabs/SetsTab.vue'
 import PatternLibrary from './tabs/PatternLibrary.vue'
 import { splitStrudelFiles, watchLaunchedFiles } from './strudelFile'
 import ImportTab from './tabs/ImportTab.vue'
@@ -527,9 +537,64 @@ const onEditorModeChange = (mode: string): void => {
   editorMode.value = 'code'
 }
 
+const isConsoleDocked = ref(false)
+const hasDrawer = computed(() => activeTab.value !== null || isConsoleDocked.value)
+
 const toggleDrawer = (tabId: StrudelTabId): void => {
+  if (tabId === 'console' && isConsoleDocked.value) {
+    isConsoleDocked.value = false
+    setActiveTab('console')
+    return
+  }
   setActiveTab(activeTab.value === tabId ? null : tabId)
 }
+
+const dockConsole = (): void => {
+  isConsoleDocked.value = true
+  setActiveTab(null)
+}
+
+const drawerWidth = ref<number | null>(null)
+const drawerElement = ref<HTMLElement | null>(null)
+
+const drawerStyle = computed(() =>
+  drawerWidth.value === null ? undefined : { '--strudel-drawer-width': `${drawerWidth.value}px` }
+)
+
+const resizeDrawerTo = (requestedWidth: number): void => {
+  drawerWidth.value = clampDrawerWidth(requestedWidth, window.innerWidth)
+}
+
+const onDrawerHandleKey = (event: KeyboardEvent): void => {
+  const direction = { ArrowLeft: 1, ArrowRight: -1 }[event.key]
+  if (direction === undefined) {
+    return
+  }
+  event.preventDefault()
+  const currentWidth = drawerWidth.value ?? drawerElement.value?.getBoundingClientRect().width ?? 0
+  resizeDrawerTo(currentWidth + direction * STRUDEL_DRAWER_KEY_STEP)
+}
+
+const onDrawerHandleDrag = (event: PointerEvent): void => {
+  const handle = event.currentTarget as HTMLElement
+  const drawerRight = drawerElement.value?.getBoundingClientRect().right ?? window.innerWidth
+  const moveHandle = (moveEvent: PointerEvent): void => {
+    resizeDrawerTo(drawerRight - moveEvent.clientX)
+  }
+  const releaseHandle = (): void => {
+    handle.removeEventListener('pointermove', moveHandle)
+    handle.removeEventListener('pointerup', releaseHandle)
+  }
+  handle.setPointerCapture(event.pointerId)
+  handle.addEventListener('pointermove', moveHandle)
+  handle.addEventListener('pointerup', releaseHandle)
+}
+
+const tempoBeatsPerMinute = computed(() =>
+  editorMode.value === 'flow'
+    ? flowBeatsPerMinute.value
+    : readBeatsPerMinute(cyclesPerSecond.value, STRUDEL_BEATS_PER_CYCLE)
+)
 
 const onFlowAddNode = (kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData): void => {
   addFlowNode(kind, data)
@@ -543,16 +608,33 @@ const onFlowReset = (): void => {
 }
 
 const toolbarTools = [
-  { id: 'songs', label: 'Songs', icon: Music },
-  { id: 'midi', label: 'MIDI', icon: Cable },
-  { id: 'instrument', label: 'Instrument', icon: Mic },
-  { id: 'synth', label: 'Synth', icon: Guitar },
-  { id: 'compose', label: 'Compose', icon: Sparkles },
-  { id: 'console', label: 'Console', icon: Terminal },
-  { id: 'settings', label: 'Settings', icon: Settings },
-  { id: 'flow', label: 'Functions', icon: Braces },
-  { id: 'hints', label: 'Hints', icon: CircleHelp }
-] as const satisfies { id: StrudelTabId; label: string; icon: unknown; wideOnly?: boolean }[]
+  { id: 'songs', label: 'Songs', group: 'Create', icon: Music },
+  { id: 'midi', label: 'MIDI', group: 'Create', icon: Cable },
+  { id: 'instrument', label: 'Instrument', group: 'Create', icon: Mic },
+  { id: 'synth', label: 'Synth', group: 'Create', icon: Guitar },
+  { id: 'compose', label: 'Compose', group: 'Create', icon: Sparkles },
+  { id: 'sets', label: 'Sets', group: 'Create', icon: Blocks },
+  { id: 'flow', label: 'Functions', group: 'Shape', icon: Braces },
+  { id: 'hints', label: 'Hints', group: 'Shape', icon: CircleHelp },
+  { id: 'console', label: 'Console', group: 'System', icon: Terminal },
+  { id: 'settings', label: 'Settings', group: 'System', icon: Settings }
+] as const satisfies {
+  id: StrudelTabId
+  label: string
+  group: string
+  icon: unknown
+  wideOnly?: boolean
+}[]
+
+const isTimelineCollapsed = ref(false)
+
+const openExport = (): void => {
+  setActiveTab('songs')
+  isExportOpen.value = true
+}
+
+const startsToolGroup = (toolIndex: number): boolean =>
+  toolIndex === 0 || toolbarTools[toolIndex].group !== toolbarTools[toolIndex - 1].group
 
 const visibleTools = toolbarTools
 
@@ -631,26 +713,79 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="strudel-editor pt-nav" :class="{ 'strudel-editor--drawer-open': activeTab !== null }">
+  <div
+    class="strudel-editor pt-nav"
+    :class="{ 'strudel-editor--drawer-open': hasDrawer }"
+    :style="drawerStyle"
+  >
+    <header class="strudel-editor__top-bar">
+      <span class="strudel-editor__brand">Strudel</span>
+      <TransportControls
+        :volume="volume"
+        :loop-enabled="loopEnabled"
+        :is-playing="editorStatus === 'playing'"
+        :is-loading="isLoading"
+        :can-skip="queuedPatterns.length >= STRUDEL_MIN_QUEUE_TO_SKIP"
+        @play="onPlayRequested"
+        @pause="onPauseRequested"
+        @stop="onStopRequested"
+        @skip="onSkipRequested"
+        @update:loop-enabled="loopEnabled = $event"
+        @update:volume="volume = $event"
+      >
+        <span class="strudel-editor__tempo" title="Tempo">{{ tempoBeatsPerMinute }} BPM</span>
+      </TransportControls>
+      <div class="strudel-editor__top-bar-end">
+        <slot name="actions" />
+        <Button
+          class="strudel-editor__export-action"
+          size="sm"
+          title="Export"
+          aria-label="Export"
+          @click="openExport"
+        >
+          Export
+        </Button>
+      </div>
+    </header>
+
+    <nav class="strudel-editor__toolbar" role="toolbar" aria-label="Editor tools">
+      <template v-for="(tool, toolIndex) in visibleTools" :key="tool.id">
+        <span v-if="startsToolGroup(toolIndex)" class="strudel-editor__tool-group">
+          {{ tool.group }}
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="strudel-editor__tool"
+          :class="{
+            'icon-btn--active': activeTab === tool.id,
+            'strudel-editor__tool--wide-only': 'wideOnly' in tool
+          }"
+          :title="tool.label"
+          :aria-label="tool.label"
+          :aria-pressed="activeTab === tool.id"
+          @click="toggleDrawer(tool.id)"
+        >
+          <component :is="tool.icon" aria-hidden="true" />
+          <span class="strudel-editor__tool-label">{{ tool.label }}</span>
+        </Button>
+      </template>
+    </nav>
+
     <section class="strudel-editor__code" aria-label="Code">
       <header class="strudel-editor__code-header">
-        <div class="strudel-editor__toolbar" role="toolbar" aria-label="Editor tools">
-          <IconButton
-            v-for="tool in visibleTools"
-            :key="tool.id"
-            size="md"
-            variant="ghost"
-            :active="activeTab === tool.id"
-            :title="tool.label"
-            :aria-label="tool.label"
-            :aria-pressed="activeTab === tool.id"
-            :class="{ 'strudel-editor__tool--wide-only': 'wideOnly' in tool }"
-            @click="toggleDrawer(tool.id)"
-          >
-            <component :is="tool.icon" aria-hidden="true" />
-          </IconButton>
-        </div>
-        <slot name="actions" />
+        <IconButton
+          size="md"
+          variant="ghost"
+          :title="isTimelineCollapsed ? 'Expand timeline' : 'Collapse timeline'"
+          :aria-label="isTimelineCollapsed ? 'Expand timeline' : 'Collapse timeline'"
+          :aria-pressed="isTimelineCollapsed"
+          @click="isTimelineCollapsed = !isTimelineCollapsed"
+        >
+          <ChevronUp v-if="isTimelineCollapsed" aria-hidden="true" />
+          <ChevronDown v-else aria-hidden="true" />
+        </IconButton>
         <Toggle
           class="strudel-editor__mode"
           :model-value="editorMode === 'flow'"
@@ -702,24 +837,17 @@ onBeforeUnmount(() => {
         {{ errorMessage || 'Pattern failed to evaluate.' }}
       </p>
       <StrudelTimeline
+        v-show="!isTimelineCollapsed"
         :playhead-cycle="playheadCycle"
         :timeline-bars="timelineBars"
         :lanes="timelineLanes"
         :lanes-measured="loopMeasured"
-        :volume="volume"
         :cycles-per-second="cyclesPerSecond"
         :steps-per-cycle="editorMode === 'flow' ? flowBeatsPerCycle : STRUDEL_BEATS_PER_CYCLE"
-        :loop-enabled="loopEnabled"
         :is-playing="editorStatus === 'playing'"
         :is-loading="isLoading"
-        :can-skip="queuedPatterns.length >= STRUDEL_MIN_QUEUE_TO_SKIP"
         @seek="seekToCycle"
         @play="onPlayRequested"
-        @pause="onPauseRequested"
-        @stop="onStopRequested"
-        @skip="onSkipRequested"
-        @update:loop-enabled="loopEnabled = $event"
-        @update:volume="volume = $event"
         @select-note="onSelectTimelineNote"
         @select-lane="onSelectTimelineLane"
         @mute-lane="onTimelineLaneMuted"
@@ -727,131 +855,177 @@ onBeforeUnmount(() => {
       />
     </section>
 
-    <aside v-if="activeTab !== null" class="strudel-editor__drawer" :aria-label="drawerTitle">
-      <header class="strudel-editor__drawer-header">
-        <h2 class="strudel-editor__drawer-title">{{ drawerTitle }}</h2>
-        <IconButton
-          size="sm"
-          variant="ghost"
-          title="Close"
-          aria-label="Close"
-          @click="setActiveTab(null)"
-        >
-          <X aria-hidden="true" />
-        </IconButton>
-      </header>
-      <nav
-        v-if="activeTab === 'songs'"
-        class="strudel-editor__drawer-tabs"
-        aria-label="Songs sections"
-      >
-        <IconButton
-          v-for="panel in importPanels"
-          :key="panel.id"
-          size="md"
-          variant="ghost"
-          :active="importPanel === panel.id"
-          :title="panel.label"
-          :aria-label="panel.label"
-          :aria-pressed="importPanel === panel.id"
-          @click="importPanel = panel.id"
-        >
-          <component :is="panel.icon" aria-hidden="true" />
-        </IconButton>
-      </nav>
-      <div class="strudel-editor__drawer-content">
-        <HintsTab
-          v-if="activeTab === 'hints'"
-          :music-styles="musicStyles"
-          :picked-style-id="pickedStyleId"
-          :detection="styleDetection"
-          :hints="hints"
-          @pick="pickStyle"
-          @apply="applyHint"
-        />
-        <template v-else-if="activeTab === 'songs'">
-          <PatternLibrary
-            v-if="importPanel !== 'import'"
-            :key="importPanel"
-            :saved-patterns="savedPatterns"
-            :songs="electroTunes"
-            :current-code="patternCode"
-            :queue="queuedPatterns"
-            :queue-position="queuePosition"
-            @queue="queuePattern"
-            @unqueue="removeQueuedPattern"
-            @play-queued="onQueuedPicked"
-            @select="onPatternSelected"
-            @delete="onDeleteSavedPattern"
-          />
-          <ImportTab
-            v-else
-            :status="transcriptionStatus"
-            :progress="transcriptionProgress"
-            :transcriptions="importedTranscriptions"
-            :code="transcribedCode"
-            :warnings="transcriptionWarnings"
-            :error-message="transcriptionError"
-            v-model:add-visualizer="addVisualizer"
-            @files="onFilesChosen"
-            @load="loadTranscription"
-            @add="addTranscription"
-            @remove="removeTranscription"
-          />
-        </template>
-        <InstrumentsTab v-else-if="activeTab === 'synth'" />
-        <ComposeTab
-          v-else-if="activeTab === 'compose'"
-          :code="patternCode"
-          :editor-error="editorStatus === 'error' ? errorMessage : ''"
-          @apply="updatePatternCode"
-        />
-        <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />
-        <BassTab
-          v-else-if="activeTab === 'instrument'"
-          :advanced="isAdvancedBass"
-          :demo="isDemoInput"
-          :instrument="addressedInstrument"
-          @update:instrument="onInstrumentPicked"
-          :voice-groups="voiceGroups"
-        />
-        <ConsoleTab
-          v-else-if="activeTab === 'console'"
-          :log-entries="logEntries"
-          @clear="clearLogEntries"
-        />
-        <FlowTab v-else-if="activeTab === 'flow'" @add-node="onFlowAddNode" @reset="onFlowReset" />
-        <SettingsTab v-else />
-      </div>
-      <ExportTab
-        v-if="activeTab === 'songs'"
-        v-model:advanced-open="isExportOpen"
-        class="strudel-editor__export"
-        :status="exportStatus"
-        :error-message="exportError"
-        :repetition-cycles="repetitionCycles"
-        @export="exportPattern"
-        @measure-repetition="measureRepetition"
-        @save="onSavePattern"
+    <aside
+      v-if="hasDrawer"
+      ref="drawerElement"
+      class="strudel-editor__drawer"
+      :aria-label="drawerTitle || 'Console'"
+    >
+      <div
+        class="strudel-editor__drawer-handle"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize panel"
+        tabindex="0"
+        @keydown="onDrawerHandleKey"
+        @pointerdown.prevent="onDrawerHandleDrag"
       />
-      <p class="strudel-editor__license">
-        {{ STRUDEL_LICENSE }}
-        <a :href="STRUDEL_ENGINE_URL" target="_blank" rel="noopener noreferrer">codeberg.org</a>
-      </p>
-      <nav class="strudel-editor__links" aria-label="Project links">
-        <a :href="STRUDEL_REPOSITORY_URL" target="_blank" rel="noopener noreferrer">
-          <Github aria-hidden="true" />
-          GitHub
-        </a>
-        <a :href="STRUDEL_DOCUMENTATION_URL" target="_blank" rel="noopener noreferrer">
-          <BookOpen aria-hidden="true" />
-          Docs
-        </a>
-        <a :href="STRUDEL_OFFICIAL_DOCUMENTATION_URL" target="_blank" rel="noopener noreferrer">
-          <BookMarked aria-hidden="true" />
-          Strudel
-        </a>
-      </nav>
+      <template v-if="activeTab !== null">
+        <header class="strudel-editor__drawer-header">
+          <h2 class="strudel-editor__drawer-title">{{ drawerTitle }}</h2>
+          <IconButton
+            v-if="activeTab === 'console'"
+            size="sm"
+            variant="ghost"
+            title="Dock console"
+            aria-label="Dock console"
+            @click="dockConsole"
+          >
+            <PanelBottomClose aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            size="sm"
+            variant="ghost"
+            title="Close"
+            aria-label="Close"
+            @click="setActiveTab(null)"
+          >
+            <X aria-hidden="true" />
+          </IconButton>
+        </header>
+        <nav
+          v-if="activeTab === 'songs'"
+          class="strudel-editor__drawer-tabs"
+          aria-label="Songs sections"
+        >
+          <IconButton
+            v-for="panel in importPanels"
+            :key="panel.id"
+            size="md"
+            variant="ghost"
+            :active="importPanel === panel.id"
+            :title="panel.label"
+            :aria-label="panel.label"
+            :aria-pressed="importPanel === panel.id"
+            @click="importPanel = panel.id"
+          >
+            <component :is="panel.icon" aria-hidden="true" />
+          </IconButton>
+        </nav>
+        <div class="strudel-editor__drawer-content">
+          <HintsTab
+            v-if="activeTab === 'hints'"
+            :music-styles="musicStyles"
+            :picked-style-id="pickedStyleId"
+            :detection="styleDetection"
+            :hints="hints"
+            @pick="pickStyle"
+            @apply="applyHint"
+          />
+          <template v-else-if="activeTab === 'songs'">
+            <PatternLibrary
+              v-if="importPanel !== 'import'"
+              :key="importPanel"
+              :saved-patterns="savedPatterns"
+              :songs="electroTunes"
+              :current-code="patternCode"
+              :queue="queuedPatterns"
+              :queue-position="queuePosition"
+              @queue="queuePattern"
+              @unqueue="removeQueuedPattern"
+              @play-queued="onQueuedPicked"
+              @select="onPatternSelected"
+              @delete="onDeleteSavedPattern"
+            />
+            <ImportTab
+              v-else
+              :status="transcriptionStatus"
+              :progress="transcriptionProgress"
+              :transcriptions="importedTranscriptions"
+              :code="transcribedCode"
+              :warnings="transcriptionWarnings"
+              :error-message="transcriptionError"
+              v-model:add-visualizer="addVisualizer"
+              @files="onFilesChosen"
+              @load="loadTranscription"
+              @add="addTranscription"
+              @remove="removeTranscription"
+            />
+          </template>
+          <InstrumentsTab v-else-if="activeTab === 'synth'" />
+          <ComposeTab
+            v-else-if="activeTab === 'compose'"
+            :code="patternCode"
+            :editor-error="editorStatus === 'error' ? errorMessage : ''"
+            @apply="updatePatternCode"
+          />
+          <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />
+          <BassTab
+            v-else-if="activeTab === 'instrument'"
+            :advanced="isAdvancedBass"
+            :demo="isDemoInput"
+            :instrument="addressedInstrument"
+            @update:instrument="onInstrumentPicked"
+            :voice-groups="voiceGroups"
+          />
+          <ConsoleTab
+            v-else-if="activeTab === 'console'"
+            :log-entries="logEntries"
+            @clear="clearLogEntries"
+          />
+          <SetsTab v-else-if="activeTab === 'sets'" @add-node="onFlowAddNode" />
+          <FlowTab
+            v-else-if="activeTab === 'flow'"
+            @add-node="onFlowAddNode"
+            @reset="onFlowReset"
+          />
+          <SettingsTab v-else />
+        </div>
+        <ExportTab
+          v-if="activeTab === 'songs'"
+          v-model:advanced-open="isExportOpen"
+          class="strudel-editor__export"
+          :status="exportStatus"
+          :error-message="exportError"
+          :repetition-cycles="repetitionCycles"
+          @export="exportPattern"
+          @measure-repetition="measureRepetition"
+          @save="onSavePattern"
+        />
+        <p class="strudel-editor__license">
+          {{ STRUDEL_LICENSE }}
+          <a :href="STRUDEL_ENGINE_URL" target="_blank" rel="noopener noreferrer">codeberg.org</a>
+        </p>
+        <nav class="strudel-editor__links" aria-label="Project links">
+          <a :href="STRUDEL_REPOSITORY_URL" target="_blank" rel="noopener noreferrer">
+            <Github aria-hidden="true" />
+            GitHub
+          </a>
+          <a :href="STRUDEL_DOCUMENTATION_URL" target="_blank" rel="noopener noreferrer">
+            <BookOpen aria-hidden="true" />
+            Docs
+          </a>
+          <a :href="STRUDEL_OFFICIAL_DOCUMENTATION_URL" target="_blank" rel="noopener noreferrer">
+            <BookMarked aria-hidden="true" />
+            Strudel
+          </a>
+        </nav>
+      </template>
+      <section v-if="isConsoleDocked" class="strudel-editor__console-dock" aria-label="Console">
+        <header class="strudel-editor__console-dock-header">
+          <h3 class="strudel-editor__console-dock-title">Console</h3>
+          <IconButton
+            size="sm"
+            variant="ghost"
+            title="Undock console"
+            aria-label="Undock console"
+            @click="isConsoleDocked = false"
+          >
+            <PanelBottomOpen aria-hidden="true" />
+          </IconButton>
+        </header>
+        <ConsoleTab :log-entries="logEntries" @clear="clearLogEntries" />
+      </section>
     </aside>
   </div>
 </template>
@@ -864,17 +1038,52 @@ onBeforeUnmount(() => {
 .strudel-editor {
   box-sizing: border-box;
   height: var(--strudel-editor-height, 100dvh);
-  padding-inline: var(--spacing-4);
   padding-bottom: var(--spacing-4);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'code';
-  gap: var(--spacing-4);
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'top top'
+    'rail code';
+  column-gap: var(--spacing-4);
 }
 
 .strudel-editor--drawer-open {
-  grid-template-columns: minmax(0, 1fr) clamp(18rem, 28vw, 26rem);
-  grid-template-areas: 'code drawer';
+  grid-template-columns:
+    max-content minmax(0, 1fr)
+    var(--strudel-drawer-width, clamp(18rem, 28vw, 26rem));
+  grid-template-areas:
+    'top top top'
+    'rail code drawer';
+}
+
+.strudel-editor__top-bar {
+  grid-area: top;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-4);
+  border-bottom: var(--spacing-px) solid var(--color-border);
+}
+
+.strudel-editor__tempo {
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-full);
+  background: var(--color-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.strudel-editor__brand {
+  font-weight: 700;
+}
+
+.strudel-editor__top-bar-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
 }
 
 .strudel-editor__code {
@@ -883,7 +1092,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--spacing-2);
   min-height: 0;
-  padding-top: var(--spacing-4);
+  padding: var(--spacing-4) var(--spacing-4) 0 0;
 }
 
 .strudel-editor__code-editor {
@@ -901,25 +1110,33 @@ onBeforeUnmount(() => {
 
 /*
  * On a phone the editor fills the screen; an open drawer stacks below it, and only then does
- * the editor give up height so the drawer can be scrolled to. The tool row moves to the bottom
- * with it, within thumb reach.
+ * the editor give up height so the drawer can be scrolled to. The rail becomes a bar at the
+ * bottom, within thumb reach, with icons only.
  */
 @media (width <= 900px) {
-  .strudel-editor__code-header {
-    order: 1;
-  }
-
   .strudel-editor {
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'top'
+      'code'
+      'rail';
+    column-gap: 0;
   }
 
   .strudel-editor--drawer-open {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 70dvh max-content;
+    grid-template-rows: auto 70dvh max-content auto;
     grid-template-areas:
+      'top'
       'code'
-      'drawer';
+      'drawer'
+      'rail';
     overflow-y: auto;
+  }
+
+  .strudel-editor__code {
+    padding-inline: var(--spacing-4);
   }
 }
 
@@ -937,41 +1154,111 @@ onBeforeUnmount(() => {
 }
 
 .strudel-editor__toolbar {
+  grid-area: rail;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: var(--spacing-1);
+  min-height: 0;
+  padding: var(--spacing-3) var(--spacing-2) var(--spacing-3) var(--spacing-4);
+  overflow-y: auto;
+  border-right: var(--spacing-px) solid var(--color-border);
+}
+
+.strudel-editor__tool {
+  justify-content: flex-start;
+  gap: var(--spacing-2);
+}
+
+.strudel-editor__tool-label {
+  font-size: var(--font-size-sm);
 }
 
 .strudel-editor__mode {
   margin-left: auto;
 }
 
-/*
- * A 375px phone leaves 343px: nine 2rem tools and the mode toggle fit on one bar only with the
- * gaps closed and the Sounds browser left to wider screens.
- */
-@media (width <= 480px) {
-  .strudel-editor__code-header {
-    gap: var(--spacing-1);
-  }
+.strudel-editor__tool-group {
+  margin: var(--spacing-3) var(--spacing-2) var(--spacing-1);
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 
+.strudel-editor__tool-group:first-child {
+  margin-top: 0;
+}
+
+@media (width <= 900px) {
   .strudel-editor__toolbar {
-    gap: var(--spacing-px);
+    flex-direction: row;
+    justify-content: space-around;
+    padding: var(--spacing-1) var(--spacing-2);
+    border-top: var(--spacing-px) solid var(--color-border);
+    border-right: 0;
   }
 
+  .strudel-editor__tool-group,
+  .strudel-editor__tool-label,
+  .strudel-editor__drawer-handle {
+    display: none;
+  }
+
+  .strudel-editor__tool {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 0;
+  }
+}
+
+@media (width <= 480px) {
   .strudel-editor__tool--wide-only {
     display: none;
   }
 }
 
+.strudel-editor__drawer-handle {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 1;
+  width: var(--spacing-2);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.strudel-editor__drawer-handle:hover,
+.strudel-editor__drawer-handle:focus-visible {
+  background: var(--color-border);
+}
+
+.strudel-editor__console-dock {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: 40%;
+  overflow-y: auto;
+  border-top: var(--spacing-px) solid var(--color-border);
+}
+
+.strudel-editor__console-dock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-2) var(--spacing-3);
+}
+
 .strudel-editor__drawer {
+  position: relative;
   grid-area: drawer;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  margin-top: var(--spacing-4);
+  margin: var(--spacing-4) var(--spacing-4) 0 0;
   overflow: hidden;
 }
 
@@ -997,7 +1284,8 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--color-border);
 }
 
-.strudel-editor__drawer-title {
+.strudel-editor__drawer-title,
+.strudel-editor__console-dock-title {
   margin: 0;
   font-size: var(--font-size-md);
 }

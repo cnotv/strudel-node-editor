@@ -371,6 +371,10 @@ export const STRUDEL_TIMELINE_PROGRESSION_OPTIONS = [
   { value: 'centered', label: 'Centre' }
 ] as const
 /** The volume a first visit starts at, and the one the sound button restores after a mute. */
+export const STRUDEL_DRAWER_MIN_WIDTH = 288
+export const STRUDEL_DRAWER_MAX_WIDTH = 640
+export const STRUDEL_DRAWER_WIDE_VIEWPORT_SHARE = 0.6
+export const STRUDEL_DRAWER_KEY_STEP = 24
 export const STRUDEL_TIMELINE_DEFAULT_VOLUME = 0.8
 /** Below this the speaker icon shows one wave, above it two. */
 export const STRUDEL_TIMELINE_LOW_VOLUME = 0.5
@@ -419,6 +423,7 @@ export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
   { id: 'instrument', label: 'Instrument' },
   { id: 'synth', label: 'Synth' },
   { id: 'compose', label: 'Compose' },
+  { id: 'sets', label: 'Sets' },
   { id: 'console', label: 'Console' },
   { id: 'settings', label: 'Settings' },
   { id: 'flow', label: 'Functions' },
@@ -495,7 +500,8 @@ export const TRANSCRIPTION_STAGE_LABELS: Record<TranscriptionStage, string> = {
 export const SECONDS_PER_MINUTE = 60
 
 /** strudel.cc's own colours, applied to the editor alone rather than the page. */
-export const STRUDEL_EDITOR_THEME = 'strudelTheme'
+export const STRUDEL_EDITOR_DARK_THEME = 'strudelTheme'
+export const STRUDEL_EDITOR_LIGHT_THEME = 'githubLight'
 export const STRUDEL_EDITOR_ARIA_LABEL = 'Live code pattern'
 /** Seconds of pattern either side of now that pianoroll and scope painters see. */
 export const STRUDEL_DRAW_TIME: [number, number] = [-2, 2]

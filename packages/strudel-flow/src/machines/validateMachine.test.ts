@@ -18,6 +18,7 @@ const validControl = {
 const machineWith = (control: Record<string, unknown>): Record<string, unknown> => ({
   id: 'mine',
   name: 'Mine',
+  description: 'A test machine.',
   category: 'effect',
   finish: 'cream',
   sections: [{ title: 'Tone', controls: [{ ...validControl, ...control }] }]
@@ -39,7 +40,10 @@ describe('validateMachineDefinition', () => {
     ['null', null],
     ['a string', 'filter'],
     ['an array', []],
-    ['no sections', { id: 'a', name: 'A', category: 'effect', finish: 'cream', sections: [] }],
+    [
+      'no sections',
+      { id: 'a', name: 'A', description: 'A.', category: 'effect', finish: 'cream', sections: [] }
+    ],
     ['an unknown category', { ...machineWith({}), category: 'toy' }],
     ['an unknown finish', { ...machineWith({}), finish: 'gold' }],
     ['an empty name', { ...machineWith({}), name: '  ' }]

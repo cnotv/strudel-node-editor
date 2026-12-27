@@ -63,7 +63,11 @@ describe('findStrudelFlowNotesSound', () => {
     // Arrange
     const nodes = [
       node('notes-1', { kind: 'notes', pattern: 'c3', notation: 'auto' }),
-      node('filter-1', { kind: 'filter', cutoff: 800, resonance: 1 }),
+      node('filter-1', {
+        kind: 'machine',
+        machineId: 'filter',
+        values: { cutoff: 800, resonance: 1 }
+      }),
       node('voice-1', { kind: 'voice', sound: 'gm_electric_bass_finger' })
     ]
     const edges = [edge('notes-1', 'filter-1'), edge('filter-1', 'voice-1')]

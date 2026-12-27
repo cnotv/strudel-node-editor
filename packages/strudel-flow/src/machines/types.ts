@@ -26,6 +26,7 @@ export type MachineSection = {
 export type MachineDefinition = {
   id: string
   name: string
+  description: string
   category: MachineCategory
   finish: MachineFinish
   sections: MachineSection[]

@@ -4,11 +4,7 @@ import {
   STRUDEL_FLOW_MAX_ARRANGE_PARTS,
   STRUDEL_FLOW_MAX_DRUM_ROWS,
   STRUDEL_FLOW_KEY_OPTIONS,
-  STRUDEL_FLOW_MAX_FILTER_CUTOFF,
-  STRUDEL_FLOW_MAX_FILTER_RESONANCE,
   STRUDEL_FLOW_MAX_ROOM_SIZE,
-  STRUDEL_FLOW_MIN_FILTER_CUTOFF,
-  STRUDEL_FLOW_MIN_FILTER_RESONANCE,
   STRUDEL_FLOW_NOTATION_OPTIONS,
   STRUDEL_FLOW_PAD_MODIFIER_OPTIONS,
   STRUDEL_FLOW_PAD_NOTE_COUNT,
@@ -21,12 +17,11 @@ import {
   createDefaultDrumRows,
   createDefaultPadGrid,
   createStrudelFlowDrumRow,
+  createStrudelFlowNodeData,
   STRUDEL_FLOW_CHORDS_DEFAULTS,
   STRUDEL_FLOW_ARRANGE_DEFAULTS,
   STRUDEL_FLOW_CODE_DEFAULTS,
-  STRUDEL_FLOW_DELAY_DEFAULTS,
   STRUDEL_FLOW_ENVELOPE_DEFAULTS,
-  STRUDEL_FLOW_FILTER_DEFAULTS,
   STRUDEL_FLOW_FUNCTION_DEFAULTS,
   STRUDEL_FLOW_GAIN_DEFAULTS,
   STRUDEL_FLOW_LEVEL_DEFAULTS,
@@ -46,6 +41,7 @@ import {
   readStoredNumber,
   readStoredString
 } from './readStoredValue'
+import { readStrudelFlowMachineData } from './machines/machineNodeData'
 import type {
   StrudelFlowCall,
   StrudelFlowChordsData,
@@ -66,8 +62,7 @@ const NODE_KINDS: StrudelFlowNodeKind[] = [
   'code',
   'arrange',
   'voice',
-  'filter',
-  'delay',
+  'machine',
   'space',
   'gain',
   'level',
@@ -336,27 +331,7 @@ const NODE_DATA_READERS: { [Kind in StrudelFlowNodeKind]: NodeDataReader } = {
     kind: 'voice',
     sound: readStoredString(raw.sound, STRUDEL_FLOW_VOICE_DEFAULTS.sound)
   }),
-  filter: (raw) => ({
-    kind: 'filter',
-    cutoff: readStoredNumber(
-      raw.cutoff,
-      STRUDEL_FLOW_FILTER_DEFAULTS.cutoff,
-      STRUDEL_FLOW_MIN_FILTER_CUTOFF,
-      STRUDEL_FLOW_MAX_FILTER_CUTOFF
-    ),
-    resonance: readStoredNumber(
-      raw.resonance,
-      STRUDEL_FLOW_FILTER_DEFAULTS.resonance,
-      STRUDEL_FLOW_MIN_FILTER_RESONANCE,
-      STRUDEL_FLOW_MAX_FILTER_RESONANCE
-    )
-  }),
-  delay: (raw) => ({
-    kind: 'delay',
-    mix: readStoredNumber(raw.mix, STRUDEL_FLOW_DELAY_DEFAULTS.mix, 0, 1),
-    time: readStoredNumber(raw.time, STRUDEL_FLOW_DELAY_DEFAULTS.time, 0, 1),
-    feedback: readStoredNumber(raw.feedback, STRUDEL_FLOW_DELAY_DEFAULTS.feedback, 0, 1)
-  }),
+  machine: (raw) => readStrudelFlowMachineData(raw) ?? createStrudelFlowNodeData('machine'),
   space: (raw) => ({
     kind: 'space',
     room: readStoredNumber(raw.room, STRUDEL_FLOW_SPACE_DEFAULTS.room, 0, 1),

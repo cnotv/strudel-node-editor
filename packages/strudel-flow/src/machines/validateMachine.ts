@@ -15,11 +15,15 @@ const MAX_SECTIONS = 8
 const MAX_CONTROLS_PER_SECTION = 12
 const MAX_CONTROLS = 24
 const MAX_TEXT_LENGTH = 60
+const MAX_DESCRIPTION_LENGTH = 200
 
 type Candidate = Record<string, unknown>
 
 const isRecord = (value: unknown): value is Candidate =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isDescription = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0 && value.length <= MAX_DESCRIPTION_LENGTH
 
 const isShortText = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= MAX_TEXT_LENGTH
@@ -140,6 +144,7 @@ const sharedProblems = (sections: unknown[]): string[] => {
 const headerProblems = (candidate: Candidate): string[] => [
   ...(isShortText(candidate.id) ? [] : ['id must be short text']),
   ...(isShortText(candidate.name) ? [] : ['name must be short text']),
+  ...(isDescription(candidate.description) ? [] : ['description must be a short sentence']),
   ...(isCategory(candidate.category)
     ? []
     : [`category must be one of ${MACHINE_CATEGORIES.join(', ')}`]),
@@ -202,6 +207,7 @@ export const validateMachineDefinition = (
   const definition: MachineDefinition = {
     id: String(candidate.id),
     name: String(candidate.name),
+    description: String(candidate.description),
     category: candidate.category,
     finish: candidate.finish,
     sections: sections.filter(isRecord).map(toSection)

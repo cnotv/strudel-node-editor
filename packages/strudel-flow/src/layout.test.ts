@@ -18,7 +18,7 @@ const node = (
 
 describe('findStrudelFlowNodePosition', () => {
   it('starts the first node at the canvas origin', () => {
-    expect(findStrudelFlowNodePosition([], 'filter')).toEqual({ x: 80, y: 120 })
+    expect(findStrudelFlowNodePosition([], 'machine')).toEqual({ x: 80, y: 120 })
   })
 
   it('uses the free column beside a tall node', () => {
@@ -29,16 +29,16 @@ describe('findStrudelFlowNodePosition', () => {
 
   it('drops below a short node when both columns are taken', () => {
     const pad = node('pad', 80, 120, { width: 448, height: 524 })
-    const filter = node('filter', 580, 120, { width: 448, height: 219 })
+    const filter = node('machine', 580, 120, { width: 448, height: 219 })
 
     expect(findStrudelFlowNodePosition([pad, filter], 'chords')).toEqual({ x: 560, y: 400 })
   })
 
   it('keeps a gap around every existing node', () => {
-    const first = node('filter', 80, 120, { width: 448, height: 219 })
-    const second = node('filter', 560, 120, { width: 448, height: 219 })
+    const first = node('machine', 80, 120, { width: 448, height: 219 })
+    const second = node('machine', 560, 120, { width: 448, height: 219 })
 
-    const position = findStrudelFlowNodePosition([first, second], 'filter')
+    const position = findStrudelFlowNodePosition([first, second], 'machine')
 
     expect(position.y).toBe(400)
   })

@@ -1,4 +1,4 @@
-import { formatStrudelFlowNumber } from '../nodePatterns'
+import { formatStrudelFlowNumber } from '../formatNumber'
 import type { MachineControl, MachineDefinition, MachineValues } from './types'
 
 const writeControlCall = (control: MachineControl, values: MachineValues): string => {

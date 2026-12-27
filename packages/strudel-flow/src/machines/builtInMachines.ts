@@ -4,6 +4,7 @@ export const BUILT_IN_MACHINES: MachineDefinition[] = [
   {
     id: 'filter',
     name: 'Filter',
+    description: 'A low-pass filter and its resonance.',
     category: 'effect',
     finish: 'metal',
     sections: [
@@ -37,6 +38,7 @@ export const BUILT_IN_MACHINES: MachineDefinition[] = [
   {
     id: 'delay',
     name: 'Delay',
+    description: 'A feedback delay with mix and time.',
     category: 'effect',
     finish: 'teal',
     sections: [

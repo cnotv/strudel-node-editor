@@ -1,28 +1,25 @@
 <script setup lang="ts">
 import { findBuiltInMachine } from '../../machines/findMachine'
-import { applyDelayValue, readDelayValues } from '../../machines/machineNodeValues'
 import StrudelFlowMachineFaceplate from './StrudelFlowMachineFaceplate.vue'
-import type { StrudelFlowDelayData } from '../../types'
+import type { StrudelFlowMachineData } from '../../types'
 
 const props = defineProps<{
-  data: StrudelFlowDelayData
+  data: StrudelFlowMachineData
 }>()
 
 const emit = defineEmits<{
-  update: [data: StrudelFlowDelayData]
+  update: [data: StrudelFlowMachineData]
 }>()
 
-const machine = findBuiltInMachine('delay')
-
 const onChange = (controlId: string, value: number): void => {
-  emit('update', applyDelayValue(props.data, controlId, value))
+  emit('update', { ...props.data, values: { ...props.data.values, [controlId]: value } })
 }
 </script>
 
 <template>
   <StrudelFlowMachineFaceplate
-    :definition="machine"
-    :values="readDelayValues(data)"
+    :definition="findBuiltInMachine(data.machineId)"
+    :values="data.values"
     @change="onChange"
   />
 </template>

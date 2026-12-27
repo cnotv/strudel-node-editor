@@ -7,6 +7,7 @@ import type {
   StrudelFlowNodeData,
   StrudelFlowNodeKind
 } from './types'
+import { createStrudelFlowMachineData } from './machines/machineNodeData'
 
 const createNode = (id: string, data: StrudelFlowNodeData): StrudelFlowNode => ({
   id,
@@ -45,8 +46,8 @@ describe('compileStrudelFlow', () => {
   it('prints the tempo and one block for an instrument and its effects', () => {
     // Arrange
     const pad = createNode('pad', defaultData('pad'))
-    const filter = createNode('filter', defaultData('filter'))
-    const delay = createNode('delay', defaultData('delay'))
+    const filter = createNode('filter', createStrudelFlowMachineData('filter'))
+    const delay = createNode('delay', createStrudelFlowMachineData('delay'))
 
     // Act
     const compilation = compile(
@@ -68,7 +69,7 @@ describe('compileStrudelFlow', () => {
     // Arrange
     const pad = createNode('pad', defaultData('pad'))
     const beats = createNode('beats', defaultData('beats'))
-    const filter = createNode('filter', defaultData('filter'))
+    const filter = createNode('filter', createStrudelFlowMachineData('filter'))
 
     // Act
     const compilation = compile(
@@ -102,8 +103,8 @@ describe('compileStrudelFlow', () => {
   it('refuses a cycle instead of writing a patch that would repeat forever', () => {
     // Arrange
     const pad = createNode('pad', defaultData('pad'))
-    const filter = createNode('filter', defaultData('filter'))
-    const delay = createNode('delay', defaultData('delay'))
+    const filter = createNode('filter', createStrudelFlowMachineData('filter'))
+    const delay = createNode('delay', createStrudelFlowMachineData('delay'))
 
     // Act
     const compilation = compile(
@@ -118,7 +119,7 @@ describe('compileStrudelFlow', () => {
 
   it('says what is missing when there is no instrument', () => {
     // Arrange
-    const filter = createNode('filter', defaultData('filter'))
+    const filter = createNode('filter', createStrudelFlowMachineData('filter'))
 
     // Act
     const compilation = compile([filter])
@@ -148,7 +149,7 @@ describe('compileStrudelFlow', () => {
   it('refuses an edge into an instrument', () => {
     // Arrange
     const pad = createNode('pad', defaultData('pad'))
-    const filter = createNode('filter', defaultData('filter'))
+    const filter = createNode('filter', createStrudelFlowMachineData('filter'))
 
     // Act
     const compilation = compile([pad, filter], [createEdge('filter', 'pad')])
@@ -218,7 +219,7 @@ describe('compileStrudelFlow', () => {
       columnModifiers: {}
     })
     const chords = createNode('chords', defaultData('chords'))
-    const filter = createNode('filter', defaultData('filter'))
+    const filter = createNode('filter', createStrudelFlowMachineData('filter'))
 
     // Act
     const compilation = compile(
@@ -282,7 +283,7 @@ describe('compileStrudelFlow', () => {
       muted: notesMuted
     })
     const samples = createNode('samples', { kind: 'samples', pattern: 'bd', muted: samplesMuted })
-    const filter = createNode('filter', defaultData('filter'))
+    const filter = createNode('filter', createStrudelFlowMachineData('filter'))
 
     // Act
     const compilation = compile(
@@ -299,7 +300,7 @@ describe('compileStrudelFlow', () => {
     const notes = createNode('notes', { kind: 'notes', pattern: 'c3', notation: 'auto' })
     const voice = createNode('voice', { kind: 'voice', sound: 'triangle' })
     const samples = createNode('samples', { kind: 'samples', pattern: 'bd' })
-    const filter = createNode('filter', defaultData('filter'))
+    const filter = createNode('filter', createStrudelFlowMachineData('filter'))
 
     // Act
     const compilation = compile(

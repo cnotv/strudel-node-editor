@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import {
+  createStrudelFlowMachineData,
+  migrateLegacyMachineNode,
+  readStrudelFlowMachineData
+} from './machineNodeData'
+
+describe('createStrudelFlowMachineData', () => {
+  it.each([
+    ['filter', { cutoff: 1500, resonance: 1 }],
+    ['delay', { mix: 0.5, time: 0.25, feedback: 0.4 }]
+  ])('starts a %s node on each control default', (machineId, values) => {
+    // Arrange / Act
+    const data = createStrudelFlowMachineData(machineId)
+
+    // Assert
+    expect(data).toEqual({ kind: 'machine', machineId, values })
+  })
+})
+
+describe('readStrudelFlowMachineData', () => {
+  it('keeps stored values that are inside the range', () => {
+    // Arrange / Act
+    const data = readStrudelFlowMachineData({
+      machineId: 'filter',
+      values: { cutoff: 800, resonance: 4 }
+    })
+
+    // Assert
+    expect(data?.values).toEqual({ cutoff: 800, resonance: 4 })
+  })
+
+  it.each([
+    [
+      { cutoff: 99999, resonance: -3 },
+      { cutoff: 20000, resonance: 0.1 }
+    ],
+    [{ cutoff: 'loud' }, { cutoff: 1500, resonance: 1 }],
+    [undefined, { cutoff: 1500, resonance: 1 }],
+    [
+      { cutoff: 900, unknown: 5 },
+      { cutoff: 900, resonance: 1 }
+    ]
+  ])('repairs stored values %j', (stored, expected) => {
+    // Arrange / Act
+    const data = readStrudelFlowMachineData({ machineId: 'filter', values: stored })
+
+    // Assert
+    expect(data?.values).toEqual(expected)
+  })
+
+  it.each([[{ machineId: 'no-such-machine' }], [{}], [{ machineId: 4 }]])(
+    'drops a node whose machine is %j',
+    (raw) => {
+      // Arrange / Act
+      const data = readStrudelFlowMachineData(raw)
+
+      // Assert
+      expect(data).toBeNull()
+    }
+  )
+})
+
+describe('migrateLegacyMachineNode', () => {
+  it.each([
+    [
+      { kind: 'filter', cutoff: 800, resonance: 4 },
+      { kind: 'machine', machineId: 'filter', values: { cutoff: 800, resonance: 4 } }
+    ],
+    [
+      { kind: 'delay', mix: 0.2, time: 0.5, feedback: 0.9 },
+      { kind: 'machine', machineId: 'delay', values: { mix: 0.2, time: 0.5, feedback: 0.9 } }
+    ]
+  ])('turns a stored %j node into a machine node', (stored, expected) => {
+    // Arrange / Act
+    const migrated = migrateLegacyMachineNode(stored)
+
+    // Assert
+    expect(migrated).toEqual(expected)
+  })
+
+  it('leaves any other node as it was stored', () => {
+    // Arrange
+    const stored = { kind: 'gain', gain: 0.5 }
+
+    // Act
+    const migrated = migrateLegacyMachineNode(stored)
+
+    // Assert
+    expect(migrated).toBe(stored)
+  })
+})

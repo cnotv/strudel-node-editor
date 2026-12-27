@@ -7,6 +7,7 @@ import { createStrudelFlowDrumRow, createStrudelFlowNodeData } from './nodeDefau
 import { generateStrudelFlowNodePattern } from './nodePatterns'
 import { appendStrudelFlowBlocks, parseStrudelFlowCode } from './parseStrudelFlowCode'
 import type { StrudelFlowEdge, StrudelFlowNode, StrudelFlowNodeData } from './types'
+import { createStrudelFlowMachineData } from './machines/machineNodeData'
 
 const createNode = (id: string, data: StrudelFlowNodeData): StrudelFlowNode => ({
   id,
@@ -49,7 +50,7 @@ describe('parseStrudelFlowCode', () => {
     expect(patch?.nodes.map((node) => node.data.kind)).toEqual([
       'notes',
       'notes',
-      'filter',
+      'machine',
       'arrange'
     ])
     expect(patch?.nodes.at(-1)?.data).toEqual({
@@ -155,7 +156,7 @@ describe('parseStrudelFlowCode', () => {
 
     // Assert
     expect(parsed).not.toBeNull()
-    expect(parsed?.nodes.map((node) => node.data.kind)).toEqual(['pad', 'voice', 'filter'])
+    expect(parsed?.nodes.map((node) => node.data.kind)).toEqual(['pad', 'voice', 'machine'])
     expect(parsed?.nodes.map((node) => node.position)).toEqual(
       patch.nodes.map((node) => node.position)
     )
@@ -220,8 +221,8 @@ describe('parseStrudelFlowCode', () => {
   })
 
   it.each([
-    ['filter', createStrudelFlowNodeData('filter')],
-    ['delay', createStrudelFlowNodeData('delay')],
+    ['filter', createStrudelFlowMachineData('filter')],
+    ['delay', createStrudelFlowMachineData('delay')],
     ['space', createStrudelFlowNodeData('space')],
     ['gain', createStrudelFlowNodeData('gain')],
     ['level', createStrudelFlowNodeData('level')],
@@ -240,7 +241,7 @@ describe('parseStrudelFlowCode', () => {
     const { original, parsed } = roundTrip([pad, effectNode], [createEdge('pad', kind)])
 
     // Assert
-    expect(parsed?.nodes.map((node) => node.data.kind)).toEqual(['pad', kind])
+    expect(parsed?.nodes.map((node) => node.data.kind)).toEqual(['pad', effect.kind])
     expect(compileStrudelFlow(parsed!)).toEqual(original)
   })
 
@@ -423,7 +424,7 @@ describe('parseStrudelFlowCode', () => {
   })
 
   it.each([
-    ['note("c3 e3").s("sawtooth").lpf(800).fast(2)', ['notes', 'voice', 'filter', 'effect']],
+    ['note("c3 e3").s("sawtooth").lpf(800).fast(2)', ['notes', 'voice', 'machine', 'effect']],
     ['s("bd*2 [~ sd]")', ['samples']],
     ['stack(note("c3"), s("hh*4")).room(.5)', ['notes', 'beats', 'space']],
     ['s("hh*8 [~ sd]")', ['samples']],

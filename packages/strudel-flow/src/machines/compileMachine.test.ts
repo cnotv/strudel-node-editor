@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { generateStrudelFlowNodePattern } from '../nodePatterns'
 import { compileMachinePattern } from './compileMachine'
 import { BUILT_IN_MACHINES } from './builtInMachines'
 import type { MachineDefinition } from './types'
@@ -14,39 +13,32 @@ const findMachine = (id: string): MachineDefinition => {
 
 describe('compileMachinePattern', () => {
   it.each([
-    [{ cutoff: 1500, resonance: 1 }],
-    [{ cutoff: 20, resonance: 0.1 }],
-    [{ cutoff: 20000, resonance: 20 }],
-    [{ cutoff: 433.456, resonance: 7.777 }]
-  ])('writes the same code as the Filter node for %j', ({ cutoff, resonance }) => {
-    // Arrange
-    const input = 's("bd sd")'
-
-    // Act
-    const machineCode = compileMachinePattern(findMachine('filter'), { cutoff, resonance }, input)
+    [{ cutoff: 1500, resonance: 1 }, 's("bd sd").lpf(1500).lpq(1)'],
+    [{ cutoff: 20, resonance: 0.1 }, 's("bd sd").lpf(20).lpq(0.1)'],
+    [{ cutoff: 20000, resonance: 20 }, 's("bd sd").lpf(20000).lpq(20)'],
+    [{ cutoff: 433.456, resonance: 7.777 }, 's("bd sd").lpf(433.46).lpq(7.78)']
+  ])('writes the code the Filter node always wrote for %j', (values, expectedCode) => {
+    // Arrange / Act
+    const machineCode = compileMachinePattern(findMachine('filter'), values, 's("bd sd")')
 
     // Assert
-    expect(machineCode).toBe(
-      generateStrudelFlowNodePattern({ kind: 'filter', cutoff, resonance }, input)
-    )
+    expect(machineCode).toBe(expectedCode)
   })
 
   it.each([
-    [{ mix: 0.5, time: 0.25, feedback: 0.4 }],
-    [{ mix: 0, time: 0, feedback: 0 }],
-    [{ mix: 1, time: 1, feedback: 1 }],
-    [{ mix: 0.333, time: 0.125, feedback: 0.876 }]
-  ])('writes the same code as the Delay node for %j', ({ mix, time, feedback }) => {
-    // Arrange
-    const input = 'note("c3 e3")'
-
-    // Act
-    const machineCode = compileMachinePattern(findMachine('delay'), { mix, time, feedback }, input)
+    [{ mix: 0.5, time: 0.25, feedback: 0.4 }, '.delay(0.5).delaytime(0.25).delayfeedback(0.4)'],
+    [{ mix: 0, time: 0, feedback: 0 }, '.delay(0).delaytime(0).delayfeedback(0)'],
+    [{ mix: 1, time: 1, feedback: 1 }, '.delay(1).delaytime(1).delayfeedback(1)'],
+    [
+      { mix: 0.333, time: 0.125, feedback: 0.876 },
+      '.delay(0.33).delaytime(0.13).delayfeedback(0.88)'
+    ]
+  ])('writes the code the Delay node always wrote for %j', (values, expectedCalls) => {
+    // Arrange / Act
+    const machineCode = compileMachinePattern(findMachine('delay'), values, 'note("c3 e3")')
 
     // Assert
-    expect(machineCode).toBe(
-      generateStrudelFlowNodePattern({ kind: 'delay', mix, time, feedback }, input)
-    )
+    expect(machineCode).toBe(`note("c3 e3")${expectedCalls}`)
   })
 
   it('writes nothing while nothing is cabled in', () => {

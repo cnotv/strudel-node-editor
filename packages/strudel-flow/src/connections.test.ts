@@ -29,7 +29,7 @@ describe('canConnectStrudelFlowNodes', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter']
+      ['filter', 'machine']
     ])
 
     // Act
@@ -43,8 +43,8 @@ describe('canConnectStrudelFlowNodes', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter'],
-      ['delay', 'delay']
+      ['filter', 'machine'],
+      ['delay', 'machine']
     ])
 
     // Act
@@ -58,7 +58,7 @@ describe('canConnectStrudelFlowNodes', () => {
 
   it('refuses a node feeding itself', () => {
     // Arrange
-    const nodes = createNodes([['filter', 'filter']])
+    const nodes = createNodes([['filter', 'machine']])
 
     // Act
     const canConnect = canConnectStrudelFlowNodes('filter', 'filter', nodes, [])
@@ -70,7 +70,7 @@ describe('canConnectStrudelFlowNodes', () => {
   it('refuses a cable into an instrument', () => {
     // Arrange
     const nodes = createNodes([
-      ['filter', 'filter'],
+      ['filter', 'machine'],
       ['beats', 'beats']
     ])
 
@@ -85,7 +85,7 @@ describe('canConnectStrudelFlowNodes', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter']
+      ['filter', 'machine']
     ])
 
     // Act
@@ -101,8 +101,8 @@ describe('canConnectStrudelFlowNodes', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter'],
-      ['delay', 'delay']
+      ['filter', 'machine'],
+      ['delay', 'machine']
     ])
 
     // Act
@@ -132,7 +132,7 @@ describe('canUseStrudelFlowConnection', () => {
     // Arrange
     const nodes = createNodes([
       ['beats', 'beats'],
-      ['filter', 'filter']
+      ['filter', 'machine']
     ])
     const validCable = { source: 'beats', target: 'filter' }
     const invalidCable = { source: 'filter', target: 'beats' }
@@ -150,7 +150,7 @@ describe('canUseStrudelFlowConnection', () => {
     // Arrange
     const nodes = createNodes([
       ['pad', 'pad'],
-      ['filter', 'filter']
+      ['filter', 'machine']
     ])
     const edge = { id: 'pad-filter', source: 'pad', target: 'filter' }
 

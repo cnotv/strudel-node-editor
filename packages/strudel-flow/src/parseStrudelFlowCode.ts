@@ -24,6 +24,8 @@ import {
   STRUDEL_FLOW_SCALE_OPTIONS
 } from './config'
 import { doStrudelFlowNodesOverlap, getStrudelFlowNodeSize } from './layout'
+import { BUILT_IN_MACHINES } from './machines/builtInMachines'
+import { createStrudelFlowMachineData } from './machines/machineNodeData'
 import {
   createStrudelFlowDrumRow,
   createStrudelFlowNodeData,
@@ -61,9 +63,9 @@ type ParsedChain = { branches: Branch[]; effects: StrudelFlowNodeData[] }
 
 type Tempo = { beatsPerMinute: number; beatsPerCycle: number }
 
-type EffectKind = 'filter' | 'delay' | 'space' | 'gain' | 'level' | 'envelope'
+type EffectKind = 'machine' | 'space' | 'gain' | 'level' | 'envelope'
 
-type EffectCall = { kind: EffectKind; field: string }
+type EffectCall = { kind: EffectKind; field: string; machineId?: string }
 
 type EffectChainState = ParsedChain & { fieldsOnLast: string[] }
 
@@ -102,12 +104,23 @@ const LABEL_PATTERN = /^(_?\$|[A-Z_a-z]\w*)\s*:(?!:)\s*/
 const SETUP_PATTERN = /^(const|let|var|function|async|await|import|class)\b/
 const TEMPO_PATTERN = /^setc(pm|ps)\s*\(([^)]*)\)$/
 
+// Each machine control claims the call it writes; when two machines write the same call, the
+// first in the list reads it back.
+const MACHINE_CALLS: Record<string, EffectCall> = Object.fromEntries(
+  [...BUILT_IN_MACHINES]
+    .reverse()
+    .flatMap((machine) =>
+      machine.sections
+        .flatMap((section) => section.controls)
+        .map((control) => [
+          control.functionName,
+          { kind: 'machine', field: control.id, machineId: machine.id }
+        ])
+    )
+)
+
 const EFFECT_CALLS: Record<string, EffectCall> = {
-  lpf: { kind: 'filter', field: 'cutoff' },
-  lpq: { kind: 'filter', field: 'resonance' },
-  delay: { kind: 'delay', field: 'mix' },
-  delaytime: { kind: 'delay', field: 'time' },
-  delayfeedback: { kind: 'delay', field: 'feedback' },
+  ...MACHINE_CALLS,
   room: { kind: 'space', field: 'room' },
   roomsize: { kind: 'space', field: 'roomSize' },
   roomfade: { kind: 'space', field: 'roomFade' },
@@ -502,7 +515,19 @@ const setEffectField = (
   effect: StrudelFlowNodeData,
   field: string,
   value: number
-): StrudelFlowNodeData => Object.assign({}, effect, { [field]: value })
+): StrudelFlowNodeData =>
+  effect.kind === 'machine'
+    ? { ...effect, values: { ...effect.values, [field]: value } }
+    : Object.assign({}, effect, { [field]: value })
+
+const isSameEffect = (effect: StrudelFlowNodeData | undefined, descriptor: EffectCall): boolean =>
+  effect?.kind === descriptor.kind &&
+  (effect.kind !== 'machine' || effect.machineId === descriptor.machineId)
+
+const createEffectNode = (descriptor: EffectCall): StrudelFlowNodeData =>
+  descriptor.machineId === undefined
+    ? createStrudelFlowNodeData(descriptor.kind)
+    : createStrudelFlowMachineData(descriptor.machineId)
 
 const replaceLast = (list: StrudelFlowNodeData[], data: StrudelFlowNodeData) => [
   ...list.slice(0, -1),
@@ -566,7 +591,11 @@ const addEffectCall = (state: EffectChainState, call: Call): EffectChainState =>
     return addGenericCall(state, call)
   }
   const last = state.effects.at(-1)
-  if (last?.kind === descriptor.kind && !state.fieldsOnLast.includes(descriptor.field)) {
+  if (
+    isSameEffect(last, descriptor) &&
+    last !== undefined &&
+    !state.fieldsOnLast.includes(descriptor.field)
+  ) {
     return {
       ...state,
       effects: replaceLast(state.effects, setEffectField(last, descriptor.field, value)),
@@ -577,7 +606,7 @@ const addEffectCall = (state: EffectChainState, call: Call): EffectChainState =>
     ...state,
     effects: [
       ...state.effects,
-      setEffectField(createStrudelFlowNodeData(descriptor.kind), descriptor.field, value)
+      setEffectField(createEffectNode(descriptor), descriptor.field, value)
     ],
     fieldsOnLast: [descriptor.field]
   }

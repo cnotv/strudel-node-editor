@@ -1,7 +1,7 @@
 import { Compartment, EditorState, Prec } from '@codemirror/state'
 import type { Extension } from '@codemirror/state'
 import { EditorView, drawSelection, keymap, lineNumbers } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { defaultKeymap } from '@codemirror/commands'
 import { autocompletion } from '@codemirror/autocomplete'
 import { javascript } from '@codemirror/lang-javascript'
 import {
@@ -65,7 +65,6 @@ const buildExtensions = (
   completionVocabulary: StrudelCompletionVocabulary
 ): Extension[] => [
   lineNumbers(),
-  history(),
   drawSelection(),
   javascript(),
   themeCompartment.of(theme(readCurrentThemeName())),
@@ -153,10 +152,13 @@ const buildExtensions = (
       { key: 'Ctrl-Enter', run: runAndClaim(options.onEvaluate) },
       { key: 'Alt-Enter', run: runAndClaim(options.onEvaluate) },
       { key: 'Ctrl-.', run: runAndClaim(options.onStop) },
-      { key: 'Alt-.', preventDefault: true, run: runAndClaim(options.onStop) }
+      { key: 'Alt-.', preventDefault: true, run: runAndClaim(options.onStop) },
+      { key: 'Mod-z', run: runAndClaim(options.onUndo) },
+      { key: 'Mod-Shift-z', run: runAndClaim(options.onRedo) },
+      { key: 'Mod-y', run: runAndClaim(options.onRedo) }
     ])
   ),
-  keymap.of([...defaultKeymap, ...historyKeymap])
+  keymap.of(defaultKeymap)
 ]
 
 /**

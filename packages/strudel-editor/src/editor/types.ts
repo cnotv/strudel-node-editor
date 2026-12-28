@@ -214,6 +214,9 @@ export type StrudelCodeMirrorOptions = {
   onCodeChange: (patternCode: string) => void
   onEvaluate: () => void
   onStop: () => void
+  /** Ctrl or Cmd plus Z, and the redo keys; the editor keeps one history for the whole song. */
+  onUndo: () => void
+  onRedo: () => void
   /** Ctrl or Cmd plus click, with the document offset under the pointer. */
   onModifierClick: (position: number) => void
 }

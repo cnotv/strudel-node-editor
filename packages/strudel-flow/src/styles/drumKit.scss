@@ -48,9 +48,20 @@
 
   background: linear-gradient(
     to top,
-    var(--machine-accent) calc(var(--step-level) * 100%),
-    oklch(0% 0 0deg / 10%) 0
+    var(--machine-step-colour) calc(var(--step-level) * 100%),
+    oklch(0% 0 0deg / 18%) 0
   );
+}
+
+/* The instrument buttons of a machine are dark keys with a light label. */
+.strudel-flow-machine
+  .strudel-flow-drum-row
+  .strudel-flow-drum-row__sound
+  .strudel-flow-sample-picker__trigger {
+  border-color: oklch(15% 0.01 280deg);
+  box-shadow: 0 0.15rem 0.2rem oklch(0% 0 0deg / 40%);
+  background: oklch(26% 0.01 280deg);
+  color: oklch(96% 0.01 90deg);
 }
 
 .strudel-flow-drum-row__controls {

@@ -32,6 +32,7 @@ const emit = defineEmits<{
 }>()
 
 const STEPS_PER_GROUP = 4
+const STEP_GROUP_COLOURS = 4
 const DISPLAY_WIDTH = 160
 const DISPLAY_HEIGHT = 56
 const DISPLAY_PADDING = 4
@@ -105,6 +106,7 @@ const displayCurve = computed(() => {
           :class="[
             'strudel-flow-machine__step',
             `strudel-flow-machine__step--${state}`,
+            `strudel-flow-machine__step--group-${Math.floor(stepIndex / STEPS_PER_GROUP) % STEP_GROUP_COLOURS}`,
             { 'strudel-flow-machine__step--group-start': stepIndex % STEPS_PER_GROUP === 0 }
           ]"
           :aria-pressed="state !== 0"
@@ -117,6 +119,7 @@ const displayCurve = computed(() => {
       v-if="displayCurve !== null"
       class="strudel-flow-machine__display"
       :viewBox="`0 0 ${DISPLAY_WIDTH} ${DISPLAY_HEIGHT}`"
+      preserveAspectRatio="none"
       role="img"
       aria-label="Envelope shape"
     >

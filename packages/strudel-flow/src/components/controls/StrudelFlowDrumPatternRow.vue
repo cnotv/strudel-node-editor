@@ -136,6 +136,7 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
             {
               'strudel-flow-machine__step--1': word !== null,
               'strudel-flow-machine__step--group-start': step % 4 === 0,
+              [`strudel-flow-machine__step--group-${Math.floor(step / 4) % 4}`]: true,
               'strudel-flow-drum-row__step--leveled': word !== null && levelOfStep(step) !== null
             }
           ]"

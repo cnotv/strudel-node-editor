@@ -11,6 +11,8 @@ const emit = defineEmits<{
   'update:code': [patternCode: string]
   evaluate: []
   stop: []
+  undo: []
+  redo: []
   'modifier-click': [position: number]
   ready: [editorHandle: StrudelEditorHandle | null]
 }>()
@@ -66,6 +68,8 @@ onMounted(async () => {
     onCodeChange: (patternCode) => emit('update:code', patternCode),
     onEvaluate: () => emit('evaluate'),
     onStop: () => emit('stop'),
+    onUndo: () => emit('undo'),
+    onRedo: () => emit('redo'),
     onModifierClick: (position) => emit('modifier-click', position)
   })
   codeMirror.value = createdEditor

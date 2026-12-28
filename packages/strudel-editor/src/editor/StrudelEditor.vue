@@ -28,12 +28,15 @@ import {
   Settings,
   Sparkles,
   Terminal,
+  Redo2,
+  Undo2,
   Upload,
   Workflow,
   X
 } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import IconButton from '../components/IconButton.vue'
+import { useCodeHistory } from './useCodeHistory'
 import TransportControls from '../components/TransportControls.vue'
 import { Button } from '../components/ui/button'
 import { clampDrawerWidth, readBeatsPerMinute } from './drawerWidth'
@@ -177,6 +180,8 @@ const {
     void router.replace({ query: writeStrudelAddress(route.query, { patternId }) })
   }
 })
+
+const { undo, redo, canUndo, canRedo } = useCodeHistory(patternCode)
 
 // A host-given code replaces the stored one; either way the host hears the code on screen.
 watch(
@@ -507,7 +512,26 @@ useMediaSession({
 
 // CodeMirror claims Ctrl+. itself while the code has focus; this covers flow mode and the
 // timeline, and skips what CodeMirror already handled so a stop never runs twice.
+const isTypingInField = (event: KeyboardEvent): boolean =>
+  event.target instanceof HTMLElement &&
+  (event.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName))
+
+// Outside a text field the song's own history answers Ctrl or Cmd plus Z; inside one, the field
+// keeps its own undo, and the code editor routes it to the same history itself.
+const onUndoRedoKeydown = (event: KeyboardEvent): void => {
+  if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || isTypingInField(event)) {
+    return
+  }
+  const key = event.key.toLowerCase()
+  if (key !== 'z' && key !== 'y') {
+    return
+  }
+  event.preventDefault()
+  ;(key === 'y' || event.shiftKey ? redo : undo)()
+}
+
 const onWindowKeydown = (event: KeyboardEvent): void => {
+  onUndoRedoKeydown(event)
   if (event.defaultPrevented || !(event.ctrlKey || event.altKey) || event.key !== '.') {
     return
   }
@@ -824,6 +848,26 @@ onBeforeUnmount(() => {
           <Workflow v-if="editorMode === 'flow'" aria-hidden="true" />
           <Code v-else aria-hidden="true" />
         </Toggle>
+        <IconButton
+          size="md"
+          variant="ghost"
+          title="Undo"
+          aria-label="Undo"
+          :disabled="!canUndo"
+          @click="undo"
+        >
+          <Undo2 aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          size="md"
+          variant="ghost"
+          title="Redo"
+          aria-label="Redo"
+          :disabled="!canRedo"
+          @click="redo"
+        >
+          <Redo2 aria-hidden="true" />
+        </IconButton>
       </header>
       <StrudelCodeEditor
         v-show="editorMode === 'code'"
@@ -833,6 +877,8 @@ onBeforeUnmount(() => {
         @update:code="updatePatternCode"
         @evaluate="onPlayRequested"
         @stop="onStopRequested"
+        @undo="undo"
+        @redo="redo"
         @modifier-click="onCodeModifierClick"
         @ready="attachEditor"
       />

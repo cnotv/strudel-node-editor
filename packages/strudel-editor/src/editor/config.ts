@@ -1771,3 +1771,9 @@ export const BASS_TUNER_SMOOTHING_READINGS = 5
 
 /** Silent readings in a row before the tuner lets go of the last pitch: about 300 ms. */
 export const BASS_TUNER_HOLD_READINGS = 15
+
+/** How many changes undo can step back through. */
+export const STRUDEL_HISTORY_LIMIT = 50
+
+/** Quiet time that ends a burst of typing, so it is one undo step. */
+export const STRUDEL_HISTORY_SETTLE_MS = 500

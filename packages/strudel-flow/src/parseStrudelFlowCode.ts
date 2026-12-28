@@ -347,8 +347,23 @@ const muteBranches = (branches: Branch[], muted: boolean): Branch[] =>
     instruments: branch.instruments.map((instrument) => withMuted(instrument, muted))
   }))
 
-const readStack = (argument: string): Branch[] =>
-  mergeBeatsBranches(splitTopLevel(argument, ',').flatMap(readStackElement))
+// The drums of a stack are one kit in the place of its first drum, each keeping the calls the song
+// wrote on it, so the stack plays what it did.
+const readStack = (argument: string): Branch[] => {
+  const elements = splitTopLevel(argument, ',')
+  const gathered = readStrudelFlowDrumKit(elements, false)
+  if (gathered === null) {
+    return mergeBeatsBranches(elements.flatMap(readStackElement))
+  }
+  const [firstDrum = 0] = gathered.laneIndexes
+  return elements.flatMap((element, index) =>
+    index === firstDrum
+      ? [instrumentBranch(gathered.kit)]
+      : gathered.laneIndexes.includes(index)
+        ? []
+        : readStackElement(element)
+  )
+}
 
 const readNotesHead = (head: Call, calls: Call[]): StrudelFlowNodeData | null => {
   const scaleCall = calls.find((call) => call.name === 'scale')
@@ -434,7 +449,7 @@ const gatherDrumLanes = (arrangement: {
   names: string[]
   sequence: StrudelFlowArrangeCell[][]
 }): { branches: Branch[]; names: string[]; sequence: StrudelFlowArrangeCell[][] } => {
-  const gathered = readStrudelFlowDrumKit(arrangement.spelledOut)
+  const gathered = readStrudelFlowDrumKit(arrangement.spelledOut, true)
   if (gathered === null) {
     return arrangement
   }

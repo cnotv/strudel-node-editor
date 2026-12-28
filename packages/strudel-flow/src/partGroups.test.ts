@@ -35,7 +35,7 @@ describe('findStrudelFlowPartGroups', () => {
     expect(groups.every((group) => group.memberIds.includes(group.tailId))).toBe(true)
   })
 
-  it('returns nothing for a patch without an Arrange node', () => {
+  it('makes one part of the chain of a patch without an Arrange node', () => {
     // Arrange
     const patch = parseStrudelFlowCode('$: s("bd*4").gain(.5)')
 
@@ -43,7 +43,7 @@ describe('findStrudelFlowPartGroups', () => {
     const groups = findStrudelFlowPartGroups(patch?.nodes ?? [], patch?.edges ?? [])
 
     // Assert
-    expect(groups).toEqual([])
+    expect(groups.map((group) => [...group.memberIds].sort())).toEqual([['beats-1', 'machine-1']])
   })
 
   it('names the parts of a stack declared once after that stack, and numbers a repeat', () => {

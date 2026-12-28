@@ -223,7 +223,7 @@ describe('parseStrudelFlowCode', () => {
         )
         .map((right) => `${left.id} on ${right.id}`)
     )
-    expect(parsed?.nodes.map((node) => node.data.kind)).toContain('samples')
+    expect(parsed?.nodes.map((node) => node.data.kind)).toContain('beats')
     expect(overlapping).toEqual([])
   })
 

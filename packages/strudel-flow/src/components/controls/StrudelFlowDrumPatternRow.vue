@@ -104,15 +104,30 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
 
 <template>
   <div class="strudel-flow-drum-row">
-    <div class="strudel-flow-drum-row__head">
-      <StrudelFlowSamplePicker
-        :label="`Drum ${rowNumber} sound`"
-        :model-value="row.sound"
-        :groups="soundGroups"
-        @update:model-value="changeSound"
-      />
+    <StrudelFlowSamplePicker
+      class="strudel-flow-drum-row__sound"
+      :label="`Drum ${rowNumber} sound`"
+      :model-value="row.sound"
+      :groups="soundGroups"
+      @update:model-value="changeSound"
+    />
+
+    <div v-if="!isTextOnly" class="strudel-flow-drum-row__lane">
+      <div class="strudel-flow-drum-row__steps" role="group" :aria-label="`${row.sound} steps`">
+        <button
+          v-for="(word, step) in currentBar"
+          :key="step"
+          type="button"
+          class="strudel-flow-drum-row__step nodrag"
+          :class="{ 'strudel-flow-drum-row__step--on': word !== null }"
+          :style="levelOfStep(step) === null ? undefined : { '--step-level': levelOfStep(step) }"
+          :aria-pressed="word !== null"
+          :aria-label="`${row.sound} step ${step + 1}`"
+          @click="toggleStep(step)"
+        />
+      </div>
       <div
-        v-if="!isTextOnly && bars !== null && bars.length > 1"
+        v-if="bars !== null && bars.length > 1"
         class="strudel-flow-drum-row__pages"
         role="group"
         :aria-label="`${row.sound} bars`"
@@ -132,24 +147,10 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
       </div>
     </div>
 
-    <div
-      v-if="!isTextOnly"
-      class="strudel-flow-drum-row__steps"
-      role="group"
-      :aria-label="`${row.sound} steps`"
-    >
-      <button
-        v-for="(word, step) in currentBar"
-        :key="step"
-        type="button"
-        class="strudel-flow-drum-row__step nodrag"
-        :class="{ 'strudel-flow-drum-row__step--on': word !== null }"
-        :style="levelOfStep(step) === null ? undefined : { '--step-level': levelOfStep(step) }"
-        :aria-pressed="word !== null"
-        :aria-label="`${row.sound} step ${step + 1}`"
-        @click="toggleStep(step)"
-      />
-    </div>
+    <label v-else class="strudel-flow-field strudel-flow-drum-row__text">
+      <span class="strudel-flow-field__label">Pattern</span>
+      <input class="input nodrag" :value="pattern" @change="onText('pattern', $event)" />
+    </label>
 
     <div class="strudel-flow-drum-row__controls">
       <template v-if="!isTextOnly">
@@ -188,10 +189,5 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
         <input class="input nodrag" :value="row.extras ?? ''" @change="onText('extras', $event)" />
       </label>
     </div>
-
-    <label v-if="isTextOnly" class="strudel-flow-field strudel-flow-drum-row__text">
-      <span class="strudel-flow-field__label">Pattern</span>
-      <input class="input nodrag" :value="pattern" @change="onText('pattern', $event)" />
-    </label>
   </div>
 </template>

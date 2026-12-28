@@ -1,0 +1,312 @@
+.strudel-flow-part-panel {
+  position: relative;
+  box-sizing: border-box;
+  width: 62rem;
+  padding: 1rem 1.5rem 1.25rem;
+  border: 1.5px solid oklch(60% 0.01 250deg);
+  border-radius: 0.75rem;
+  background: oklch(80% 0.008 250deg);
+  box-shadow: 0 0.4rem 0.7rem oklch(0% 0 0deg / 20%);
+  color: oklch(22% 0.01 250deg);
+}
+
+.strudel-flow-part-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+
+.strudel-flow-part-panel__name {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+.strudel-flow-part-panel__stripe {
+  display: block;
+  width: 12rem;
+  height: 0.2rem;
+  margin: 0.3rem 0 0.9rem;
+  background: linear-gradient(
+    90deg,
+    oklch(75% 0.1 25deg) 25%,
+    oklch(80% 0.09 60deg) 25% 50%,
+    oklch(88% 0.09 95deg) 50% 75%,
+    oklch(95% 0.02 95deg) 75%
+  );
+}
+
+.strudel-flow-part-panel__screw {
+  position: absolute;
+  top: 0.5rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1px solid oklch(45% 0.01 250deg);
+  border-radius: 50%;
+  background: oklch(65% 0.01 250deg);
+}
+
+.strudel-flow-part-panel__screw--start {
+  left: 0.5rem;
+}
+
+.strudel-flow-part-panel__screw--end {
+  right: 0.5rem;
+}
+
+.strudel-flow-part-panel__actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.strudel-flow-part-panel__sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+
+.strudel-flow-part-panel__section {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 9rem;
+  padding: 0.5rem 0.7rem 0.7rem;
+  border: 1px solid oklch(66% 0.01 250deg);
+  border-radius: 0.5rem;
+  background: oklch(74% 0.01 250deg);
+}
+
+.strudel-flow-part-panel__section--notes {
+  flex-basis: 16rem;
+}
+
+.strudel-flow-part-panel__title {
+  margin: 0;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.strudel-flow-part-panel__member {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.strudel-flow-part-panel__remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: none;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.strudel-flow-part-panel__member:hover > .strudel-flow-part-panel__remove {
+  display: block;
+}
+
+.strudel-flow-part-panel__remove svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.strudel-flow-part-panel__display {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+}
+
+.strudel-flow-part-panel__display-label {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.strudel-flow-part-panel__code,
+.strudel-flow-part-panel .strudel-flow-textarea,
+.strudel-flow-part-panel .strudel-flow-calls__text,
+.strudel-flow-part-panel .strudel-flow-sample-picker__trigger {
+  border: 2px solid oklch(15% 0.02 165deg);
+  border-radius: 0.3rem;
+  background: oklch(24% 0.035 165deg);
+  color: oklch(84% 0.12 150deg);
+  font-family: var(--font-mono);
+}
+
+.strudel-flow-part-panel__code {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.7rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.strudel-flow-part-panel .strudel-flow-textarea {
+  min-height: 2.5rem;
+}
+
+.strudel-flow-part-panel .strudel-flow-field__label,
+.strudel-flow-part-panel .strudel-flow-calls__name,
+.strudel-flow-part-panel .strudel-flow-knob__label,
+.strudel-flow-part-panel .strudel-flow-knob__value {
+  color: oklch(24% 0.01 280deg);
+}
+
+.strudel-flow-part-panel .strudel-flow-field__label {
+  display: none;
+}
+
+.strudel-flow-part-panel .strudel-flow-knob__face {
+  fill: oklch(30% 0.01 280deg);
+  stroke: oklch(40% 0.01 280deg / 55%);
+}
+
+.strudel-flow-part-panel .strudel-flow-knob__track {
+  stroke: oklch(40% 0.01 280deg / 35%);
+}
+
+.strudel-flow-part-panel .strudel-flow-knob__fill,
+.strudel-flow-part-panel .strudel-flow-knob__indicator {
+  stroke: oklch(96% 0.01 90deg);
+}
+
+.strudel-flow-part-panel .strudel-flow-calls__steps ~ .strudel-flow-field {
+  display: none;
+}
+
+.strudel-flow-part-panel .strudel-flow-calls__step {
+  position: relative;
+  max-width: 1.75rem;
+  height: 2rem;
+  border: 1px solid oklch(15% 0.01 280deg);
+  border-radius: 0.25rem;
+  background: oklch(30% 0.01 280deg);
+}
+
+.strudel-flow-part-panel .strudel-flow-calls__step::before {
+  content: '';
+  position: absolute;
+  top: -0.4rem;
+  left: 25%;
+  width: 50%;
+  height: 0.2rem;
+  border-radius: 1px;
+  background: oklch(42% 0.05 85deg);
+}
+
+.strudel-flow-part-panel .strudel-flow-calls__step--on::before {
+  background: oklch(90% 0.17 98deg);
+  box-shadow: 0 0 0.3rem oklch(90% 0.17 98deg / 70%);
+}
+
+.strudel-flow-part-panel .strudel-flow-calls__step--on {
+  border-color: oklch(15% 0.01 280deg);
+  background: oklch(30% 0.01 280deg);
+}
+
+.strudel-flow-part-panel .strudel-flow-calls__steps {
+  padding-top: 0.5rem;
+}
+
+.strudel-flow-part-panel .strudel-flow-voice__waveform {
+  border: 1px solid oklch(15% 0.01 280deg);
+  border-radius: 0.25rem;
+  background: oklch(30% 0.01 280deg);
+  color: oklch(92% 0.01 90deg);
+}
+
+.strudel-flow-part-panel .strudel-flow-voice__waveform--active {
+  background: oklch(42% 0.1 300deg);
+  color: oklch(96% 0.01 90deg);
+}
+
+.strudel-flow-part-panel .strudel-flow-sample-picker__chevron {
+  display: none;
+}
+
+.strudel-flow-part-panel .strudel-flow-machine {
+  --machine-panel: transparent;
+  --machine-ink: oklch(24% 0.01 280deg);
+  --machine-accent: oklch(42% 0.1 300deg);
+  --machine-ring: oklch(40% 0.01 280deg / 55%);
+  --machine-knob-light: oklch(52% 0.01 280deg);
+  --machine-knob-dark: oklch(26% 0.01 280deg);
+  --machine-pointer: oklch(96% 0.01 90deg);
+  --machine-screw-dot: none;
+
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.strudel-flow-part-panel .strudel-flow-machine__name {
+  display: none;
+}
+
+.strudel-flow-calls__repeat {
+  align-self: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.strudel-flow-part-panel
+  .strudel-flow-machine__section--extras
+  .strudel-flow-machine__section-title {
+  display: none;
+}
+
+.strudel-flow-part-panel .strudel-flow-calls__row {
+  padding: 0;
+  background: transparent;
+}
+
+.strudel-flow-part-panel .strudel-flow-knob {
+  min-width: 3.5rem;
+}
+
+.strudel-flow-part-panel .strudel-flow-knob__dial {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.strudel-flow-part-panel .strudel-flow-knob__value {
+  margin-top: 0;
+  font-size: 0.65rem;
+  font-weight: 500;
+}
+
+.strudel-flow-part-panel .strudel-flow-knob__label {
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.strudel-flow-part-panel .strudel-flow-knobs {
+  padding: 0;
+  justify-content: flex-start;
+}
+
+.strudel-flow-part-panel__section--rhythm .strudel-flow-stepper {
+  display: none;
+}
+
+.strudel-flow-part-panel__section--machine {
+  flex: 0 1 auto;
+}

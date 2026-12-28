@@ -1,4 +1,4 @@
-import { STRUDEL_FLOW_DRUM_EXTRA_KNOBS, STRUDEL_FLOW_DRUM_LEVEL_WAVES } from './config'
+import { STRUDEL_FLOW_EXTRA_KNOBS, STRUDEL_FLOW_DRUM_LEVEL_WAVES } from './config'
 import { readStrudelFlowDrumSteps } from './drumPattern'
 
 /** A drum's level as steps can show it. */
@@ -70,7 +70,7 @@ const readExtraCalls = (extras: string): DrumExtra[] | null => {
   return name === undefined ||
     match === null ||
     rest === null ||
-    !(name in STRUDEL_FLOW_DRUM_EXTRA_KNOBS)
+    !(name in STRUDEL_FLOW_EXTRA_KNOBS)
     ? null
     : [{ name, value: Number(match[2]) }, ...rest]
 }
@@ -100,3 +100,35 @@ export const writeStrudelFlowDrumExtras = (extras: DrumExtra[]): string =>
  */
 export const writeStrudelFlowDrumSignal = (wave: string, low: number, high: number): string =>
   `${wave}.range(${writeStrudelFlowDrumNumber(low)}, ${writeStrudelFlowDrumNumber(high)})`
+
+/**
+ * Adds a knob to a drum, on its default.
+ * @param extras - the drum's knobs
+ * @param name - the Strudel function the new knob writes
+ * @returns the knobs with the new one last
+ */
+export const addStrudelFlowDrumExtra = (extras: DrumExtra[], name: string): DrumExtra[] => [
+  ...extras,
+  { name, value: STRUDEL_FLOW_EXTRA_KNOBS[name]?.defaultValue ?? 0 }
+]
+
+/**
+ * Removes a knob from a drum.
+ * @param extras - the drum's knobs
+ * @param name - the knob to take off
+ * @returns the knobs left
+ */
+export const removeStrudelFlowDrumExtra = (extras: DrumExtra[], name: string): DrumExtra[] =>
+  extras.filter((extra) => extra.name !== name)
+
+/**
+ * Lists the knobs a drum can still be given.
+ * @param extras - the drum's knobs
+ * @returns each knob the drum lacks, with the name it writes and the label on its panel
+ */
+export const listStrudelFlowDrumExtraChoices = (
+  extras: DrumExtra[]
+): { name: string; label: string }[] =>
+  Object.entries(STRUDEL_FLOW_EXTRA_KNOBS)
+    .filter(([name]) => !extras.some((extra) => extra.name === name))
+    .map(([name, knob]) => ({ name, label: knob.label }))

@@ -358,3 +358,83 @@
   --machine-step-yellow: oklch(27% 0.01 280deg);
   --machine-step-white: oklch(27% 0.01 280deg);
 }
+
+.strudel-flow-machine__control {
+  position: relative;
+}
+
+.strudel-flow-machine__remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0.9rem;
+  height: 0.9rem;
+  padding: 0;
+  border: 1px solid var(--machine-ring);
+  border-radius: 50%;
+  background: oklch(95% 0.01 90deg);
+  color: oklch(25% 0.01 90deg);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.strudel-flow-add-knob {
+  position: relative;
+  align-self: center;
+}
+
+.strudel-flow-add-knob__slot {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1.5px dashed var(--machine-ring);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.strudel-flow-add-knob--small .strudel-flow-add-knob__slot {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 1rem;
+}
+
+.strudel-flow-add-knob__menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  min-width: 6rem;
+  margin: 0.2rem 0 0;
+  padding: 0.25rem;
+  border: 1px solid var(--machine-ring);
+  border-radius: 0.4rem;
+  background: oklch(98% 0.005 90deg);
+  box-shadow: 0 0.25rem 0.6rem oklch(0% 0 0deg / 30%);
+  color: oklch(25% 0.01 90deg);
+  list-style: none;
+}
+
+.strudel-flow-add-knob__choice {
+  display: block;
+  width: 100%;
+  padding: 0.2rem 0.5rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  font-size: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.strudel-flow-add-knob__choice:hover,
+.strudel-flow-add-knob__choice:focus-visible {
+  background: oklch(90% 0.05 85deg);
+}

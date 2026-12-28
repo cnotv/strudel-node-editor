@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { STRUDEL_FLOW_STEP_COUNT } from '../../config'
-import { readStrudelFlowStructSteps, writeStrudelFlowStructSteps } from '../../structSteps'
+import { readStrudelFlowStructRepeat, writeStrudelFlowStructRepeat } from '../../structSteps'
 import type { StrudelFlowStructData } from '../../types'
 import StrudelFlowStepper from './StrudelFlowStepper.vue'
 
@@ -13,16 +13,18 @@ const emit = defineEmits<{
   update: [data: StrudelFlowStructData]
 }>()
 
-// A plain run of hits and rests shows as switches; anything else, such as `"x(3,8)"` or a named
-// constant, is edited as written.
-const steps = computed(() => readStrudelFlowStructSteps(props.data.argument))
+// A run of hits and rests, or one group of them repeated, shows as switches; anything else, such
+// as `"x(3,8)"` or a named constant, is edited as written.
+const group = computed(() => readStrudelFlowStructRepeat(props.data.argument))
+const steps = computed(() => group.value?.steps ?? null)
+const repeat = computed(() => group.value?.repeat ?? 1)
 
 const setArgument = (argument: string): void => {
   emit('update', { ...props.data, argument })
 }
 
 const setSteps = (nextSteps: boolean[]): void => {
-  setArgument(writeStrudelFlowStructSteps(nextSteps))
+  setArgument(writeStrudelFlowStructRepeat(nextSteps, repeat.value))
 }
 
 const onStepToggle = (stepIndex: number): void => {
@@ -65,6 +67,7 @@ const onArgumentInput = (event: Event): void => {
         :aria-label="`Step ${stepIndex + 1}`"
         @click="onStepToggle(stepIndex)"
       />
+      <span v-if="repeat > 1" class="strudel-flow-calls__repeat">x{{ repeat }}</span>
     </div>
   </template>
   <label class="strudel-flow-field">

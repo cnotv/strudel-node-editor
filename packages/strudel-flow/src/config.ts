@@ -212,6 +212,7 @@ export const STRUDEL_FLOW_BACKGROUND_CANVAS_ID = 'test-canvas'
 /** The calls a node shows controls for, one entry per argument; any other call stays text. */
 export const STRUDEL_FLOW_CALL_PARAMETERS: Record<string, StrudelFlowCallParameter[]> = {
   mask: [{ kind: 'toggles', label: 'Plays' }],
+  rootNotes: [{ kind: 'number', label: 'Root', min: 0, max: 8, step: 1 }],
   struct: [{ kind: 'toggles', label: 'Hits' }],
   sometimesBy: [
     { kind: 'number', label: 'Chance', min: 0, max: 1, step: 0.01 },
@@ -481,19 +482,19 @@ export const STRUDEL_FLOW_DRUM_BANKS = [
   'KorgKR55'
 ]
 
-/** The calls a drum row shows as a knob when they take a plain number. */
-export const STRUDEL_FLOW_DRUM_EXTRA_KNOBS: Record<
+/** The calls a drum row or a machine can be given as an extra knob when they take a plain number. */
+export const STRUDEL_FLOW_EXTRA_KNOBS: Record<
   string,
-  { label: string; min: number; max: number; step: number }
+  { label: string; min: number; max: number; step: number; defaultValue: number }
 > = {
-  room: { label: 'Room', min: 0, max: 1, step: 0.01 },
-  roomsize: { label: 'Size', min: 0, max: 10, step: 0.1 },
-  delay: { label: 'Delay', min: 0, max: 1, step: 0.01 },
-  delaytime: { label: 'Time', min: 0, max: 2, step: 0.001 },
-  delayfeedback: { label: 'Feedback', min: 0, max: 1, step: 0.01 },
-  clip: { label: 'Clip', min: 0, max: 1, step: 0.01 },
-  pan: { label: 'Pan', min: 0, max: 1, step: 0.01 },
-  shape: { label: 'Shape', min: 0, max: 1, step: 0.01 }
+  room: { label: 'Room', min: 0, max: 1, step: 0.01, defaultValue: 0 },
+  roomsize: { label: 'Size', min: 0, max: 10, step: 0.1, defaultValue: 2 },
+  delay: { label: 'Delay', min: 0, max: 1, step: 0.01, defaultValue: 0 },
+  delaytime: { label: 'Time', min: 0, max: 2, step: 0.001, defaultValue: 0.25 },
+  delayfeedback: { label: 'Feedback', min: 0, max: 1, step: 0.01, defaultValue: 0.5 },
+  clip: { label: 'Clip', min: 0, max: 1, step: 0.01, defaultValue: 0 },
+  pan: { label: 'Pan', min: 0, max: 1, step: 0.01, defaultValue: 0.5 },
+  shape: { label: 'Shape', min: 0, max: 1, step: 0.01, defaultValue: 0 }
 }
 
 /** The signals a level can sweep with, in the order the wave key steps through them. */

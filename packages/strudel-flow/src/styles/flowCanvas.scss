@@ -2443,3 +2443,19 @@
   padding: 0;
   background: transparent;
 }
+
+/* A node inside a part's panel is a section of that instrument, not a card of its own. */
+.strudel-flow-node--section {
+  border: 1px solid oklch(66% 0.01 250deg);
+  border-radius: 0.5rem;
+  background: oklch(74% 0.01 250deg);
+  box-shadow: none;
+  color: oklch(22% 0.01 250deg);
+}
+
+.strudel-flow-node--section .strudel-flow-node__title {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}

@@ -1,4 +1,5 @@
 import { formatStrudelFlowNumber } from '../formatNumber'
+import { readMachineExtras } from './extraKnobs'
 import { readMachineRowSteps } from './machineSteps'
 import type {
   MachineControl,
@@ -86,6 +87,11 @@ const chainControlCalls = (
       pattern
     )}${writeSwitchCalls(definition, values)}`
 
+const writeExtraCalls = (values: MachineValues): string =>
+  readMachineExtras(values)
+    .map(({ name, value }) => `.${name}(${formatStrudelFlowNumber(value)})`)
+    .join('')
+
 /**
  * Writes the machine's code. An effect chains one call per control onto the incoming pattern, in
  * faceplate order. A machine with a sequencer plays its own steps and chains its controls onto them.
@@ -95,6 +101,15 @@ const chainControlCalls = (
  * @returns the pattern, or nothing while an effect has nothing cabled in
  */
 export const compileMachinePattern = (
+  definition: MachineDefinition,
+  values: MachineValues,
+  input: string
+): string => {
+  const code = compileOwnPattern(definition, values, input)
+  return code.length === 0 ? code : `${code}${writeExtraCalls(values)}`
+}
+
+const compileOwnPattern = (
   definition: MachineDefinition,
   values: MachineValues,
   input: string

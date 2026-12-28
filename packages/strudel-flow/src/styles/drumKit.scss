@@ -78,7 +78,7 @@
   display: flex;
   align-items: flex-end;
   gap: var(--spacing-1);
-  width: 8.5rem;
+  min-width: 8.5rem;
 }
 
 .strudel-flow-drum-row__text {

@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { STRUDEL_FLOW_DRUM_EXTRA_KNOBS, STRUDEL_FLOW_DRUM_LEVEL_WAVES } from '../../config'
+import { STRUDEL_FLOW_EXTRA_KNOBS, STRUDEL_FLOW_DRUM_LEVEL_WAVES } from '../../config'
 import { readStrudelFlowDrumSteps, writeStrudelFlowDrumSteps } from '../../drumPattern'
 import {
+  addStrudelFlowDrumExtra,
+  listStrudelFlowDrumExtraChoices,
   readStrudelFlowDrumExtras,
+  removeStrudelFlowDrumExtra,
   readStrudelFlowDrumLevel,
   writeStrudelFlowDrumExtras,
   writeStrudelFlowDrumNumber,
   writeStrudelFlowDrumSignal
 } from '../../drumRow'
 import type { StrudelFlowDrumRow, StrudelFlowSampleGroup } from '../../types'
+import StrudelFlowAddKnob from './StrudelFlowAddKnob.vue'
 import StrudelFlowMachineKnob from './StrudelFlowMachineKnob.vue'
 import StrudelFlowSamplePicker from './StrudelFlowSamplePicker.vue'
 import '../../styles/machineFaceplate.scss'
@@ -122,6 +126,18 @@ const changeExtra = (index: number, value: number): void => {
   })
 }
 
+const addExtra = (name: string): void => {
+  emit('update', {
+    extras: writeStrudelFlowDrumExtras(addStrudelFlowDrumExtra(extras.value ?? [], name))
+  })
+}
+
+const removeExtra = (name: string): void => {
+  emit('update', {
+    extras: writeStrudelFlowDrumExtras(removeStrudelFlowDrumExtra(extras.value ?? [], name))
+  })
+}
+
 const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
   if (event.target instanceof HTMLInputElement) {
     emit('update', { [key]: event.target.value })
@@ -224,12 +240,20 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
           v-for="(extra, extraIndex) in extras ?? []"
           :key="extra.name"
           small
-          :label="STRUDEL_FLOW_DRUM_EXTRA_KNOBS[extra.name].label"
-          :position="positionOf(extra.value, STRUDEL_FLOW_DRUM_EXTRA_KNOBS[extra.name])"
+          removable
+          :label="STRUDEL_FLOW_EXTRA_KNOBS[extra.name].label"
+          :position="positionOf(extra.value, STRUDEL_FLOW_EXTRA_KNOBS[extra.name])"
           :value-text="String(extra.value)"
           @update:position="
-            changeExtra(extraIndex, valueAt($event, STRUDEL_FLOW_DRUM_EXTRA_KNOBS[extra.name]))
+            changeExtra(extraIndex, valueAt($event, STRUDEL_FLOW_EXTRA_KNOBS[extra.name]))
           "
+          @remove="removeExtra(extra.name)"
+        />
+        <StrudelFlowAddKnob
+          v-if="extras !== null"
+          small
+          :choices="listStrudelFlowDrumExtraChoices(extras)"
+          @add="addExtra"
         />
       </template>
       <label

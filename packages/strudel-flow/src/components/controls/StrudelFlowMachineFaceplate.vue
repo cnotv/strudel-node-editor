@@ -13,6 +13,7 @@ import {
   nextMachineStepState,
   readMachineRowSteps
 } from '../../machines/machineSteps'
+import { compileMachinePattern } from '../../machines/compileMachine'
 import StrudelFlowMachineKnob from './StrudelFlowMachineKnob.vue'
 import type {
   MachineControl,
@@ -75,6 +76,13 @@ const onSwitchPress = (machineSwitch: MachineSwitch): void => {
   emit('change', machineSwitch.id, isSwitchOn(machineSwitch) ? 0 : 1)
 }
 
+// A machine that plays its own steps shows the code it writes, as the planned hardware does.
+const codeDisplay = computed(() =>
+  props.definition.sequencer === undefined
+    ? null
+    : compileMachinePattern(props.definition, props.values, '')
+)
+
 const displayCurve = computed(() => {
   const { display } = props.definition
   if (display === undefined) {
@@ -114,6 +122,10 @@ const displayCurve = computed(() => {
           @click="onStepPress(row, stepIndex, state)"
         />
       </div>
+    </section>
+    <section v-if="codeDisplay !== null" class="strudel-flow-machine__readout">
+      <h4 class="strudel-flow-machine__section-title">Pattern display</h4>
+      <pre class="strudel-flow-machine__code">{{ codeDisplay }}</pre>
     </section>
     <svg
       v-if="displayCurve !== null"

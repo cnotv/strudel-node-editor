@@ -116,13 +116,14 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
 
 <template>
   <div class="strudel-flow-machine__row strudel-flow-drum-row">
-    <StrudelFlowSamplePicker
-      class="strudel-flow-drum-row__sound"
-      :label="`Drum ${rowNumber} sound`"
-      :model-value="row.sound"
-      :groups="soundGroups"
-      @update:model-value="changeSound"
-    />
+    <div class="strudel-flow-drum-row__sound">
+      <StrudelFlowSamplePicker
+        :label="`Drum ${rowNumber} sound`"
+        :model-value="row.sound"
+        :groups="soundGroups"
+        @update:model-value="changeSound"
+      />
+    </div>
 
     <div v-if="!isTextOnly" class="strudel-flow-drum-row__lane">
       <div class="strudel-flow-drum-row__steps" role="group" :aria-label="`${row.sound} steps`">

@@ -24,10 +24,10 @@
 }
 
 .strudel-flow-drum-row__page {
+  position: relative;
   min-width: 1rem;
-  padding: 0 0.25rem;
+  padding: 0 0.25rem 0.3rem;
   border: 0;
-  border-radius: 999px;
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -36,10 +36,25 @@
   opacity: 0.7;
 }
 
+/* The bar showing is a lamp lit under its number, not a pill. */
+.strudel-flow-drum-row__page::after {
+  position: absolute;
+  right: 0.2rem;
+  bottom: 0.05rem;
+  left: 0.2rem;
+  height: 0.18rem;
+  border-radius: 1px;
+  background: var(--machine-lamp-off);
+  content: '';
+}
+
 .strudel-flow-drum-row__page--on {
-  background: var(--machine-accent);
-  color: var(--machine-pointer);
   opacity: 1;
+}
+
+.strudel-flow-drum-row__page--on::after {
+  box-shadow: 0 0 0.3rem var(--machine-lamp-on);
+  background: var(--machine-lamp-on);
 }
 
 /* A level written per step shows as how much of the button is lit. */
@@ -54,14 +69,16 @@
 }
 
 /* The instrument buttons of a machine are dark keys with a light label. */
-.strudel-flow-machine
-  .strudel-flow-drum-row
-  .strudel-flow-drum-row__sound
-  .strudel-flow-sample-picker__trigger {
+.strudel-flow-drum-row__sound .strudel-flow-sample-picker__trigger {
+  width: 100%;
   border-color: oklch(15% 0.01 280deg);
   box-shadow: 0 0.15rem 0.2rem oklch(0% 0 0deg / 40%);
   background: oklch(26% 0.01 280deg);
   color: oklch(96% 0.01 90deg);
+}
+
+.strudel-flow-drum-row__sound .strudel-flow-sample-picker__chevron {
+  color: oklch(80% 0.01 90deg);
 }
 
 .strudel-flow-drum-row__controls {
@@ -92,4 +109,18 @@
 .strudel-flow-machine__control--small .strudel-flow-machine__pointer::after {
   top: 0.3rem;
   height: 0.5rem;
+}
+
+/* A level or extras the knobs cannot show is typed into a green display, as code is. */
+.strudel-flow-drum-row__text .input {
+  border: 2px solid oklch(14% 0.02 165deg);
+  background: var(--machine-display);
+  color: var(--machine-display-ink);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+}
+
+/* The instrument is a key with its icon beside the name; there is no list arrow on a button. */
+.strudel-flow-drum-row__sound .strudel-flow-sample-picker__chevron {
+  display: none;
 }

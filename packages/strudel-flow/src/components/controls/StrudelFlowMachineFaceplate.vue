@@ -182,7 +182,7 @@ const displayCurve = computed(() => {
         />
       </div>
     </section>
-    <section class="strudel-flow-machine__section">
+    <section class="strudel-flow-machine__section strudel-flow-machine__section--extras">
       <h4 class="strudel-flow-machine__section-title">Extra knobs</h4>
       <div class="strudel-flow-machine__controls">
         <StrudelFlowMachineKnob

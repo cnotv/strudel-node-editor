@@ -43,7 +43,7 @@ describe('StrudelFlowPartPanel', () => {
     // Assert
     expect(wrapper.get('.strudel-flow-part-panel__name').text()).toBe('bass')
     expect(wrapper.findAll('.strudel-flow-part-panel__section')).toHaveLength(2)
-    expect(wrapper.text()).toContain('Code')
+    expect(wrapper.text()).toContain('Notes')
     expect(wrapper.text()).toContain('Gain')
   })
 
@@ -69,7 +69,7 @@ describe('StrudelFlowPartPanel', () => {
     const wrapper = mountPanel()
 
     // Act
-    await wrapper.get('button[aria-label="Remove Code"]').trigger('click')
+    await wrapper.get('button[aria-label="Remove Notes node"]').trigger('click')
     await wrapper.get('button[aria-label="bass options"]').trigger('click')
     await wrapper
       .findAll('[role="menuitem"]')
@@ -79,5 +79,20 @@ describe('StrudelFlowPartPanel', () => {
     // Assert
     expect(wrapper.emitted('remove')).toEqual([['code-1']])
     expect(wrapper.emitted('showCode')).toEqual([['gain-1']])
+  })
+
+  it('mutes the part by muting each instrument node in it and solos from the first one', async () => {
+    // Arrange
+    const wrapper = mountPanel()
+
+    // Act
+    await wrapper.get('button[aria-label="Mute bass"]').trigger('click')
+    await wrapper.get('button[aria-label="Solo bass"]').trigger('click')
+
+    // Assert
+    expect(wrapper.emitted('update')).toEqual([
+      ['code-1', { kind: 'code', code: 'chords', muted: true }]
+    ])
+    expect(wrapper.emitted('solo')).toEqual([['code-1']])
   })
 })

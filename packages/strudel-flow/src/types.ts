@@ -610,8 +610,12 @@ export type StrudelFlowPartPanelNode = {
   id: string
   type: 'partPanel'
   position: StrudelFlowNodePosition
-  draggable: false
-  selectable: false
-  connectable: false
   data: { kind: 'partPanel'; group: StrudelFlowPartGroup; members: StrudelFlowNode[] }
+}
+
+/** One block of a part's panel: some of the part's nodes drawn as a single section. */
+export type StrudelFlowPartSection = {
+  kind: 'notes' | 'rhythm' | 'voice' | 'machine' | 'other'
+  title: string
+  members: StrudelFlowNode[]
 }

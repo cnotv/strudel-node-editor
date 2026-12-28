@@ -41,9 +41,6 @@ const toPanel = (
     x: Math.min(...members.map((member) => member.position.x)),
     y: Math.min(...members.map((member) => member.position.y))
   },
-  draggable: false,
-  selectable: false,
-  connectable: false,
   data: { kind: 'partPanel', group, members: orderByCables(members, edges) }
 })
 
@@ -91,5 +88,27 @@ export const drawStrudelFlowParts = (
     ),
     hiddenNodeIds: instrumentGroups.flatMap((group) => group.memberIds),
     edges: dropDuplicateEdges(edges.flatMap((edge) => rewireEdge(edge, instrumentGroups) ?? []))
+  }
+}
+
+/**
+ * Points a cable drawn to or from a panel at the node of the part that takes it: a cable into
+ * the panel enters the first node, and one out of it leaves the last.
+ * @param connection - the cable the user drew, which may name a panel at either end
+ * @param panels - the panels on the canvas
+ * @returns the cable between the part's own nodes
+ */
+export const resolveStrudelFlowPanelConnection = <
+  Connection extends { source: string; target: string }
+>(
+  connection: Connection,
+  panels: StrudelFlowPartPanelNode[]
+): Connection => {
+  const sourcePanel = panels.find((panel) => panel.id === connection.source)
+  const targetPanel = panels.find((panel) => panel.id === connection.target)
+  return {
+    ...connection,
+    source: sourcePanel?.data.group.tailId ?? connection.source,
+    target: targetPanel?.data.members[0]?.id ?? connection.target
   }
 }

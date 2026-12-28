@@ -212,6 +212,7 @@ export const STRUDEL_FLOW_BACKGROUND_CANVAS_ID = 'test-canvas'
 /** The calls a node shows controls for, one entry per argument; any other call stays text. */
 export const STRUDEL_FLOW_CALL_PARAMETERS: Record<string, StrudelFlowCallParameter[]> = {
   mask: [{ kind: 'toggles', label: 'Plays' }],
+  rootNotes: [{ kind: 'number', label: 'Root', min: 0, max: 8, step: 1 }],
   struct: [{ kind: 'toggles', label: 'Hits' }],
   sometimesBy: [
     { kind: 'number', label: 'Chance', min: 0, max: 1, step: 0.01 },

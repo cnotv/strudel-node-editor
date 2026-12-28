@@ -26,8 +26,10 @@ import { findStrudelFlowNotesSound } from '../notationPick'
 import { canUseStrudelFlowConnection } from '../connections'
 import { separateStrudelFlowNodes } from '../layout'
 import { findStrudelFlowPartGroups } from '../partGroups'
-import { drawStrudelFlowParts } from '../drawParts'
+import { stackStrudelFlowPartPanels } from '../partLayout'
+import { drawStrudelFlowParts, resolveStrudelFlowPanelConnection } from '../drawParts'
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
+import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { isStrudelFlowSoloed } from '../solo'
 import type {
   StrudelFlowEdge,
@@ -131,7 +133,8 @@ const hasPositionChanged = (
 // A moved panel carries its nodes with it, since the patch positions the nodes and not the panel.
 const separateMeasuredNodes = (): void => {
   const measured = flowStore.value?.getNodes.value ?? []
-  const separated = separateStrudelFlowNodes(measured)
+  const stacked = stackStrudelFlowPartPanels(partGroups.value, measured)
+  const separated = separateStrudelFlowNodes(stacked)
   const moves = separated.flatMap((node) => {
     const original = measured.find((candidate) => candidate.id === node.id)
     return original !== undefined && hasPositionChanged(node, original)
@@ -181,21 +184,41 @@ const onNodesInitialized = (): void => {
 }
 
 const isValidConnection = (connection: Connection): boolean =>
-  canUseStrudelFlowConnection(connection, props.nodes, props.edges)
+  canUseStrudelFlowConnection(
+    resolveStrudelFlowPanelConnection(connection, drawn.value.panels),
+    props.nodes,
+    props.edges
+  )
 
 const onConnect = (connection: Connection): void => {
+  const resolved = resolveStrudelFlowPanelConnection(connection, drawn.value.panels)
   if (isValidConnection(connection)) {
-    emit('connect', connection.source, connection.target)
+    emit('connect', resolved.source, resolved.target)
   }
 }
 
-// The panels exist only to draw the canvas, and the nodes it was not given keep their place.
+// A panel moved by the user carries its nodes by the same distance; the panel itself is not in
+// the patch, so its position is only ever worked out from them.
 const onNodesUpdated = (nodes: StrudelFlowNodeType[]): void => {
-  const moved = nodes.filter((node) => node.type !== 'partPanel')
-  emit(
-    'update:nodes',
-    props.nodes.map((node) => moved.find((candidate) => candidate.id === node.id) ?? node)
-  )
+  const panelMoves = drawn.value.panels.flatMap((panel) => {
+    const moved = nodes.find((candidate) => candidate.id === panel.id)
+    return moved === undefined
+      ? []
+      : [
+          {
+            memberIds: panel.data.group.memberIds,
+            x: moved.position.x - panel.position.x,
+            y: moved.position.y - panel.position.y
+          }
+        ]
+  })
+  const placed = props.nodes.map((node) => {
+    const move = panelMoves.find((candidate) => candidate.memberIds.includes(node.id))
+    return move === undefined
+      ? (nodes.find((candidate) => candidate.id === node.id) ?? node)
+      : { ...node, position: { x: node.position.x + move.x, y: node.position.y + move.y } }
+  })
+  emit('update:nodes', placed)
 }
 
 // The canvas draws rewired cables for a part, so only a cable it dropped is a change to the
@@ -215,8 +238,9 @@ const onNodeUpdated = (nodeId: string, data: StrudelFlowNodeData): void => {
   emit('update-node', nodeId, data)
 }
 
-const onNodeUpdatedBy = (nodeId: string, data: StrudelFlowNodeData): void => {
-  emit('update-node', nodeId, data)
+const isPartSoloed = (members: StrudelFlowNodeType[]): boolean => {
+  const instrument = members.find((member) => isStrudelFlowInstrument(member.data))
+  return instrument !== undefined && isStrudelFlowSoloed(props.nodes, props.edges, instrument.id)
 }
 
 const onNodeSoloed = (nodeId: string): void => {
@@ -287,9 +311,11 @@ const openRadialMenu = (): void => {
         <StrudelFlowPartPanel
           :group="panelProperties.data.group"
           :members="panelProperties.data.members"
+          :is-soloed="isPartSoloed(panelProperties.data.members)"
           :sample-groups="sampleGroups ?? []"
           :voice-groups="voiceGroups ?? []"
-          @update="onNodeUpdatedBy"
+          @update="onNodeUpdated"
+          @solo="onNodeSoloed"
           @remove="onNodeRemoved"
           @show-code="emit('show-code', $event)"
         />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { drawStrudelFlowParts } from './drawParts'
+import { drawStrudelFlowParts, resolveStrudelFlowPanelConnection } from './drawParts'
 import type { StrudelFlowEdge, StrudelFlowNode, StrudelFlowPartGroup } from './types'
 
 const node = (id: string, x: number, y: number): StrudelFlowNode => ({
@@ -18,7 +18,7 @@ const edge = (source: string, target: string): StrudelFlowEdge => ({
 const group = (memberIds: string[]): StrudelFlowPartGroup => ({
   id: 'part-1',
   name: 'bass',
-  tailId: memberIds[memberIds.length - 1] ?? '',
+  tailId: 'tail',
   arrangeId: 'arrange',
   memberIds,
   titles: [],
@@ -75,5 +75,20 @@ describe('drawStrudelFlowParts', () => {
     expect(drawn.panels).toEqual([])
     expect(drawn.hiddenNodeIds).toEqual([])
     expect(drawn.edges).toEqual(edges)
+  })
+})
+
+describe('resolveStrudelFlowPanelConnection', () => {
+  it('enters a part at its first node and leaves it from its last', () => {
+    // Arrange
+    const { panels } = drawStrudelFlowParts(nodes, edges, [group(['tail', 'head', 'middle'])])
+
+    // Act
+    const into = resolveStrudelFlowPanelConnection({ source: 'chords', target: 'part-1' }, panels)
+    const out = resolveStrudelFlowPanelConnection({ source: 'part-1', target: 'arrange' }, panels)
+
+    // Assert
+    expect(into).toEqual({ source: 'chords', target: 'head' })
+    expect(out).toEqual({ source: 'tail', target: 'arrange' })
   })
 })

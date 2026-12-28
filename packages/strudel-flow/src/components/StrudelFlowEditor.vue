@@ -8,11 +8,9 @@ import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/controls/dist/style.css'
 import '../styles/flowCanvas.scss'
 import '../styles/machineFaceplate.scss'
-import '../styles/partGroup.scss'
 import '../styles/selectionToolbar.scss'
 import StrudelFlowCable from './StrudelFlowCable.vue'
 import StrudelFlowNode from './StrudelFlowNode.vue'
-import StrudelFlowPartGroupCard from './StrudelFlowPartGroupCard.vue'
 import StrudelFlowRadialMenu from './StrudelFlowRadialMenu.vue'
 import StrudelFlowToolbar from './StrudelFlowToolbar.vue'
 import { getStrudelFlowVisualizerWidgetIds } from '../compileStrudelFlow'
@@ -24,7 +22,6 @@ import { STRUDEL_FLOW_VISUALIZER_WIDGET_IDS } from './visualizerWidgetIdsKey'
 import { STRUDEL_FLOW_NOTATION_CONTEXT } from './notation/notationContextKey'
 import { findStrudelFlowNotesSound } from '../notationPick'
 import { canUseStrudelFlowConnection } from '../connections'
-import { foldStrudelFlowPartGroups } from '../foldPartGroups'
 import { separateStrudelFlowNodes } from '../layout'
 import { findStrudelFlowPartGroups } from '../partGroups'
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
@@ -68,31 +65,8 @@ const emit = defineEmits<{
   'update:beatsPerCycle': [beatsPerCycle: number]
 }>()
 
-const openGroupIds = ref<string[]>([])
 const partGroups = computed(() => findStrudelFlowPartGroups(props.nodes, props.edges))
 provide(STRUDEL_FLOW_PART_GROUPS, partGroups)
-const folded = computed(() =>
-  foldStrudelFlowPartGroups(props.nodes, props.edges, partGroups.value, openGroupIds.value)
-)
-
-// An open part sits where its nodes were laid out, which can be far from its card, so the
-// canvas moves to it; closing returns to the whole song.
-const MEASURE_DELAY_MILLISECONDS = 300
-const toggleGroup = (groupId: string): void => {
-  const isOpening = !openGroupIds.value.includes(groupId)
-  openGroupIds.value = isOpening
-    ? [...openGroupIds.value, groupId]
-    : openGroupIds.value.filter((openId) => openId !== groupId)
-  const group = partGroups.value.find((candidate) => candidate.id === groupId)
-  // Vue Flow measures the revealed nodes a moment after they appear, and fitting earlier frames
-  // only the ones it has sized so far.
-  setTimeout(() => {
-    void flowStore.value?.fitView({
-      padding: 0.2,
-      ...(isOpening && group !== undefined ? { nodes: [groupId, ...group.memberIds] } : {})
-    })
-  }, MEASURE_DELAY_MILLISECONDS)
-}
 
 const DEFAULT_EDGE_OPTIONS = { type: 'strudel' }
 
@@ -117,13 +91,6 @@ provide(
 const radialMenu = ref<{ open: () => void } | null>(null)
 // Shallow, so the store's own refs, such as its node list, stay refs.
 const flowStore = shallowRef<VueFlowStore | null>(null)
-// A folded part's nodes are left out of the canvas rather than hidden: Vue Flow measures a node
-// when it appears, so nodes revealed later are sized correctly, and the patch keeps them all.
-const displayNodes = computed(() => [
-  ...props.nodes.filter((node) => !folded.value.hiddenNodeIds.includes(node.id)),
-  ...folded.value.cards
-])
-
 const fitAfterNodesMeasured = ref(false)
 const DELETE_KEYS = ['Backspace', 'Delete']
 
@@ -149,9 +116,7 @@ const hasPositionChanged = (first: StrudelFlowNodeType, second: StrudelFlowNodeT
   first.position.x !== second.position.x || first.position.y !== second.position.y
 
 const separateMeasuredNodes = (): void => {
-  const measured = (flowStore.value?.getNodes.value ?? []).filter(
-    (node) => node.type !== 'partGroup'
-  )
+  const measured = flowStore.value?.getNodes.value ?? []
   const separated = separateStrudelFlowNodes(measured)
   const hasMoved = separated.some(
     (node, index) =>
@@ -199,20 +164,16 @@ const onConnect = (connection: Connection): void => {
   }
 }
 
-// The cards exist only to draw the canvas, and the nodes it was not given keep their place.
 const onNodesUpdated = (nodes: StrudelFlowNodeType[]): void => {
-  const drawn = nodes.filter((node) => node.type !== 'partGroup')
   emit(
     'update:nodes',
-    props.nodes.map((node) => drawn.find((candidate) => candidate.id === node.id) ?? node)
+    props.nodes.map((node) => nodes.find((candidate) => candidate.id === node.id) ?? node)
   )
 }
 
-// The canvas draws rewired cables for a folded part, so only a cable it dropped is a change to
-// the patch; passing its own edges back would replace the real ones.
 const onEdgesUpdated = (edges: StrudelFlowEdge[]): void => {
   const keptIds = edges.map((edge) => edge.id)
-  const removedIds = folded.value.edges.map((edge) => edge.id).filter((id) => !keptIds.includes(id))
+  const removedIds = props.edges.map((edge) => edge.id).filter((id) => !keptIds.includes(id))
   if (removedIds.length > 0) {
     emit(
       'update:edges',
@@ -257,8 +218,8 @@ const openRadialMenu = (): void => {
   <div ref="shell" class="strudel-flow-editor-shell" @contextmenu.prevent="openRadialMenu">
     <VueFlow
       class="strudel-flow-editor"
-      :nodes="displayNodes"
-      :edges="folded.edges"
+      :nodes="nodes"
+      :edges="edges"
       :default-edge-options="DEFAULT_EDGE_OPTIONS"
       :delete-key-code="DELETE_KEYS"
       :edges-updatable="false"
@@ -287,13 +248,6 @@ const openRadialMenu = (): void => {
           @solo="onNodeSoloed"
           @remove="onNodeRemoved"
           @show-code="emit('show-code', $event)"
-        />
-      </template>
-      <template #node-partGroup="groupProperties">
-        <StrudelFlowPartGroupCard
-          :group="groupProperties.data.group"
-          :is-open="groupProperties.data.isOpen"
-          @toggle="toggleGroup"
         />
       </template>
       <template #edge-strudel="edgeProperties">

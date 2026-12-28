@@ -590,7 +590,7 @@ export type StrudelFlowState = {
   loadCode: (code: string) => boolean
 }
 
-/** The nodes that make one part of an arrangement, which the canvas can fold into one card. */
+/** The nodes that make one part of an arrangement, whose Arrange lanes are named after it. */
 export type StrudelFlowPartGroup = {
   id: string
   /** What the song calls the part, or the instrument that starts it when the song does not say. */
@@ -603,14 +603,4 @@ export type StrudelFlowPartGroup = {
   titles: string[]
   /** The name of each Arrange lane this part gives: one, or one per drum for a kit. */
   laneNames: string[]
-}
-
-/** What the canvas draws for a part: the card, or the header over its open nodes. */
-export type StrudelFlowPartGroupNode = {
-  id: string
-  type: 'partGroup'
-  position: StrudelFlowNodePosition
-  selectable: true
-  draggable: false
-  data: { kind: 'partGroup'; group: StrudelFlowPartGroup; isOpen: boolean }
 }

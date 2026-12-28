@@ -38,22 +38,22 @@ const instrumentOf = (node: StrudelFlowNode, visited: string[] = []): StrudelFlo
     : instrumentOf(source as StrudelFlowNode, [...visited, node.id])
 }
 
-// A part is a node cabled into this one; they sit in rows from top to bottom, as on the canvas.
+// A folded part is drawn as a card, so the lanes come from the parts the canvas found rather than
+// from the nodes it draws; without them each node cabled in is a lane, named for its instrument.
 const parts = computed(() => {
+  const lanesOfParts = (partGroups?.value ?? [])
+    .filter((group) => group.arrangeId === nodeId)
+    .flatMap((group) => group.laneNames)
+  if (lanesOfParts.length > 0) {
+    return lanesOfParts.map((label) => ({ label }))
+  }
   const sourceIds = new Set(
     getEdges.value.filter((edge) => edge.target === nodeId).map((edge) => edge.source)
   )
-  const ordered = orderStrudelFlowArrangeParts(
+  return orderStrudelFlowArrangeParts(
     getNodes.value.filter((node): node is StrudelFlowNode => sourceIds.has(node.id))
-  )
-  const names = (partGroups?.value ?? [])
-    .filter((group) => group.arrangeId === nodeId)
-    .map((group) => group.name)
-  return ordered.map((node, index) => ({
-    label:
-      names.length === ordered.length
-        ? names[index]
-        : `${index + 1}. ${getStrudelFlowNodeDefinition(instrumentOf(node).data).title}`
+  ).map((node, index) => ({
+    label: `${index + 1}. ${getStrudelFlowNodeDefinition(instrumentOf(node).data).title}`
   }))
 })
 

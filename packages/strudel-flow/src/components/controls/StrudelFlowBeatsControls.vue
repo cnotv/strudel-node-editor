@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
+  STRUDEL_FLOW_DRUM_BANKS,
   STRUDEL_FLOW_DRUM_SOUND_GROUPS,
   STRUDEL_FLOW_MAX_DRUM_ROWS,
   STRUDEL_FLOW_NEW_DRUM_SOUNDS,
@@ -10,6 +11,7 @@ import {
 import { createStrudelFlowDrumRow } from '../../nodeDefaults'
 import type { StrudelFlowBeatsData, StrudelFlowDrumRow, StrudelFlowSampleGroup } from '../../types'
 import StrudelFlowAccordion from './StrudelFlowAccordion.vue'
+import StrudelFlowDrumPatternRow from './StrudelFlowDrumPatternRow.vue'
 import StrudelFlowSamplePicker from './StrudelFlowSamplePicker.vue'
 import StrudelFlowStepper from './StrudelFlowStepper.vue'
 
@@ -86,6 +88,18 @@ const nextSound = (rows: StrudelFlowDrumRow[]): string =>
   STRUDEL_FLOW_NEW_DRUM_SOUNDS.find((sound) => !rows.some((row) => row.sound === sound)) ??
   STRUDEL_FLOW_NEW_DRUM_SOUNDS[0]
 
+const banks = computed(() =>
+  props.data.bank === undefined || STRUDEL_FLOW_DRUM_BANKS.includes(props.data.bank)
+    ? STRUDEL_FLOW_DRUM_BANKS
+    : [props.data.bank, ...STRUDEL_FLOW_DRUM_BANKS]
+)
+
+const onBankChange = (event: Event): void => {
+  if (event.target instanceof HTMLSelectElement) {
+    update({ bank: event.target.value })
+  }
+}
+
 const setTrackCount = (trackCount: number): void => {
   const rows =
     trackCount <= props.data.rows.length
@@ -101,43 +115,60 @@ const setTrackCount = (trackCount: number): void => {
 <template>
   <div class="strudel-flow-beats">
     <div class="strudel-flow-beats__tracks" role="group" aria-label="Drum tracks">
-      <div v-for="(row, rowIndex) in data.rows" :key="rowIndex" class="strudel-flow-beats__track">
-        <StrudelFlowSamplePicker
-          :label="`Track ${rowIndex + 1} sound`"
-          :model-value="row.sound"
-          :groups="soundGroups"
-          @update:model-value="updateRow(rowIndex, { sound: $event })"
+      <template v-for="(row, rowIndex) in data.rows" :key="rowIndex">
+        <StrudelFlowDrumPatternRow
+          v-if="row.pattern !== undefined"
+          :row="row"
+          :row-number="rowIndex + 1"
+          :sound-groups="soundGroups"
+          :show-text="data.showText === true"
+          @update="updateRow(rowIndex, $event)"
         />
-        <div class="strudel-flow-beats__steps" :style="{ '--beats-steps': data.steps }">
-          <div v-for="stepIndex in visibleSteps" :key="stepIndex" class="strudel-flow-pad__column">
-            <button
-              type="button"
-              class="strudel-flow-pad__cell nodrag"
-              :class="{ 'strudel-flow-pad__cell--on': row.steps[stepIndex] }"
-              :aria-pressed="row.steps[stepIndex] === true"
-              :aria-label="`${row.sound} step ${stepIndex + 1}`"
-              :title="`${row.sound} step ${stepIndex + 1}`"
-              @click="toggleStep(rowIndex, stepIndex)"
-            />
-            <span v-if="data.showModifiers" class="strudel-flow-select strudel-flow-pad__modifier">
-              <select
-                class="nodrag"
-                :value="row.modifiers[stepIndex] ?? ''"
-                :aria-label="`${row.sound} step ${stepIndex + 1} variation`"
-                @change="setModifier(rowIndex, stepIndex, $event)"
+        <div v-else class="strudel-flow-beats__track">
+          <StrudelFlowSamplePicker
+            :label="`Track ${rowIndex + 1} sound`"
+            :model-value="row.sound"
+            :groups="soundGroups"
+            @update:model-value="updateRow(rowIndex, { sound: $event })"
+          />
+          <div class="strudel-flow-beats__steps" :style="{ '--beats-steps': data.steps }">
+            <div
+              v-for="stepIndex in visibleSteps"
+              :key="stepIndex"
+              class="strudel-flow-pad__column"
+            >
+              <button
+                type="button"
+                class="strudel-flow-pad__cell nodrag"
+                :class="{ 'strudel-flow-pad__cell--on': row.steps[stepIndex] }"
+                :aria-pressed="row.steps[stepIndex] === true"
+                :aria-label="`${row.sound} step ${stepIndex + 1}`"
+                :title="`${row.sound} step ${stepIndex + 1}`"
+                @click="toggleStep(rowIndex, stepIndex)"
+              />
+              <span
+                v-if="data.showModifiers"
+                class="strudel-flow-select strudel-flow-pad__modifier"
               >
-                <option
-                  v-for="modifier in STRUDEL_FLOW_PAD_MODIFIER_OPTIONS"
-                  :key="modifier.value"
-                  :value="modifier.value"
+                <select
+                  class="nodrag"
+                  :value="row.modifiers[stepIndex] ?? ''"
+                  :aria-label="`${row.sound} step ${stepIndex + 1} variation`"
+                  @change="setModifier(rowIndex, stepIndex, $event)"
                 >
-                  {{ modifier.value || '○' }}
-                </option>
-              </select>
-            </span>
+                  <option
+                    v-for="modifier in STRUDEL_FLOW_PAD_MODIFIER_OPTIONS"
+                    :key="modifier.value"
+                    :value="modifier.value"
+                  >
+                    {{ modifier.value || '○' }}
+                  </option>
+                </select>
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      </template>
     </div>
 
     <StrudelFlowAccordion
@@ -160,6 +191,25 @@ const setTrackCount = (trackCount: number): void => {
           :max="STRUDEL_FLOW_MAX_DRUM_ROWS"
           @update:model-value="setTrackCount"
         />
+        <label v-if="data.bank !== undefined" class="strudel-flow-field">
+          <span class="strudel-flow-field__label">Bank</span>
+          <select class="nodrag" :value="data.bank" aria-label="Drum bank" @change="onBankChange">
+            <option v-for="bank in banks" :key="bank" :value="bank">{{ bank }}</option>
+          </select>
+        </label>
+        <div class="strudel-flow-field">
+          <span class="strudel-flow-field__label">Text</span>
+          <button
+            type="button"
+            role="switch"
+            class="strudel-flow-switch nodrag"
+            :aria-checked="data.showText === true"
+            aria-label="Show drums as text"
+            @click="update({ showText: data.showText !== true })"
+          >
+            <span class="strudel-flow-switch__thumb" aria-hidden="true" />
+          </button>
+        </div>
         <div class="strudel-flow-field">
           <span class="strudel-flow-field__label">Modifiers</span>
           <button

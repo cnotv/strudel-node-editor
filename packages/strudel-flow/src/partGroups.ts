@@ -1,4 +1,4 @@
-import { orderStrudelFlowArrangeParts } from './arrangeGrid'
+import { countStrudelFlowArrangeLanes, orderStrudelFlowArrangeParts } from './arrangeGrid'
 import { getStrudelFlowNodeDefinition } from './nodeDefinitions'
 import type { StrudelFlowEdge, StrudelFlowNode, StrudelFlowPartGroup } from './types'
 
@@ -23,6 +23,8 @@ const collectSources = (nodeId: string, edges: StrudelFlowEdge[], members: strin
 // shared by several parts stays on the canvas instead of vanishing into one of them.
 const collectMembers = (tailId: string, edges: StrudelFlowEdge[]): string[] =>
   collectSources(tailId, edges, [tailId])
+
+const KIT_NAME = 'drums'
 
 const nameParts = (declared: string[], fallbacks: string[]): string[] =>
   fallbacks.map((fallback, index) => {
@@ -56,21 +58,39 @@ export const findStrudelFlowPartGroups = (
       const parts = tails.map((tail) => {
         const memberIds = collectMembers(tail.id, edges)
         return {
-          tailId: tail.id,
+          tail,
           memberIds,
           titles: orderStrudelFlowArrangeParts(
             nodes.filter((node) => memberIds.includes(node.id))
           ).map((member) => getStrudelFlowNodeDefinition(member.data).title)
         }
       })
-      const names = nameParts(
-        declared.length === parts.length ? declared : [],
-        parts.map(({ titles }) => titles[0] ?? '')
+      const fallbacks = parts.flatMap(({ tail, titles }) =>
+        tail.data.kind === 'beats' && countStrudelFlowArrangeLanes(tail) > 1
+          ? tail.data.rows.map((row) => row.sound)
+          : [titles[0] ?? '']
       )
-      return parts.map((part, index) => ({
-        ...part,
-        id: `part-${arrange.id}-${index}`,
-        name: names[index],
-        arrangeId: arrange.id
-      }))
+      const laneNames = nameParts(declared.length === fallbacks.length ? declared : [], fallbacks)
+      return parts.reduce<{ groups: StrudelFlowPartGroup[]; laneStart: number }>(
+        ({ groups, laneStart }, { tail, memberIds, titles }, index) => {
+          const laneCount = countStrudelFlowArrangeLanes(tail)
+          const namesOfPart = laneNames.slice(laneStart, laneStart + laneCount)
+          return {
+            laneStart: laneStart + laneCount,
+            groups: [
+              ...groups,
+              {
+                id: `part-${arrange.id}-${index}`,
+                name: laneCount > 1 ? KIT_NAME : (namesOfPart[0] ?? ''),
+                tailId: tail.id,
+                arrangeId: arrange.id,
+                memberIds,
+                titles: laneCount > 1 ? namesOfPart : titles,
+                laneNames: namesOfPart
+              }
+            ]
+          }
+        },
+        { groups: [], laneStart: 0 }
+      ).groups
     })

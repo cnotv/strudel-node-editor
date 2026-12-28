@@ -1,4 +1,5 @@
 import { readStrudelFlowArrangeSequence } from './arrangeGrid'
+import { readStrudelFlowDrumKit } from './readDrumKit'
 import { readStrudelFlowChordSymbols } from './chordSymbols'
 import {
   isStringLiteral,
@@ -413,15 +414,46 @@ const readArrangeParts = (
   const { parts, names, sequence } = readStrudelFlowArrangeSequence(
     sections.filter((section): section is NonNullable<typeof section> => section !== null)
   )
-  return parts.length === 0 || parts.length > STRUDEL_FLOW_MAX_ARRANGE_PARTS
-    ? null
-    : {
-        branches: parts.map((part) =>
-          readArrangePart(inlineStrudelFlowPatternVariables(part, variables))
-        ),
-        names,
-        sequence
-      }
+  if (parts.length === 0 || parts.length > STRUDEL_FLOW_MAX_ARRANGE_PARTS) {
+    return null
+  }
+  const spelledOut = parts.map((part) => inlineStrudelFlowPatternVariables(part, variables))
+  return gatherDrumLanes({
+    branches: spelledOut.map(readArrangePart),
+    spelledOut,
+    names,
+    sequence
+  })
+}
+
+// The drums of a song become one kit that comes first, and its drums are the first lanes, so the
+// cells that named a part by position name it by its new one.
+const gatherDrumLanes = (arrangement: {
+  branches: Branch[]
+  spelledOut: string[]
+  names: string[]
+  sequence: StrudelFlowArrangeCell[][]
+}): { branches: Branch[]; names: string[]; sequence: StrudelFlowArrangeCell[][] } => {
+  const gathered = readStrudelFlowDrumKit(arrangement.spelledOut)
+  if (gathered === null) {
+    return arrangement
+  }
+  const otherIndexes = arrangement.branches.flatMap((_, index) =>
+    gathered.laneIndexes.includes(index) ? [] : [index]
+  )
+  const laneOrder = [...gathered.laneIndexes, ...otherIndexes]
+  return {
+    branches: [
+      instrumentBranch(gathered.kit),
+      ...otherIndexes.map((index) => arrangement.branches[index] as Branch)
+    ],
+    names: laneOrder.map((index) => arrangement.names[index] ?? ''),
+    sequence: arrangement.sequence.map((cycle) =>
+      cycle
+        .map((cell) => ({ ...cell, part: laneOrder.indexOf(cell.part) }))
+        .sort((first, second) => first.part - second.part)
+    )
+  }
 }
 
 // A part that is one instrument with its own effects shows as those nodes; anything wider, such

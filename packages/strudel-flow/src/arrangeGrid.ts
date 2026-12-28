@@ -146,3 +146,14 @@ const comparePosition = (first: StrudelFlowNode, second: StrudelFlowNode): numbe
  */
 export const orderStrudelFlowArrangeParts = (sources: StrudelFlowNode[]): StrudelFlowNode[] =>
   [...sources].sort(comparePosition)
+
+/**
+ * How many lanes the node cabled into an Arrange node gives it: a Beats node set to separate its
+ * drums gives one for each, anything else gives one.
+ * @param source - the node at the end of the cable
+ * @returns the lane count
+ */
+export const countStrudelFlowArrangeLanes = (source: StrudelFlowNode): number =>
+  source.data.kind === 'beats' && source.data.separateLanes === true
+    ? Math.max(1, source.data.rows.length)
+    : 1

@@ -32,6 +32,12 @@ export type StrudelFlowDrumRow = {
   sound: string
   steps: boolean[]
   modifiers: Record<number, string>
+  /** The mini-notation as the song wrote it; when set it plays instead of `steps`. */
+  pattern?: string
+  /** What `.gain(...)` is given, as written: a number, a quoted pattern or a signal. */
+  level?: string
+  /** Calls after the gain, kept as written, such as `.room(.25)`. */
+  extras?: string
 }
 
 export type StrudelFlowSoundGroup = {
@@ -71,6 +77,12 @@ export type StrudelFlowBeatsData = StrudelFlowMuteFlag & {
   rows: StrudelFlowDrumRow[]
   /** Whether the variation picker under each step is shown. */
   showModifiers: boolean
+  /** The drum bank every drum plays from, such as `RolandTR909`. */
+  bank?: string
+  /** Each drum is a lane of its own when this kit is cabled into an Arrange node. */
+  separateLanes?: boolean
+  /** Whether the drums show as text to edit, rather than as steps and knobs. */
+  showText?: boolean
 }
 
 export type StrudelFlowChordsData = StrudelFlowMuteFlag & {
@@ -589,6 +601,8 @@ export type StrudelFlowPartGroup = {
   memberIds: string[]
   /** The title of each member, in the order they sit on the canvas. */
   titles: string[]
+  /** The name of each Arrange lane this part gives: one, or one per drum for a kit. */
+  laneNames: string[]
 }
 
 /** What the canvas draws for a part: the card, or the header over its open nodes. */

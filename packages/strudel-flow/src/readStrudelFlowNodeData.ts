@@ -95,6 +95,11 @@ const readStepModifiers = (value: unknown): Record<number, string> =>
       )
     : {}
 
+const readOptionalText = (value: Record<string, unknown>, key: string): Record<string, string> => {
+  const text = value[key]
+  return typeof text === 'string' ? { [key]: text } : {}
+}
+
 const readDrumRow = (value: unknown): StrudelFlowDrumRow | null => {
   if (!isStoredRecord(value)) {
     return null
@@ -106,7 +111,10 @@ const readDrumRow = (value: unknown): StrudelFlowDrumRow | null => {
     : {
         sound,
         steps: readSteps(value.steps, createStrudelFlowDrumRow(sound).steps),
-        modifiers: readStepModifiers(value.modifiers)
+        modifiers: readStepModifiers(value.modifiers),
+        ...readOptionalText(value, 'pattern'),
+        ...readOptionalText(value, 'level'),
+        ...readOptionalText(value, 'extras')
       }
 }
 
@@ -311,7 +319,10 @@ const NODE_DATA_READERS: { [Kind in StrudelFlowNodeKind]: NodeDataReader } = {
     kind: 'beats',
     steps: readInteger(raw.steps, STRUDEL_FLOW_DEFAULT_BEATS_STEPS, 1, STRUDEL_FLOW_STEP_COUNT),
     rows: readDrumRows(raw.rows),
-    showModifiers: raw.showModifiers === true
+    showModifiers: raw.showModifiers === true,
+    ...readOptionalText(raw, 'bank'),
+    ...(raw.separateLanes === true ? { separateLanes: true } : {}),
+    ...(raw.showText === true ? { showText: true } : {})
   }),
   chords: readChords,
   notes: (raw) => ({

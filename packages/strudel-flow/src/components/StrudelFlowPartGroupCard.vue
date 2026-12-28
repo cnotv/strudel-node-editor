@@ -30,7 +30,9 @@ const emit = defineEmits<{
       <span v-if="!isOpen" class="strudel-flow-part-group__chain">
         {{ group.titles.join(', ') }}
       </span>
-      <span v-else class="strudel-flow-part-group__chain">{{ group.titles.length }} nodes</span>
+      <span v-else class="strudel-flow-part-group__chain"
+        >{{ group.titles.length }} {{ group.titles.length === 1 ? 'node' : 'nodes' }}</span
+      >
     </div>
     <button
       type="button"

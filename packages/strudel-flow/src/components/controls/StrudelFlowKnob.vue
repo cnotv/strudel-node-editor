@@ -9,6 +9,7 @@ const props = defineProps<{
   max: number
   step: number
   suffix?: string
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -52,7 +53,7 @@ const onInput = (event: Event): void => {
 </script>
 
 <template>
-  <label class="strudel-flow-knob">
+  <label class="strudel-flow-knob" :class="{ 'strudel-flow-knob--compact': compact }">
     <span class="strudel-flow-knob__dial">
       <svg class="strudel-flow-knob__graphic" viewBox="0 0 100 100" aria-hidden="true">
         <path class="strudel-flow-knob__track" :d="TRACK_PATH" />

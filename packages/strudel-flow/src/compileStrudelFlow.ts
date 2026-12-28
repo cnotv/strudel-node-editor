@@ -4,8 +4,16 @@ import {
   isStrudelFlowInstrument,
   isStrudelFlowSourceNode
 } from './nodeDefaults'
-import { orderStrudelFlowArrangeParts, writeStrudelFlowArrange } from './arrangeGrid'
-import { generateStrudelFlowNodePattern, writeStrudelFlowCombination } from './nodePatterns'
+import {
+  countStrudelFlowArrangeLanes,
+  orderStrudelFlowArrangeParts,
+  writeStrudelFlowArrange
+} from './arrangeGrid'
+import {
+  generateStrudelFlowBeatsRowPatterns,
+  generateStrudelFlowNodePattern,
+  writeStrudelFlowCombination
+} from './nodePatterns'
 import { normalizeStrudelFlowBeatsPerCycle, normalizeStrudelFlowBeatsPerMinute } from './tempo'
 import type {
   StrudelFlowCompilation,
@@ -245,9 +253,15 @@ const collectParts = (
           }
         ]
   })
-  return orderStrudelFlowArrangeParts(parts.map((part) => part.tail)).map(
-    (tail) => parts.find((part) => part.tail === tail)?.pattern ?? ''
-  )
+  return orderStrudelFlowArrangeParts(parts.map((part) => part.tail)).flatMap((tail) => {
+    const pattern = parts.find((part) => part.tail === tail)?.pattern ?? ''
+    // Only a kit with nothing after it is the tail; an effect after it makes the effect the tail.
+    return countStrudelFlowArrangeLanes(tail) > 1 && tail.data.kind === 'beats'
+      ? generateStrudelFlowBeatsRowPatterns(tail.data).map((row) =>
+          row.length > 0 && pattern.endsWith('.hush()') ? `${row}.hush()` : row
+        )
+      : [pattern]
+  })
 }
 
 const compileArrangement = (

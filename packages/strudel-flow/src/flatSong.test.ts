@@ -68,4 +68,32 @@ describe('a song written as a flat stack without an arrangement', () => {
     const beats = patch?.nodes.find((node) => node.data.kind === 'beats')
     expect(beats?.data.kind === 'beats' ? beats.data.bank : 'x').toBeUndefined()
   })
+
+  it('names a part for the sound that plays it, not for its first node', () => {
+    // Arrange
+    const patch = parseStrudelFlowCode(
+      '$: note("e1 ~ e2").s("gm_slap_bass_1").decay(.25)\n$: note("c4").s("gm_clavinet").gain(.5)'
+    )
+
+    // Act
+    const groups = findStrudelFlowPartGroups(patch?.nodes ?? [], patch?.edges ?? [])
+
+    // Assert
+    expect(groups.map((group) => group.name)).toEqual(['slap bass', 'clavinet'])
+  })
+
+  it('draws a Mask or a Visualizer that no instrument owns as a panel of its own', () => {
+    // Arrange
+    const patch = parseStrudelFlowCode(
+      '$: stack(s("bd*4").gain(.9), s("~ sd").gain(.5)).mask("<1 0>")._punchcard()'
+    )
+
+    // Act
+    const groups = findStrudelFlowPartGroups(patch?.nodes ?? [], patch?.edges ?? [])
+    const drawn = drawStrudelFlowParts(patch?.nodes ?? [], patch?.edges ?? [], groups)
+
+    // Assert
+    expect(drawn.panels.length).toBeGreaterThan(0)
+    expect(groups.map((group) => group.name)).toContain('Mask')
+  })
 })

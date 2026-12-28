@@ -7,7 +7,10 @@ import type {
 
 const PART_PANEL_TYPE = 'partPanel'
 
-const isInstrumentPart = (group: StrudelFlowPartGroup): boolean => group.memberIds.length > 1
+// A part of the arrangement that is one node stays that node; a part found without an Arrange
+// node is a panel even when one node makes it, such as a lone Mask.
+const isInstrumentPart = (group: StrudelFlowPartGroup): boolean =>
+  group.memberIds.length > 1 || group.arrangeId === ''
 
 const byPosition = (first: StrudelFlowNode, second: StrudelFlowNode): number =>
   first.position.x - second.position.x || first.position.y - second.position.y

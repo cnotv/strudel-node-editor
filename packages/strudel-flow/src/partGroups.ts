@@ -1,5 +1,4 @@
 import { countStrudelFlowArrangeLanes, orderStrudelFlowArrangeParts } from './arrangeGrid'
-import { isStrudelFlowInstrument } from './nodeDefaults'
 import { getStrudelFlowNodeDefinition } from './nodeDefinitions'
 import type { StrudelFlowEdge, StrudelFlowNode, StrudelFlowPartGroup } from './types'
 
@@ -57,6 +56,23 @@ const endsChain = (node: StrudelFlowNode, nodes: StrudelFlowNode[], edges: Strud
       return target?.data.kind === 'arrange' || isMergeNode(edge.target, edges)
     })
 
+const SOUND_PREFIX = /^gm_/
+const TRAILING_NUMBER = /_\d+$/
+
+// A part is named for what plays it, such as `gm_slap_bass_1` as "slap bass", else for its first
+// node that is not a machine.
+const nameStandalonePart = (ordered: StrudelFlowNode[]): string => {
+  const voice = ordered.find((member) => member.data.kind === 'voice')
+  if (voice?.data.kind === 'voice') {
+    return voice.data.sound
+      .replace(SOUND_PREFIX, '')
+      .replace(TRAILING_NUMBER, '')
+      .replaceAll('_', ' ')
+  }
+  const first = ordered.find((member) => member.data.kind !== 'machine') ?? ordered[0]
+  return first === undefined ? '' : getStrudelFlowNodeDefinition(first.data).title
+}
+
 const findStandaloneGroups = (
   nodes: StrudelFlowNode[],
   edges: StrudelFlowEdge[],
@@ -78,17 +94,15 @@ const findStandaloneGroups = (
       const memberIds = isMergeNode(tail.id, edges)
         ? [tail.id]
         : collectStandaloneMembers(tail.id, edges, barredIds, [tail.id])
-      // What starts no sound is the mix of other parts, which a panel would show as their code.
-      if (
-        !nodes.some((node) => memberIds.includes(node.id) && isStrudelFlowInstrument(node.data))
-      ) {
-        return groups
-      }
       const ordered = orderStrudelFlowArrangeParts(
         nodes.filter((node) => memberIds.includes(node.id))
       )
+      // A lone machine already draws as a panel, so a part needs something besides one.
+      if (!ordered.some((member) => member.data.kind !== 'machine')) {
+        return groups
+      }
       const titles = ordered.map((member) => getStrudelFlowNodeDefinition(member.data).title)
-      const name = titles[0] ?? ''
+      const name = nameStandalonePart(ordered)
       return [
         ...groups,
         {

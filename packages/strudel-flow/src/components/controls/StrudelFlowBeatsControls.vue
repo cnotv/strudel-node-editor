@@ -111,21 +111,16 @@ const setTrackCount = (trackCount: number): void => {
         )
   update({ rows })
 }
-
-const isKit = computed(() => props.data.bank !== undefined)
 </script>
 
 <template>
   <div class="strudel-flow-beats">
     <div
-      :class="[
-        'strudel-flow-beats__tracks',
-        { 'strudel-flow-machine strudel-flow-machine--cream': isKit }
-      ]"
+      class="strudel-flow-beats__tracks strudel-flow-machine strudel-flow-machine--cream"
       role="group"
       aria-label="Drum tracks"
     >
-      <p v-if="isKit" class="strudel-flow-machine__name">Drum kit</p>
+      <p class="strudel-flow-machine__name">Drum kit</p>
       <template v-for="(row, rowIndex) in data.rows" :key="rowIndex">
         <StrudelFlowDrumPatternRow
           v-if="row.pattern !== undefined"

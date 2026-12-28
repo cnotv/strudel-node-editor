@@ -1,4 +1,5 @@
 import { countStrudelFlowArrangeLanes, orderStrudelFlowArrangeParts } from './arrangeGrid'
+import { isStrudelFlowInstrument } from './nodeDefaults'
 import { getStrudelFlowNodeDefinition } from './nodeDefinitions'
 import type { StrudelFlowEdge, StrudelFlowNode, StrudelFlowPartGroup } from './types'
 
@@ -61,9 +62,12 @@ const findStandaloneGroups = (
   edges: StrudelFlowEdge[],
   taken: string[]
 ): StrudelFlowPartGroup[] => {
+  // A kit and an Arrange node are panels of their own, so no part takes them in.
   const barredIds = [
     ...taken,
-    ...nodes.filter((node) => node.data.kind === 'arrange').map((node) => node.id)
+    ...nodes
+      .filter((node) => node.data.kind === 'arrange' || node.data.kind === 'beats')
+      .map((node) => node.id)
   ]
   return nodes
     .filter((node) => !barredIds.includes(node.id) && endsChain(node, nodes, edges))
@@ -71,7 +75,15 @@ const findStandaloneGroups = (
       if (groups.some((group) => group.memberIds.includes(tail.id))) {
         return groups
       }
-      const memberIds = collectStandaloneMembers(tail.id, edges, barredIds, [tail.id])
+      const memberIds = isMergeNode(tail.id, edges)
+        ? [tail.id]
+        : collectStandaloneMembers(tail.id, edges, barredIds, [tail.id])
+      // What starts no sound is the mix of other parts, which a panel would show as their code.
+      if (
+        !nodes.some((node) => memberIds.includes(node.id) && isStrudelFlowInstrument(node.data))
+      ) {
+        return groups
+      }
       const ordered = orderStrudelFlowArrangeParts(
         nodes.filter((node) => memberIds.includes(node.id))
       )

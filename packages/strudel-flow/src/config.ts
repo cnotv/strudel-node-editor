@@ -481,8 +481,8 @@ export const STRUDEL_FLOW_DRUM_BANKS = [
   'KorgKR55'
 ]
 
-/** The calls a drum row shows as a knob when they take a plain number. */
-export const STRUDEL_FLOW_DRUM_EXTRA_KNOBS: Record<
+/** The calls a drum row or a machine can be given as an extra knob when they take a plain number. */
+export const STRUDEL_FLOW_EXTRA_KNOBS: Record<
   string,
   { label: string; min: number; max: number; step: number; defaultValue: number }
 > = {

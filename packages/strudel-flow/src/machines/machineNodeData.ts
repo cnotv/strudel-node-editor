@@ -1,4 +1,5 @@
 import { isStoredRecord, readStoredNumber } from '../readStoredValue'
+import { isMachineExtraKey } from './extraKnobs'
 import { findMachine, findMachineOrNull } from './findMachine'
 import { machineStepKey, readMachineRowSteps } from './machineSteps'
 import type { StrudelFlowMachineData } from '../types'
@@ -46,7 +47,8 @@ const readControlValues = (definition: MachineDefinition, stored: unknown): Mach
         storedNumbers[machineSwitch.id] === 1 ? 1 : 0
       ])
     ),
-    ...readStepValues(definition, storedNumbers)
+    ...readStepValues(definition, storedNumbers),
+    ...Object.fromEntries(Object.entries(storedNumbers).filter(([key]) => isMachineExtraKey(key)))
   }
 }
 

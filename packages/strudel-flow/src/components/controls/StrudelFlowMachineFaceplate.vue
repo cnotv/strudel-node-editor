@@ -14,6 +14,13 @@ import {
   readMachineRowSteps
 } from '../../machines/machineSteps'
 import { compileMachinePattern } from '../../machines/compileMachine'
+import {
+  listMachineExtraChoices,
+  machineExtraKey,
+  readMachineExtras
+} from '../../machines/extraKnobs'
+import { STRUDEL_FLOW_EXTRA_KNOBS } from '../../config'
+import StrudelFlowAddKnob from './StrudelFlowAddKnob.vue'
 import StrudelFlowMachineKnob from './StrudelFlowMachineKnob.vue'
 import type {
   MachineControl,
@@ -30,6 +37,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   change: [controlId: string, value: number]
+  remove: [controlId: string]
 }>()
 
 const STEPS_PER_GROUP = 4
@@ -37,6 +45,23 @@ const STEP_GROUP_COLOURS = 4
 const DISPLAY_WIDTH = 160
 const DISPLAY_HEIGHT = 56
 const DISPLAY_PADDING = 4
+
+const extraKnobs = computed(() => readMachineExtras(props.values))
+const extraChoices = computed(() => listMachineExtraChoices(props.values))
+
+const onExtraPosition = (name: string, position: number): void => {
+  const knob = STRUDEL_FLOW_EXTRA_KNOBS[name]
+  if (knob !== undefined) {
+    emit(
+      'change',
+      machineExtraKey(name),
+      snapMachineValue(
+        { ...knob, curve: 'linear' },
+        machinePositionToValue({ ...knob, curve: 'linear' }, position)
+      )
+    )
+  }
+}
 
 const readValue = (control: MachineControl): number =>
   props.values[control.id] ?? control.defaultValue
@@ -154,6 +179,37 @@ const displayCurve = computed(() => {
           :position="readPosition(control)"
           :value-text="describeValue(control)"
           @update:position="onKnobPosition(control, $event)"
+        />
+      </div>
+    </section>
+    <section class="strudel-flow-machine__section">
+      <h4 class="strudel-flow-machine__section-title">Extra knobs</h4>
+      <div class="strudel-flow-machine__controls">
+        <StrudelFlowMachineKnob
+          v-for="extra in extraKnobs"
+          :key="extra.name"
+          removable
+          :label="STRUDEL_FLOW_EXTRA_KNOBS[extra.name]?.label ?? extra.name"
+          :function-name="extra.name"
+          :position="
+            machineValueToPosition(
+              { ...STRUDEL_FLOW_EXTRA_KNOBS[extra.name], curve: 'linear' },
+              extra.value
+            )
+          "
+          :value-text="String(formatStrudelFlowKnobValue(extra.value))"
+          @update:position="onExtraPosition(extra.name, $event)"
+          @remove="emit('remove', machineExtraKey(extra.name))"
+        />
+        <StrudelFlowAddKnob
+          :choices="extraChoices"
+          @add="
+            emit(
+              'change',
+              machineExtraKey($event),
+              STRUDEL_FLOW_EXTRA_KNOBS[$event]?.defaultValue ?? 0
+            )
+          "
         />
       </div>
     </section>

@@ -1,4 +1,4 @@
-import { STRUDEL_FLOW_DRUM_EXTRA_KNOBS, STRUDEL_FLOW_DRUM_LEVEL_WAVES } from './config'
+import { STRUDEL_FLOW_EXTRA_KNOBS, STRUDEL_FLOW_DRUM_LEVEL_WAVES } from './config'
 import { readStrudelFlowDrumSteps } from './drumPattern'
 
 /** A drum's level as steps can show it. */
@@ -70,7 +70,7 @@ const readExtraCalls = (extras: string): DrumExtra[] | null => {
   return name === undefined ||
     match === null ||
     rest === null ||
-    !(name in STRUDEL_FLOW_DRUM_EXTRA_KNOBS)
+    !(name in STRUDEL_FLOW_EXTRA_KNOBS)
     ? null
     : [{ name, value: Number(match[2]) }, ...rest]
 }
@@ -109,7 +109,7 @@ export const writeStrudelFlowDrumSignal = (wave: string, low: number, high: numb
  */
 export const addStrudelFlowDrumExtra = (extras: DrumExtra[], name: string): DrumExtra[] => [
   ...extras,
-  { name, value: STRUDEL_FLOW_DRUM_EXTRA_KNOBS[name]?.defaultValue ?? 0 }
+  { name, value: STRUDEL_FLOW_EXTRA_KNOBS[name]?.defaultValue ?? 0 }
 ]
 
 /**
@@ -129,6 +129,6 @@ export const removeStrudelFlowDrumExtra = (extras: DrumExtra[], name: string): D
 export const listStrudelFlowDrumExtraChoices = (
   extras: DrumExtra[]
 ): { name: string; label: string }[] =>
-  Object.entries(STRUDEL_FLOW_DRUM_EXTRA_KNOBS)
+  Object.entries(STRUDEL_FLOW_EXTRA_KNOBS)
     .filter(([name]) => !extras.some((extra) => extra.name === name))
     .map(([name, knob]) => ({ name, label: knob.label }))

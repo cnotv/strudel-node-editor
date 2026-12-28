@@ -17,6 +17,15 @@ const definition = computed(() => findMachineOrNull(props.data.machineId))
 const onChange = (controlId: string, value: number): void => {
   emit('update', { ...props.data, values: { ...props.data.values, [controlId]: value } })
 }
+
+const onRemove = (controlId: string): void => {
+  emit('update', {
+    ...props.data,
+    values: Object.fromEntries(
+      Object.entries(props.data.values).filter(([key]) => key !== controlId)
+    )
+  })
+}
 </script>
 
 <template>
@@ -28,5 +37,6 @@ const onChange = (controlId: string, value: number): void => {
     :definition="definition"
     :values="data.values"
     @change="onChange"
+    @remove="onRemove"
   />
 </template>

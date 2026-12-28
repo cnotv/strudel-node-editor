@@ -9,10 +9,12 @@ const props = defineProps<{
   valueText: string
   functionName?: string
   small?: boolean
+  removable?: boolean
 }>()
 
 const emit = defineEmits<{
   'update:position': [position: number]
+  remove: []
 }>()
 
 const pointerStyle = (): { transform: string } => ({
@@ -47,6 +49,15 @@ const onInput = (event: Event): void => {
         @input="onInput"
       />
     </span>
+    <button
+      v-if="removable"
+      type="button"
+      class="strudel-flow-machine__remove nodrag"
+      :aria-label="`Remove ${label} knob`"
+      @click.prevent.stop="emit('remove')"
+    >
+      x
+    </button>
     <span v-if="functionName" class="strudel-flow-machine__function">{{ functionName }}</span>
     <span class="strudel-flow-machine__value">{{ valueText }}</span>
   </label>

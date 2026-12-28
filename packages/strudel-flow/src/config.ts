@@ -484,16 +484,16 @@ export const STRUDEL_FLOW_DRUM_BANKS = [
 /** The calls a drum row shows as a knob when they take a plain number. */
 export const STRUDEL_FLOW_DRUM_EXTRA_KNOBS: Record<
   string,
-  { label: string; min: number; max: number; step: number }
+  { label: string; min: number; max: number; step: number; defaultValue: number }
 > = {
-  room: { label: 'Room', min: 0, max: 1, step: 0.01 },
-  roomsize: { label: 'Size', min: 0, max: 10, step: 0.1 },
-  delay: { label: 'Delay', min: 0, max: 1, step: 0.01 },
-  delaytime: { label: 'Time', min: 0, max: 2, step: 0.001 },
-  delayfeedback: { label: 'Feedback', min: 0, max: 1, step: 0.01 },
-  clip: { label: 'Clip', min: 0, max: 1, step: 0.01 },
-  pan: { label: 'Pan', min: 0, max: 1, step: 0.01 },
-  shape: { label: 'Shape', min: 0, max: 1, step: 0.01 }
+  room: { label: 'Room', min: 0, max: 1, step: 0.01, defaultValue: 0 },
+  roomsize: { label: 'Size', min: 0, max: 10, step: 0.1, defaultValue: 2 },
+  delay: { label: 'Delay', min: 0, max: 1, step: 0.01, defaultValue: 0 },
+  delaytime: { label: 'Time', min: 0, max: 2, step: 0.001, defaultValue: 0.25 },
+  delayfeedback: { label: 'Feedback', min: 0, max: 1, step: 0.01, defaultValue: 0.5 },
+  clip: { label: 'Clip', min: 0, max: 1, step: 0.01, defaultValue: 0 },
+  pan: { label: 'Pan', min: 0, max: 1, step: 0.01, defaultValue: 0.5 },
+  shape: { label: 'Shape', min: 0, max: 1, step: 0.01, defaultValue: 0 }
 }
 
 /** The signals a level can sweep with, in the order the wave key steps through them. */

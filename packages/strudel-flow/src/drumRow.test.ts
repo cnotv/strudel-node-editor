@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addStrudelFlowDrumExtra,
+  listStrudelFlowDrumExtraChoices,
   readStrudelFlowDrumExtras,
+  removeStrudelFlowDrumExtra,
   readStrudelFlowDrumLevel,
   writeStrudelFlowDrumExtras,
   writeStrudelFlowDrumNumber,
@@ -94,5 +97,44 @@ describe('a swept drum level', () => {
 
     // Assert
     expect(level).toEqual({ kind: 'text' })
+  })
+})
+
+describe('adding and removing drum knobs', () => {
+  it('adds a knob on its default after the knobs the drum has', () => {
+    // Arrange
+    const knobs = [{ name: 'delay', value: 0.3 }]
+
+    // Act
+    const added = addStrudelFlowDrumExtra(knobs, 'room')
+
+    // Assert
+    expect(added).toEqual([
+      { name: 'delay', value: 0.3 },
+      { name: 'room', value: 0 }
+    ])
+  })
+
+  it('removes a knob by name and leaves the others', () => {
+    // Arrange
+    const knobs = [
+      { name: 'delay', value: 0.3 },
+      { name: 'room', value: 0.2 }
+    ]
+
+    // Act
+    const remaining = removeStrudelFlowDrumExtra(knobs, 'delay')
+
+    // Assert
+    expect(remaining).toEqual([{ name: 'room', value: 0.2 }])
+  })
+
+  it('offers only the knobs the drum does not have yet', () => {
+    // Act
+    const choices = listStrudelFlowDrumExtraChoices([{ name: 'delay', value: 0.3 }])
+
+    // Assert
+    expect(choices.map((choice) => choice.name)).not.toContain('delay')
+    expect(choices.map((choice) => choice.name)).toContain('room')
   })
 })

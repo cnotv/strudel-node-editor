@@ -1,15 +1,19 @@
-import { STRUDEL_FLOW_DRUM_EXTRA_KNOBS } from './config'
+import { STRUDEL_FLOW_DRUM_EXTRA_KNOBS, STRUDEL_FLOW_DRUM_LEVEL_WAVES } from './config'
 import { readStrudelFlowDrumSteps } from './drumPattern'
 
 /** A drum's level as steps can show it. */
 export type DrumLevel =
   | { kind: 'number'; value: number }
   | { kind: 'steps'; bars: (number | null)[][] }
+  | { kind: 'signal'; wave: string; low: number; high: number }
   | { kind: 'text' }
 
 export type DrumExtra = { name: string; value: number }
 
 const NUMBER_PATTERN = /^-?(\d+\.?\d*|\.\d+)$/
+const SIGNAL_PATTERN = new RegExp(
+  `^(${STRUDEL_FLOW_DRUM_LEVEL_WAVES.join('|')})\\.range\\((-?(?:\\d+\\.?\\d*|\\.\\d+)),\\s*(-?(?:\\d+\\.?\\d*|\\.\\d+))\\)$`
+)
 const QUOTED_PATTERN = /^"([^"]*)"$/
 const EXTRA_CALL_PATTERN = /^\.(\w+)\((-?(?:\d+\.?\d*|\.\d+))\)/
 
@@ -26,12 +30,22 @@ const readLevelBars = (pattern: string): (number | null)[][] | null => {
 /**
  * Reads what a drum's `.gain(...)` is given.
  * @param level - the argument as written, such as `.95` or `"[.12 .08]*4"`
- * @returns a number for a knob, steps for a level on each step, or text for anything else
+ * @returns a number for a knob, a signal swept between two knobs, steps for a level on each step,
+ * or text for anything else
  */
 export const readStrudelFlowDrumLevel = (level: string): DrumLevel => {
   const text = level.trim()
   if (NUMBER_PATTERN.test(text)) {
     return { kind: 'number', value: Number(text) }
+  }
+  const signal = SIGNAL_PATTERN.exec(text)
+  if (signal !== null) {
+    return {
+      kind: 'signal',
+      wave: signal[1] ?? '',
+      low: Number(signal[2]),
+      high: Number(signal[3])
+    }
   }
   const quoted = QUOTED_PATTERN.exec(text)?.[1]
   const bars = quoted === undefined ? null : readLevelBars(quoted)
@@ -76,3 +90,13 @@ export const readStrudelFlowDrumExtras = (extras: string): DrumExtra[] | null =>
  */
 export const writeStrudelFlowDrumExtras = (extras: DrumExtra[]): string =>
   extras.map(({ name, value }) => `.${name}(${writeStrudelFlowDrumNumber(value)})`).join('')
+
+/**
+ * Writes a swept level as the song writes it.
+ * @param wave - the signal, such as `saw`
+ * @param low - where the sweep starts
+ * @param high - where the sweep ends
+ * @returns text such as `saw.range(.2, .55)`
+ */
+export const writeStrudelFlowDrumSignal = (wave: string, low: number, high: number): string =>
+  `${wave}.range(${writeStrudelFlowDrumNumber(low)}, ${writeStrudelFlowDrumNumber(high)})`

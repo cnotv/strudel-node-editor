@@ -3,7 +3,8 @@ import {
   readStrudelFlowDrumExtras,
   readStrudelFlowDrumLevel,
   writeStrudelFlowDrumExtras,
-  writeStrudelFlowDrumNumber
+  writeStrudelFlowDrumNumber,
+  writeStrudelFlowDrumSignal
 } from './drumRow'
 
 describe('readStrudelFlowDrumLevel', () => {
@@ -25,9 +26,9 @@ describe('readStrudelFlowDrumLevel', () => {
     ])
   })
 
-  it('leaves a signal as text', () => {
+  it('leaves a signal it cannot draw as text', () => {
     // Act
-    const level = readStrudelFlowDrumLevel('saw.range(.2, .55)')
+    const level = readStrudelFlowDrumLevel('perlin.range(.2, .55)')
 
     // Assert
     expect(level).toEqual({ kind: 'text' })
@@ -67,5 +68,31 @@ describe('drum extras', () => {
 
     // Assert
     expect(written).toBe('.45')
+  })
+})
+
+describe('a swept drum level', () => {
+  it('reads a signal range as a wave and two knobs', () => {
+    // Act
+    const level = readStrudelFlowDrumLevel('saw.range(.2, .55)')
+
+    // Assert
+    expect(level).toEqual({ kind: 'signal', wave: 'saw', low: 0.2, high: 0.55 })
+  })
+
+  it('writes it back as the song writes it', () => {
+    // Act
+    const written = writeStrudelFlowDrumSignal('sine', 0.2, 0.55)
+
+    // Assert
+    expect(written).toBe('sine.range(.2, .55)')
+  })
+
+  it('leaves a signal with more calls chained on as text', () => {
+    // Act
+    const level = readStrudelFlowDrumLevel('saw.range(.2, .55).slow(4)')
+
+    // Assert
+    expect(level).toEqual({ kind: 'text' })
   })
 })

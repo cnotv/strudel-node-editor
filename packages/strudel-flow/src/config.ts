@@ -495,3 +495,6 @@ export const STRUDEL_FLOW_DRUM_EXTRA_KNOBS: Record<
   pan: { label: 'Pan', min: 0, max: 1, step: 0.01 },
   shape: { label: 'Shape', min: 0, max: 1, step: 0.01 }
 }
+
+/** The signals a level can sweep with, in the order the wave key steps through them. */
+export const STRUDEL_FLOW_DRUM_LEVEL_WAVES = ['saw', 'sine', 'tri', 'square', 'isaw'] as const

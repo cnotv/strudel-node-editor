@@ -25,31 +25,24 @@
 
 .strudel-flow-drum-row__page {
   position: relative;
-  min-width: 1rem;
-  padding: 0 0.25rem 0.3rem;
+  width: 1rem;
+  height: 0.7rem;
+  padding: 0;
   border: 0;
   background: transparent;
-  color: inherit;
   cursor: pointer;
-  font-size: 0.625rem;
-  line-height: 1rem;
-  opacity: 0.7;
 }
 
 /* The bar showing is a lamp lit under its number, not a pill. */
 .strudel-flow-drum-row__page::after {
   position: absolute;
-  right: 0.2rem;
-  bottom: 0.05rem;
-  left: 0.2rem;
-  height: 0.18rem;
+  right: 0.1rem;
+  bottom: 0.2rem;
+  left: 0.1rem;
+  height: 0.2rem;
   border-radius: 1px;
   background: var(--machine-lamp-off);
   content: '';
-}
-
-.strudel-flow-drum-row__page--on {
-  opacity: 1;
 }
 
 .strudel-flow-drum-row__page--on::after {
@@ -123,4 +116,25 @@
 /* The instrument is a key with its icon beside the name; there is no list arrow on a button. */
 .strudel-flow-drum-row__sound .strudel-flow-sample-picker__chevron {
   display: none;
+}
+
+/* The wave key steps a swept level through its signals, a dark key like the instrument keys. */
+.strudel-flow-drum-row__wave {
+  min-width: 2.25rem;
+  height: 1.4rem;
+  padding: 0 0.3rem;
+  border: 1px solid oklch(15% 0.01 280deg);
+  border-radius: 0.25rem;
+  box-shadow: 0 0.15rem 0.2rem oklch(0% 0 0deg / 40%);
+  background: oklch(26% 0.01 280deg);
+  color: oklch(96% 0.01 90deg);
+  cursor: pointer;
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.strudel-flow-drum-row__wave:focus-visible {
+  outline: 2px solid var(--machine-accent);
+  outline-offset: 2px;
 }

@@ -46,15 +46,25 @@ describe('StrudelFlowDrumPatternRow', () => {
     expect(wrapper.findAll('.strudel-flow-drum-row__page')).toHaveLength(2)
   })
 
-  it('shows a plain level as a knob and a signal as text', () => {
+  it('shows a plain level as a knob and a swept level as two knobs', () => {
     // Act
     const knob = mountRow({ level: '.45' })
     const signal = mountRow({ level: 'saw.range(.2, .55)' })
 
     // Assert
     expect(knob.find('input[type="range"]').exists()).toBe(true)
-    expect(signal.find('input[type="range"]').exists()).toBe(false)
-    expect(signal.find('input.input').element.value).toBe('saw.range(.2, .55)')
+    expect(signal.findAll('input[type="range"]')).toHaveLength(2)
+  })
+
+  it('writes a swept level back when its wave key is pressed', async () => {
+    // Arrange
+    const wrapper = mountRow({ level: 'saw.range(.2, .55)' })
+
+    // Act
+    await wrapper.get('.strudel-flow-drum-row__wave').trigger('click')
+
+    // Assert
+    expect(wrapper.emitted('update')).toEqual([[{ level: 'sine.range(.2, .55)' }]])
   })
 
   it('shows the pattern as text when asked to', () => {

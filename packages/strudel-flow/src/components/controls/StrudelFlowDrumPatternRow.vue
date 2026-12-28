@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { STRUDEL_FLOW_DRUM_EXTRA_KNOBS } from '../../config'
+import { STRUDEL_FLOW_DRUM_EXTRA_KNOBS, STRUDEL_FLOW_DRUM_LEVEL_WAVES } from '../../config'
 import { readStrudelFlowDrumSteps, writeStrudelFlowDrumSteps } from '../../drumPattern'
 import {
   readStrudelFlowDrumExtras,
   readStrudelFlowDrumLevel,
   writeStrudelFlowDrumExtras,
-  writeStrudelFlowDrumNumber
+  writeStrudelFlowDrumNumber,
+  writeStrudelFlowDrumSignal
 } from '../../drumRow'
 import type { StrudelFlowDrumRow, StrudelFlowSampleGroup } from '../../types'
 import StrudelFlowMachineKnob from './StrudelFlowMachineKnob.vue'
@@ -98,6 +99,20 @@ const changeLevel = (value: number): void => {
   emit('update', { level: writeStrudelFlowDrumNumber(value) })
 }
 
+const changeSignal = (patch: { wave?: string; low?: number; high?: number }): void => {
+  const current = level.value
+  if (current.kind === 'signal') {
+    const { wave, low, high } = { ...current, ...patch }
+    emit('update', { level: writeStrudelFlowDrumSignal(wave, low, high) })
+  }
+}
+
+const nextWave = (wave: string): string =>
+  STRUDEL_FLOW_DRUM_LEVEL_WAVES[
+    (STRUDEL_FLOW_DRUM_LEVEL_WAVES.findIndex((candidate) => candidate === wave) + 1) %
+      STRUDEL_FLOW_DRUM_LEVEL_WAVES.length
+  ] ?? wave
+
 const changeExtra = (index: number, value: number): void => {
   const knobs = extras.value ?? []
   emit('update', {
@@ -162,9 +177,7 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
           :aria-pressed="barIndex === currentPage"
           :aria-label="`${row.sound} bar ${barIndex + 1}`"
           @click="page = barIndex"
-        >
-          {{ barIndex + 1 }}
-        </button>
+        ></button>
       </div>
     </div>
 
@@ -183,6 +196,30 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
           :value-text="String(level.kind === 'number' ? level.value : DEFAULT_LEVEL)"
           @update:position="changeLevel(valueAt($event, LEVEL_KNOB))"
         />
+        <template v-if="level.kind === 'signal'">
+          <button
+            type="button"
+            class="strudel-flow-drum-row__wave nodrag"
+            :aria-label="`${row.sound} level signal, ${level.wave}`"
+            @click="changeSignal({ wave: nextWave(level.wave) })"
+          >
+            {{ level.wave }}
+          </button>
+          <StrudelFlowMachineKnob
+            small
+            label="From"
+            :position="positionOf(level.low, LEVEL_KNOB)"
+            :value-text="String(level.low)"
+            @update:position="changeSignal({ low: valueAt($event, LEVEL_KNOB) })"
+          />
+          <StrudelFlowMachineKnob
+            small
+            label="To"
+            :position="positionOf(level.high, LEVEL_KNOB)"
+            :value-text="String(level.high)"
+            @update:position="changeSignal({ high: valueAt($event, LEVEL_KNOB) })"
+          />
+        </template>
         <StrudelFlowMachineKnob
           v-for="(extra, extraIndex) in extras ?? []"
           :key="extra.name"

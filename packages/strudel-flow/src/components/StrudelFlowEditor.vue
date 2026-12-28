@@ -8,9 +8,11 @@ import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/controls/dist/style.css'
 import '../styles/flowCanvas.scss'
 import '../styles/machineFaceplate.scss'
+import '../styles/partPanel.scss'
 import '../styles/selectionToolbar.scss'
 import StrudelFlowCable from './StrudelFlowCable.vue'
 import StrudelFlowNode from './StrudelFlowNode.vue'
+import StrudelFlowPartPanel from './StrudelFlowPartPanel.vue'
 import StrudelFlowRadialMenu from './StrudelFlowRadialMenu.vue'
 import StrudelFlowToolbar from './StrudelFlowToolbar.vue'
 import { getStrudelFlowVisualizerWidgetIds } from '../compileStrudelFlow'
@@ -24,6 +26,8 @@ import { findStrudelFlowNotesSound } from '../notationPick'
 import { canUseStrudelFlowConnection } from '../connections'
 import { separateStrudelFlowNodes } from '../layout'
 import { findStrudelFlowPartGroups } from '../partGroups'
+import { separateStrudelFlowParts } from '../partLayout'
+import { planStrudelFlowPartPanels } from '../partPanels'
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowSoloed } from '../solo'
 import type {
@@ -31,6 +35,7 @@ import type {
   StrudelFlowNode as StrudelFlowNodeType,
   StrudelFlowNodeData,
   StrudelFlowNodeKind,
+  StrudelFlowNodePosition,
   StrudelFlowNoteReader,
   StrudelFlowSampleGroup
 } from '../types'
@@ -91,6 +96,20 @@ provide(
 const radialMenu = ref<{ open: () => void } | null>(null)
 // Shallow, so the store's own refs, such as its node list, stay refs.
 const flowStore = shallowRef<VueFlowStore | null>(null)
+// The panels follow the measured nodes, so they grow when a node opens and are left out until
+// every node of a part has a size.
+const partPanels = computed(() =>
+  planStrudelFlowPartPanels(
+    partGroups.value,
+    (flowStore.value?.getNodes.value ?? []).map((node) => ({
+      id: node.id,
+      position: node.position,
+      dimensions: node.dimensions
+    }))
+  )
+)
+const displayNodes = computed(() => [...props.nodes, ...partPanels.value])
+
 const fitAfterNodesMeasured = ref(false)
 const DELETE_KEYS = ['Backspace', 'Delete']
 
@@ -112,25 +131,35 @@ const onPaneReady = (store: VueFlowStore): void => {
 
 // A node renders taller than the layout expected when it holds an open accordion or a long
 // pattern, so once the canvas has measured them, anything left underneath moves clear.
-const hasPositionChanged = (first: StrudelFlowNodeType, second: StrudelFlowNodeType): boolean =>
-  first.position.x !== second.position.x || first.position.y !== second.position.y
+const hasPositionChanged = (
+  first: { position: StrudelFlowNodePosition },
+  second: { position: StrudelFlowNodePosition }
+): boolean => first.position.x !== second.position.x || first.position.y !== second.position.y
 
+// Parts are separated after the nodes, so a panel's header and border get room too.
 const separateMeasuredNodes = (): void => {
-  const measured = flowStore.value?.getNodes.value ?? []
-  const separated = separateStrudelFlowNodes(measured)
-  const hasMoved = separated.some(
-    (node, index) =>
-      node.position.x !== measured[index]?.position.x ||
-      node.position.y !== measured[index]?.position.y
+  const measured = (flowStore.value?.getNodes.value ?? []).filter(
+    (node) => node.type !== 'partPanel'
   )
+  const separated = separateStrudelFlowNodes(measured)
+  const partMoves = separateStrudelFlowParts(
+    partGroups.value,
+    separated.map(({ id, position, dimensions }) => ({ id, position, dimensions }))
+  )
+  const settledPositions = separated.map((node) => ({
+    id: node.id,
+    position: partMoves.find((move) => move.id === node.id)?.position ?? node.position
+  }))
+  const hasMoved = settledPositions.some((settled) => {
+    const original = measured.find((node) => node.id === settled.id)
+    return original !== undefined && hasPositionChanged(settled, original)
+  })
   if (hasMoved) {
     emit(
       'update:nodes',
       props.nodes.map((node) => {
-        const settled = separated.find((moved) => moved.id === node.id)
-        return settled !== undefined &&
-          settled.position !== node.position &&
-          hasPositionChanged(settled, node)
+        const settled = settledPositions.find((moved) => moved.id === node.id)
+        return settled !== undefined && hasPositionChanged(settled, node)
           ? { ...node, position: settled.position }
           : node
       })
@@ -164,10 +193,12 @@ const onConnect = (connection: Connection): void => {
   }
 }
 
+// The panels exist only to draw the canvas, and the nodes it was not given keep their place.
 const onNodesUpdated = (nodes: StrudelFlowNodeType[]): void => {
+  const drawn = nodes.filter((node) => node.type !== 'partPanel')
   emit(
     'update:nodes',
-    props.nodes.map((node) => nodes.find((candidate) => candidate.id === node.id) ?? node)
+    props.nodes.map((node) => drawn.find((candidate) => candidate.id === node.id) ?? node)
   )
 }
 
@@ -218,7 +249,7 @@ const openRadialMenu = (): void => {
   <div ref="shell" class="strudel-flow-editor-shell" @contextmenu.prevent="openRadialMenu">
     <VueFlow
       class="strudel-flow-editor"
-      :nodes="nodes"
+      :nodes="displayNodes"
       :edges="edges"
       :default-edge-options="DEFAULT_EDGE_OPTIONS"
       :delete-key-code="DELETE_KEYS"
@@ -249,6 +280,9 @@ const openRadialMenu = (): void => {
           @remove="onNodeRemoved"
           @show-code="emit('show-code', $event)"
         />
+      </template>
+      <template #node-partPanel="panelProperties">
+        <StrudelFlowPartPanel :name="panelProperties.data.name" />
       </template>
       <template #edge-strudel="edgeProperties">
         <StrudelFlowCable v-bind="edgeProperties" />

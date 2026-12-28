@@ -25,6 +25,7 @@ import StrudelFlowVoiceControls from './controls/StrudelFlowVoiceControls.vue'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { getStrudelFlowNodeDefinition } from '../nodeDefinitions'
 import { generateStrudelFlowNodePattern } from '../nodePatterns'
+import { STRUDEL_FLOW_PART_GROUPS } from './partGroupsKey'
 import { STRUDEL_FLOW_VISUALIZER_WIDGET_IDS } from './visualizerWidgetIdsKey'
 import type { StrudelFlowNodeData, StrudelFlowNodeKind, StrudelFlowSampleGroup } from '../types'
 
@@ -93,6 +94,16 @@ const isFaceplate = computed(
     props.data.kind === 'machine' || (props.data.kind === 'beats' && props.data.bank !== undefined)
 )
 
+// A node of a part is one section of that part's instrument, so it takes the panel's hardware look.
+const partGroups = inject(STRUDEL_FLOW_PART_GROUPS, null)
+const isPartSection = computed(
+  () =>
+    !isFaceplate.value &&
+    (partGroups?.value ?? []).some(
+      (group) => group.memberIds.length > 1 && group.memberIds.includes(props.id)
+    )
+)
+
 const canSolo = computed(() => isInstrument.value || props.data.kind === 'voice')
 const inputLabel = computed(() => `${title.value} pattern input`)
 const outputLabel = computed(() => `${title.value} pattern output`)
@@ -134,7 +145,8 @@ const onRemove = (): void => {
       'strudel-flow-node--selected': selected,
       'strudel-flow-node--muted': isMuted,
       'strudel-flow-node--playing': isPlaying,
-      'strudel-flow-node--faceplate': isFaceplate
+      'strudel-flow-node--faceplate': isFaceplate,
+      'strudel-flow-node--section': isPartSection
     }"
     :data-node-kind="data.kind"
   >

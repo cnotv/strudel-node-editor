@@ -604,3 +604,24 @@ export type StrudelFlowPartGroup = {
   /** The name of each Arrange lane this part gives: one, or one per drum for a kit. */
   laneNames: string[]
 }
+
+/** A node of the canvas with the size Vue Flow measured for it. */
+export type StrudelFlowMeasuredNode = {
+  id: string
+  position: StrudelFlowNodePosition
+  dimensions: StrudelFlowNodeSize
+}
+
+/** The panel drawn behind the nodes of one part, so they read as one instrument. */
+export type StrudelFlowPartPanelNode = {
+  id: string
+  type: 'partPanel'
+  position: StrudelFlowNodePosition
+  selectable: false
+  draggable: false
+  connectable: false
+  focusable: false
+  zIndex: number
+  style: { width: string; height: string }
+  data: { kind: 'partPanel'; name: string; width: number; height: number }
+}

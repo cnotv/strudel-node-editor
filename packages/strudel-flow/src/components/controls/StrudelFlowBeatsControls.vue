@@ -11,6 +11,7 @@ import {
 import { createStrudelFlowDrumRow } from '../../nodeDefaults'
 import type { StrudelFlowBeatsData, StrudelFlowDrumRow, StrudelFlowSampleGroup } from '../../types'
 import StrudelFlowAccordion from './StrudelFlowAccordion.vue'
+import '../../styles/machineFaceplate.scss'
 import StrudelFlowDrumPatternRow from './StrudelFlowDrumPatternRow.vue'
 import StrudelFlowSamplePicker from './StrudelFlowSamplePicker.vue'
 import StrudelFlowStepper from './StrudelFlowStepper.vue'
@@ -110,11 +111,21 @@ const setTrackCount = (trackCount: number): void => {
         )
   update({ rows })
 }
+
+const isKit = computed(() => props.data.bank !== undefined)
 </script>
 
 <template>
   <div class="strudel-flow-beats">
-    <div class="strudel-flow-beats__tracks" role="group" aria-label="Drum tracks">
+    <div
+      :class="[
+        'strudel-flow-beats__tracks',
+        { 'strudel-flow-machine strudel-flow-machine--cream': isKit }
+      ]"
+      role="group"
+      aria-label="Drum tracks"
+    >
+      <p v-if="isKit" class="strudel-flow-machine__name">Drum kit</p>
       <template v-for="(row, rowIndex) in data.rows" :key="rowIndex">
         <StrudelFlowDrumPatternRow
           v-if="row.pattern !== undefined"

@@ -1,12 +1,9 @@
-/* One line per drum, as on a hardware machine: sound, sixteen steps, then the knobs. */
+/* A kit row is a machine row: sound, sixteen steps, then the knobs, drawn with the faceplate. */
 .strudel-flow-drum-row {
   display: grid;
   grid-template-columns: 5.5rem minmax(0, 1fr) auto;
   gap: var(--spacing-2);
   align-items: center;
-  padding: var(--spacing-1) var(--spacing-2);
-  border-radius: var(--radius-md);
-  background: var(--sf-card);
 }
 
 .strudel-flow-drum-row__lane {
@@ -14,6 +11,11 @@
   flex-direction: column;
   gap: 0.125rem;
   min-width: 0;
+}
+
+.strudel-flow-drum-row__steps {
+  display: flex;
+  gap: 0.2rem;
 }
 
 .strudel-flow-drum-row__pages {
@@ -25,87 +27,58 @@
   min-width: 1rem;
   padding: 0 0.25rem;
   border: 0;
-  border-radius: var(--radius-full);
+  border-radius: 999px;
   background: transparent;
-  color: var(--sf-muted-foreground);
+  color: inherit;
   cursor: pointer;
   font-size: 0.625rem;
   line-height: 1rem;
+  opacity: 0.7;
 }
 
 .strudel-flow-drum-row__page--on {
-  background: var(--sf-accent);
-  color: var(--sf-accent-foreground, #fff);
+  background: var(--machine-accent);
+  color: var(--machine-pointer);
+  opacity: 1;
 }
 
-.strudel-flow-drum-row__steps {
-  display: flex;
-  gap: 0.125rem;
-}
-
-/* A level written per step shows as how much of the step is filled. */
-.strudel-flow-drum-row__step {
+/* A level written per step shows as how much of the button is lit. */
+.strudel-flow-drum-row__step--leveled {
   --step-level: 1;
 
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  height: 1.75rem;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid hsl(0deg 0% 100% / 5%);
-  border-radius: var(--radius-sm);
-  background: var(--sf-muted);
-  cursor: pointer;
-}
-
-/* A gap each beat keeps the count readable, as the groups of four do on a machine. */
-.strudel-flow-drum-row__step:nth-child(4n + 1):not(:first-child) {
-  margin-left: 0.25rem;
-}
-
-.strudel-flow-drum-row__step--on::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: calc(var(--step-level) * 100%);
-  background: var(--sf-accent);
-  content: '';
-}
-
-.strudel-flow-drum-row__step:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--sf-ring);
+  background: linear-gradient(
+    to top,
+    var(--machine-accent) calc(var(--step-level) * 100%),
+    oklch(0% 0 0deg / 10%) 0
+  );
 }
 
 .strudel-flow-drum-row__controls {
   display: flex;
-  width: 7.75rem;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--spacing-1);
+  width: 8.5rem;
 }
 
 .strudel-flow-drum-row__text {
   min-width: 0;
 }
 
-.strudel-flow-knob--compact {
-  gap: 0;
-  min-width: 2.25rem;
+.strudel-flow-machine__control--small {
+  min-width: 2.5rem;
 }
 
-.strudel-flow-knob--compact .strudel-flow-knob__dial {
-  width: 1.75rem;
-  height: 1.75rem;
+.strudel-flow-machine__control--small .strudel-flow-machine__dial {
+  width: 2.25rem;
+  height: 2.25rem;
 }
 
-.strudel-flow-knob--compact .strudel-flow-knob__value {
-  margin-top: 0.125rem;
-  font-size: 0.625rem;
+.strudel-flow-machine__control--small .strudel-flow-machine__face {
+  width: 1.7rem;
+  height: 1.7rem;
 }
 
-.strudel-flow-knob--compact .strudel-flow-knob__label {
-  font-size: 0.5rem;
-  letter-spacing: 0.04em;
+.strudel-flow-machine__control--small .strudel-flow-machine__pointer::after {
+  top: 0.3rem;
+  height: 0.5rem;
 }

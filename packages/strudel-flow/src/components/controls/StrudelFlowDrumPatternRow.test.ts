@@ -20,8 +20,8 @@ describe('StrudelFlowDrumPatternRow', () => {
 
     // Assert
     const lit = wrapper
-      .findAll('.strudel-flow-drum-row__step')
-      .flatMap((step, index) => (step.classes('strudel-flow-drum-row__step--on') ? [index] : []))
+      .findAll('.strudel-flow-machine__step')
+      .flatMap((step, index) => (step.classes('strudel-flow-machine__step--1') ? [index] : []))
     expect(lit).toEqual([0, 4, 8, 12])
   })
 
@@ -30,7 +30,7 @@ describe('StrudelFlowDrumPatternRow', () => {
     const wrapper = mountRow({ sound: 'bd' })
 
     // Act
-    await wrapper.findAll('.strudel-flow-drum-row__step')[2]?.trigger('click')
+    await wrapper.findAll('.strudel-flow-machine__step')[2]?.trigger('click')
 
     // Assert
     expect(wrapper.emitted('update')).toEqual([
@@ -62,7 +62,7 @@ describe('StrudelFlowDrumPatternRow', () => {
     const wrapper = mountRow({ pattern: 'bd*4' }, true)
 
     // Assert
-    expect(wrapper.find('.strudel-flow-drum-row__step').exists()).toBe(false)
+    expect(wrapper.find('.strudel-flow-machine__step').exists()).toBe(false)
     expect(wrapper.findAll('input.input').some((input) => input.element.value === 'bd*4')).toBe(
       true
     )

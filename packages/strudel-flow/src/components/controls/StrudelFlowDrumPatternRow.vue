@@ -9,11 +9,12 @@ import {
   writeStrudelFlowDrumNumber
 } from '../../drumRow'
 import type { StrudelFlowDrumRow, StrudelFlowSampleGroup } from '../../types'
-import StrudelFlowKnob from './StrudelFlowKnob.vue'
+import StrudelFlowMachineKnob from './StrudelFlowMachineKnob.vue'
 import StrudelFlowSamplePicker from './StrudelFlowSamplePicker.vue'
+import '../../styles/machineFaceplate.scss'
 import '../../styles/drumKit.scss'
 
-const LEVEL_KNOB = { min: 0, max: 1.5, step: 0.01 }
+const LEVEL_KNOB = { label: 'Level', min: 0, max: 1.5 }
 const DEFAULT_LEVEL = 1
 
 const props = defineProps<{
@@ -82,6 +83,17 @@ const changeSound = (sound: string): void => {
   })
 }
 
+const positionOf = (value: number, { min, max }: { min: number; max: number }): number =>
+  Math.min(1, Math.max(0, (value - min) / (max - min)))
+
+const valueAt = (
+  position: number,
+  { min, max, step }: { min: number; max: number; step?: number }
+): number => {
+  const value = min + position * (max - min)
+  return step === undefined ? Math.round(value * 100) / 100 : Math.round(value / step) * step
+}
+
 const changeLevel = (value: number): void => {
   emit('update', { level: writeStrudelFlowDrumNumber(value) })
 }
@@ -103,7 +115,7 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
 </script>
 
 <template>
-  <div class="strudel-flow-drum-row">
+  <div class="strudel-flow-machine__row strudel-flow-drum-row">
     <StrudelFlowSamplePicker
       class="strudel-flow-drum-row__sound"
       :label="`Drum ${rowNumber} sound`"
@@ -118,8 +130,15 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
           v-for="(word, step) in currentBar"
           :key="step"
           type="button"
-          class="strudel-flow-drum-row__step nodrag"
-          :class="{ 'strudel-flow-drum-row__step--on': word !== null }"
+          :class="[
+            'strudel-flow-machine__step',
+            'nodrag',
+            {
+              'strudel-flow-machine__step--1': word !== null,
+              'strudel-flow-machine__step--group-start': step % 4 === 0,
+              'strudel-flow-drum-row__step--leveled': word !== null && levelOfStep(step) !== null
+            }
+          ]"
           :style="levelOfStep(step) === null ? undefined : { '--step-level': levelOfStep(step) }"
           :aria-pressed="word !== null"
           :aria-label="`${row.sound} step ${step + 1}`"
@@ -154,24 +173,24 @@ const onText = (key: 'pattern' | 'level' | 'extras', event: Event): void => {
 
     <div class="strudel-flow-drum-row__controls">
       <template v-if="!isTextOnly">
-        <StrudelFlowKnob
+        <StrudelFlowMachineKnob
           v-if="level.kind === 'number' || row.level === undefined"
-          compact
-          label="Level"
-          :model-value="level.kind === 'number' ? level.value : DEFAULT_LEVEL"
-          v-bind="LEVEL_KNOB"
-          @update:model-value="changeLevel"
+          small
+          :label="LEVEL_KNOB.label"
+          :position="positionOf(level.kind === 'number' ? level.value : DEFAULT_LEVEL, LEVEL_KNOB)"
+          :value-text="String(level.kind === 'number' ? level.value : DEFAULT_LEVEL)"
+          @update:position="changeLevel(valueAt($event, LEVEL_KNOB))"
         />
-        <StrudelFlowKnob
+        <StrudelFlowMachineKnob
           v-for="(extra, extraIndex) in extras ?? []"
           :key="extra.name"
-          compact
+          small
           :label="STRUDEL_FLOW_DRUM_EXTRA_KNOBS[extra.name].label"
-          :model-value="extra.value"
-          :min="STRUDEL_FLOW_DRUM_EXTRA_KNOBS[extra.name].min"
-          :max="STRUDEL_FLOW_DRUM_EXTRA_KNOBS[extra.name].max"
-          :step="STRUDEL_FLOW_DRUM_EXTRA_KNOBS[extra.name].step"
-          @update:model-value="changeExtra(extraIndex, $event)"
+          :position="positionOf(extra.value, STRUDEL_FLOW_DRUM_EXTRA_KNOBS[extra.name])"
+          :value-text="String(extra.value)"
+          @update:position="
+            changeExtra(extraIndex, valueAt($event, STRUDEL_FLOW_DRUM_EXTRA_KNOBS[extra.name]))
+          "
         />
       </template>
       <label

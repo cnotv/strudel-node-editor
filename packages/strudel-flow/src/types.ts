@@ -32,6 +32,12 @@ export type StrudelFlowDrumRow = {
   sound: string
   steps: boolean[]
   modifiers: Record<number, string>
+  /** The mini-notation as the song wrote it; when set it plays instead of `steps`. */
+  pattern?: string
+  /** What `.gain(...)` is given, as written: a number, a quoted pattern or a signal. */
+  level?: string
+  /** Calls after the gain, kept as written, such as `.room(.25)`. */
+  extras?: string
 }
 
 export type StrudelFlowSoundGroup = {
@@ -71,6 +77,12 @@ export type StrudelFlowBeatsData = StrudelFlowMuteFlag & {
   rows: StrudelFlowDrumRow[]
   /** Whether the variation picker under each step is shown. */
   showModifiers: boolean
+  /** The drum bank every drum plays from, such as `RolandTR909`. */
+  bank?: string
+  /** Each drum is a lane of its own when this kit is cabled into an Arrange node. */
+  separateLanes?: boolean
+  /** Whether the drums show as text to edit, rather than as steps and knobs. */
+  showText?: boolean
 }
 
 export type StrudelFlowChordsData = StrudelFlowMuteFlag & {
@@ -351,12 +363,31 @@ export type StrudelFlowCodeData = StrudelFlowMuteFlag & {
 }
 
 /**
- * An `arrange([4, intro], [8, verse])` line over the chains cabled into it. Each cycle names the
- * part that plays, by its place among the cables from top to bottom; -1 plays nothing.
+ * An `arrange([4, intro], [8, verse])` line over the chains cabled into it. Each cycle lists the
+ * parts that play together, by their place among the cables from top to bottom; none plays nothing.
  */
 export type StrudelFlowArrangeData = {
   kind: 'arrange'
-  sequence: number[]
+  sequence: StrudelFlowArrangeCell[][]
+  /** What the song calls each part, such as `kick`, in the same order as the parts; may be shorter. */
+  partNames?: string[]
+}
+
+/**
+ * One part playing in one cycle. `calls` are the calls the song chains onto the part in that
+ * section only, such as `.lpf(1500)` or `.gain(.2)`, kept as written.
+ */
+export type StrudelFlowArrangeCell = {
+  part: number
+  calls: string
+}
+
+/** A part a section of an arrange call plays: its code, and the calls that section chains onto it. */
+export type StrudelFlowArrangeElement = {
+  pattern: string
+  calls: string
+  /** The constant the part was declared as, when the section named one. */
+  name?: string
 }
 
 export type StrudelFlowVoiceData = {
@@ -557,4 +588,29 @@ export type StrudelFlowState = {
    * @returns false while the code has a syntax error and the graph was left as it was
    */
   loadCode: (code: string) => boolean
+}
+
+/** The nodes that make one part of an arrangement, which the canvas can fold into one card. */
+export type StrudelFlowPartGroup = {
+  id: string
+  /** What the song calls the part, or the instrument that starts it when the song does not say. */
+  name: string
+  /** The node cabled into the Arrange node. */
+  tailId: string
+  arrangeId: string
+  memberIds: string[]
+  /** The title of each member, in the order they sit on the canvas. */
+  titles: string[]
+  /** The name of each Arrange lane this part gives: one, or one per drum for a kit. */
+  laneNames: string[]
+}
+
+/** What the canvas draws for a part: the card, or the header over its open nodes. */
+export type StrudelFlowPartGroupNode = {
+  id: string
+  type: 'partGroup'
+  position: StrudelFlowNodePosition
+  selectable: true
+  draggable: false
+  data: { kind: 'partGroup'; group: StrudelFlowPartGroup; isOpen: boolean }
 }

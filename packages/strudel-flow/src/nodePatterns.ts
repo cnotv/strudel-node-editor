@@ -70,22 +70,39 @@ const generatePadPattern = (data: StrudelFlowPadData): string => {
   return `n(${JSON.stringify(stepPatterns.join(' '))}).scale(${JSON.stringify(scale)})`
 }
 
-// A track is one sample line, `s("cp ~ cp*2 ~")`: the sample on a hit, a rest otherwise.
-const generateDrumRowPattern = (row: StrudelFlowDrumRow, stepCount: number): string => {
+// A track is one sample line, `s("cp ~ cp*2 ~")`: the sample on a hit, a rest otherwise. A drum
+// the song wrote as a pattern plays that text, then its bank, level and other calls in the
+// order a song writes them.
+const generateDrumRowPattern = (
+  row: StrudelFlowDrumRow,
+  stepCount: number,
+  bank: string | undefined
+): string => {
   const playedSteps = row.steps.slice(0, stepCount)
-  if (!playedSteps.some((step) => step)) {
+  if (row.pattern === undefined && !playedSteps.some((step) => step)) {
     return ''
   }
   const tokens = playedSteps.map((isHit, stepIndex) =>
     isHit ? `${row.sound}${row.modifiers[stepIndex] ?? ''}` : MINI_NOTATION_REST
   )
-  return `s(${JSON.stringify(tokens.join(' '))})`
+  const line = JSON.stringify(row.pattern ?? tokens.join(' '))
+  const bankCall = bank === undefined || bank === '' ? '' : `.bank(${JSON.stringify(bank)})`
+  const levelCall = row.level === undefined || row.level === '' ? '' : `.gain(${row.level})`
+  return `s(${line})${bankCall}${levelCall}${row.extras ?? ''}`
 }
 
+/**
+ * Each drum of a Beats node as a pattern of its own, empty for a silent drum.
+ * @param data - the Beats node
+ * @returns one pattern per drum, in row order
+ */
+export const generateStrudelFlowBeatsRowPatterns = (data: StrudelFlowBeatsData): string[] =>
+  data.rows.map((row) => generateDrumRowPattern(row, data.steps, data.bank))
+
 const generateBeatsPattern = (data: StrudelFlowBeatsData): string => {
-  const rowPatterns = data.rows
-    .map((row) => generateDrumRowPattern(row, data.steps))
-    .filter((pattern) => pattern.length > 0)
+  const rowPatterns = generateStrudelFlowBeatsRowPatterns(data).filter(
+    (pattern) => pattern.length > 0
+  )
   if (rowPatterns.length === 0) {
     return ''
   }

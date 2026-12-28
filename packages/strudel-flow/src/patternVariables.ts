@@ -1,4 +1,5 @@
 import { isStringLiteral, readStringLiteral, splitMiniNotation, splitTopLevel } from './codeScanner'
+import type { StrudelFlowArrangeElement } from './types'
 
 const DECLARATION_PATTERN = /^(?:const|let|var)\s+([$A-Z_a-z][\w$]*)\s*=\s*([\S\s]+?);?\s*$/
 const IDENTIFIER_PATTERN = /^[$A-Z_a-z][\w$]*$/
@@ -217,29 +218,56 @@ const resolveDeclaredExpression = (
       : declared
 }
 
+const STACK_PATTERN = /^stack\s*\(([\S\s]*)\)$/
+
+const chainText = (calls: string[]): string => calls.map((call) => `.${call}`).join('')
+
 /**
- * Writes the pattern a constant holds in place of its name in each section of an
- * `arrange([n, name], ...)`, so every part reads as the nodes it is made of instead of one
- * opaque name. Chained calls after the arrange stay as written.
- * @param expression - one pattern expression
+ * Splits what one section of an `arrange` plays into its parts. A name stands for the code it was
+ * declared with, a stack plays each element as a part of its own, and calls chained after a name
+ * or a stack stay with that section instead of making a part of their own.
+ * @param section - a section's pattern, such as `intro` or `stack(kick, pad.lpf(300))`
  * @param variables - the program's constants, from `readStrudelFlowVariables`
- * @returns the expression with each named part spelled out, or unchanged when it is no arrange
+ * @returns each part's code, and the calls this section adds to it
  */
-export const inlineStrudelFlowArrangeParts = (
-  expression: string,
+export const splitStrudelFlowArrangeSection = (
+  section: string,
   variables: Map<string, string>
-): string => {
-  const [head, ...chained] = splitTopLevel(expression.trim(), '.')
-  const argument = ARRANGE_PATTERN.exec(head ?? '')?.[1]
-  if (argument === undefined) {
-    return expression
+): StrudelFlowArrangeElement[] => {
+  // The calls a section chains on are carried apart from a part's own code, so one part that
+  // different sections shape differently stays one part.
+  const split = (
+    expression: string,
+    sectionCalls: string,
+    depth: number,
+    outerName?: string
+  ): StrudelFlowArrangeElement[] => {
+    const [head = '', ...chained] = splitTopLevel(expression.trim(), '.')
+    const calls = `${chainText(chained)}${sectionCalls}`
+    const stacked = STACK_PATTERN.exec(head.trim())?.[1]
+    if (stacked !== undefined && depth <= MAX_DEPTH) {
+      return splitTopLevel(stacked, ',').flatMap((element) =>
+        split(element.trim(), calls, depth + 1, outerName)
+      )
+    }
+    const name = head.trim()
+    if (!IDENTIFIER_PATTERN.test(name)) {
+      return [{ pattern: expression.trim(), calls: sectionCalls, name: outerName }]
+    }
+    return splitName(name, calls, depth, outerName)
   }
-  const sections = splitTopLevel(argument, ',').map((section) => {
-    const inner = SECTION_PATTERN.exec(section.trim())?.[1]
-    const [cycles, part, ...rest] = inner === undefined ? [] : splitTopLevel(inner, ',')
-    return part === undefined || rest.length > 0 || !IDENTIFIER_PATTERN.test(part.trim())
-      ? section
-      : `[${cycles}, ${resolveDeclaredExpression(part.trim(), variables, 0)}]`
-  })
-  return [`arrange(${sections.join(', ')})`, ...chained].join('.')
+  const splitName = (
+    name: string,
+    calls: string,
+    depth: number,
+    outerName?: string
+  ): StrudelFlowArrangeElement[] => {
+    const declared = resolveDeclaredExpression(name, variables, 0)
+    if (!STACK_PATTERN.test(declared) || depth > MAX_DEPTH) {
+      return [{ pattern: declared, calls, name: outerName ?? name }]
+    }
+    // The section's own name, such as intro, is not a part; a stack named inside one, such as piano, is.
+    return split(declared, calls, depth + 1, outerName ?? (depth > 0 ? name : undefined))
+  }
+  return split(section, '', 0)
 }

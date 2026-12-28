@@ -32,7 +32,11 @@ const knownFunctionNames = new Set([
   'chop',
   'cut',
   'loop',
-  'legato'
+  'legato',
+  'clip',
+  'sine',
+  'range',
+  'slow'
 ])
 
 const validControl = {

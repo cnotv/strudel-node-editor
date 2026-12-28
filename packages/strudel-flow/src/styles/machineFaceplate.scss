@@ -7,6 +7,22 @@
   --machine-knob-light: oklch(52% 0.01 280deg);
   --machine-knob-dark: oklch(26% 0.01 280deg);
   --machine-pointer: oklch(96% 0.01 90deg);
+  --machine-screw-dot: radial-gradient(
+    circle,
+    oklch(62% 0.01 90deg) 0 0.2rem,
+    oklch(35% 0.01 90deg) 0.22rem,
+    transparent 0.25rem
+  );
+  --machine-step-red: oklch(72% 0.1 25deg);
+  --machine-step-orange: oklch(77% 0.1 60deg);
+  --machine-step-yellow: oklch(87% 0.09 92deg);
+  --machine-step-white: oklch(94% 0.012 90deg);
+  --machine-light-off: oklch(34% 0.06 25deg);
+  --machine-light-on: oklch(68% 0.2 28deg);
+  --machine-lamp-off: oklch(42% 0.05 85deg);
+  --machine-lamp-on: oklch(90% 0.17 98deg);
+  --machine-display: oklch(24% 0.035 165deg);
+  --machine-display-ink: oklch(84% 0.12 150deg);
 
   display: flex;
   flex-direction: column;
@@ -15,7 +31,12 @@
   border: 1px solid oklch(0% 0 0deg / 25%);
   border-radius: 0.5rem;
   box-shadow: 0 0.25rem 0.5rem oklch(0% 0 0deg / 30%);
-  background: var(--machine-panel);
+  background:
+    var(--machine-screw-dot) 0.4rem 0.4rem / 0.5rem 0.5rem no-repeat,
+    var(--machine-screw-dot) right 0.4rem top 0.4rem / 0.5rem 0.5rem no-repeat,
+    var(--machine-screw-dot) left 0.4rem bottom 0.4rem / 0.5rem 0.5rem no-repeat,
+    var(--machine-screw-dot) right 0.4rem bottom 0.4rem / 0.5rem 0.5rem no-repeat,
+    var(--machine-panel);
   color: var(--machine-ink);
 }
 
@@ -39,6 +60,16 @@
 
 .strudel-flow-machine__name {
   margin: 0;
+  padding-bottom: 0.3rem;
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(
+      to right,
+      oklch(72% 0.1 25deg) 0 25%,
+      oklch(77% 0.1 60deg) 0 50%,
+      oklch(87% 0.09 92deg) 0 75%,
+      oklch(94% 0.012 90deg) 0
+    )
+    1;
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.25em;
@@ -166,27 +197,61 @@
 }
 
 .strudel-flow-machine__step {
+  --machine-step-colour: var(--machine-step-red);
+
+  position: relative;
   flex: 1;
   min-width: 0;
   height: 1.4rem;
+  margin-top: 0.6rem;
   padding: 0;
   border: 1px solid var(--machine-ring);
   border-radius: 0.2rem;
-  background: oklch(0% 0 0deg / 10%);
+  box-shadow:
+    inset 0 0.3rem 0 oklch(100% 0 0deg / 30%),
+    0 0.1rem 0.15rem oklch(0% 0 0deg / 30%);
+  background: var(--machine-step-colour);
   cursor: pointer;
+}
+
+.strudel-flow-machine__step--group-1 {
+  --machine-step-colour: var(--machine-step-orange);
+}
+
+.strudel-flow-machine__step--group-2 {
+  --machine-step-colour: var(--machine-step-yellow);
+}
+
+.strudel-flow-machine__step--group-3 {
+  --machine-step-colour: var(--machine-step-white);
 }
 
 .strudel-flow-machine__step--group-start {
   margin-left: 0.3rem;
 }
 
-.strudel-flow-machine__step--1 {
-  background: var(--machine-accent);
+/* The light above a step is what says it plays; the button keeps its group colour. */
+.strudel-flow-machine__step::before {
+  position: absolute;
+  top: -0.55rem;
+  left: calc(50% - 0.15rem);
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--machine-light-off);
+  content: '';
+}
+
+.strudel-flow-machine__step--1::before,
+.strudel-flow-machine__step--2::before {
+  box-shadow: 0 0 0.3rem var(--machine-light-on);
+  background: var(--machine-light-on);
 }
 
 .strudel-flow-machine__step--2 {
-  background: var(--machine-accent);
-  box-shadow: inset 0 0.45rem 0 oklch(100% 0 0deg / 45%);
+  box-shadow:
+    inset 0 0.45rem 0 oklch(100% 0 0deg / 55%),
+    0 0.1rem 0.15rem oklch(0% 0 0deg / 30%);
 }
 
 .strudel-flow-machine__step:focus-visible {
@@ -198,12 +263,13 @@
   width: 100%;
   height: 3.5rem;
   border-radius: 0.25rem;
-  background: oklch(24% 0.01 280deg);
+  background: var(--machine-display);
 }
 
 .strudel-flow-machine__display polyline {
   fill: none;
-  stroke: var(--machine-accent);
+  stroke: var(--machine-display-ink);
+  vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
   stroke-width: 2.5;
 }
@@ -262,4 +328,33 @@
   border-radius: 0.5rem;
   color: var(--color-muted-foreground);
   font-size: var(--font-size-sm);
+}
+
+.strudel-flow-machine__readout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.strudel-flow-machine__code {
+  max-height: 5rem;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  overflow: auto;
+  border: 2px solid oklch(14% 0.02 165deg);
+  border-radius: 0.3rem;
+  background: var(--machine-display);
+  color: var(--machine-display-ink);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* The metal machines carry dark keys, as the planned Acid bass does. */
+.strudel-flow-machine--metal {
+  --machine-step-red: oklch(27% 0.01 280deg);
+  --machine-step-orange: oklch(27% 0.01 280deg);
+  --machine-step-yellow: oklch(27% 0.01 280deg);
+  --machine-step-white: oklch(27% 0.01 280deg);
 }

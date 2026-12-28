@@ -55,7 +55,13 @@ describe('parseStrudelFlowCode', () => {
     ])
     expect(patch?.nodes.at(-1)?.data).toEqual({
       kind: 'arrange',
-      sequence: [0, 0, 0, 0, ...Array.from({ length: 8 }, () => -1), 1, 1, 1, 1, 0, 0, 0, 0]
+      partNames: ['', ''],
+      sequence: [
+        ...Array.from({ length: 4 }, () => [{ part: 0, calls: '' }]),
+        ...Array.from({ length: 8 }, () => []),
+        ...Array.from({ length: 4 }, () => [{ part: 1, calls: '' }]),
+        ...Array.from({ length: 4 }, () => [{ part: 0, calls: '' }])
+      ]
     })
     expect(patch?.edges).toHaveLength(3)
     expect(compilation?.code).toContain(
@@ -79,10 +85,11 @@ describe('parseStrudelFlowCode', () => {
     expect(kinds).toContain('machine')
     expect(patch?.nodes.at(-1)?.data).toEqual({
       kind: 'arrange',
+      partNames: ['kick'],
       sequence: [
-        ...Array.from({ length: 24 }, () => 0),
-        ...Array.from({ length: 8 }, () => -1),
-        ...Array.from({ length: 20 }, () => 0)
+        ...Array.from({ length: 24 }, () => [{ part: 0, calls: '' }]),
+        ...Array.from({ length: 8 }, () => []),
+        ...Array.from({ length: 20 }, () => [{ part: 0, calls: '' }])
       ]
     })
   })
@@ -846,5 +853,38 @@ describe('appendStrudelFlowBlocks', () => {
 
     // Assert
     expect(result).toBe(expected)
+  })
+
+  it('reads a stacked section as one part per name, with the section calls kept on its cell', () => {
+    // Arrange
+    const code = [
+      'const kick = s("bd*4").gain(.9)',
+      'const pad = note("c3 e3").s("sawtooth")',
+      'const intro = stack(kick, pad.lpf(300))',
+      'const drop = stack(kick, pad).gain(.5)',
+      '$: arrange([4, intro], [4, drop])'
+    ].join('\n')
+
+    // Act
+    const patch = parseStrudelFlowCode(code)
+    const arrange = patch?.nodes.find((node) => node.data.kind === 'arrange')
+
+    // Assert
+    expect(patch?.nodes.filter((node) => node.data.kind === 'code')).toEqual([])
+    expect(arrange?.data).toEqual({
+      kind: 'arrange',
+      partNames: ['kick', 'pad'],
+      sequence: [
+        ...Array.from({ length: 4 }, () => [
+          { part: 0, calls: '' },
+          { part: 1, calls: '.lpf(300)' }
+        ]),
+        ...Array.from({ length: 4 }, () => [
+          { part: 0, calls: '.gain(.5)' },
+          { part: 1, calls: '.gain(.5)' }
+        ])
+      ]
+    })
+    expect(patch?.edges).toHaveLength(patch === null ? 0 : patch.nodes.length - 1)
   })
 })

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { inlineStrudelFlowPatternVariables, readStrudelFlowVariables } from './patternVariables'
+import {
+  inlineStrudelFlowPatternVariables,
+  readStrudelFlowVariables,
+  splitStrudelFlowArrangeSection
+} from './patternVariables'
 
 describe('inlineStrudelFlowPatternVariables', () => {
   it.each([
@@ -90,5 +94,45 @@ describe('inlineStrudelFlowPatternVariables', () => {
 
     // Assert
     expect(inlined).toBe(expression)
+  })
+})
+
+describe('splitStrudelFlowArrangeSection', () => {
+  const variables = readStrudelFlowVariables([
+    'const kick = s("bd*4").gain(.9)',
+    'const pad = chord(plan).s("pad")',
+    'const intro = stack(kick, pad.lpf(300))',
+    'const drop = stack(kick, stack(pad, kick).mask("<1!4 0!4>")).gain(.5)'
+  ])
+
+  it('splits a named stack into the parts it is made of, each with its own calls', () => {
+    // Arrange / Act
+    const parts = splitStrudelFlowArrangeSection('intro', variables)
+
+    // Assert
+    expect(parts).toEqual([
+      { pattern: 's("bd*4").gain(.9)', calls: '', name: 'kick' },
+      { pattern: 'chord(plan).s("pad")', calls: '.lpf(300)', name: 'pad' }
+    ])
+  })
+
+  it('hands the calls chained after a stack to every part inside it', () => {
+    // Arrange / Act
+    const parts = splitStrudelFlowArrangeSection('drop', variables)
+
+    // Assert
+    expect(parts).toEqual([
+      { pattern: 's("bd*4").gain(.9)', calls: '.gain(.5)', name: 'kick' },
+      { pattern: 'chord(plan).s("pad")', calls: '.mask("<1!4 0!4>").gain(.5)', name: 'pad' },
+      { pattern: 's("bd*4").gain(.9)', calls: '.mask("<1!4 0!4>").gain(.5)', name: 'kick' }
+    ])
+  })
+
+  it('keeps a section that is not a name or a stack whole', () => {
+    // Arrange / Act
+    const parts = splitStrudelFlowArrangeSection('note("g a").lpf(800)', variables)
+
+    // Assert
+    expect(parts).toEqual([{ pattern: 'note("g a").lpf(800)', calls: '' }])
   })
 })

@@ -1,4 +1,5 @@
 import { readStrudelFlowArrangeSequence } from './arrangeGrid'
+import { readStrudelFlowDrumKit } from './readDrumKit'
 import { readStrudelFlowChordSymbols } from './chordSymbols'
 import {
   isStringLiteral,
@@ -29,12 +30,13 @@ import { doStrudelFlowNodesOverlap, getStrudelFlowNodeSize } from './layout'
 import { matchEffectMachine, readInstrumentMachineHead } from './machines/readMachineCode'
 import { createStrudelFlowDrumRow, isStrudelFlowInstrument } from './nodeDefaults'
 import {
-  inlineStrudelFlowArrangeParts,
   inlineStrudelFlowPatternVariables,
-  readStrudelFlowVariables
+  readStrudelFlowVariables,
+  splitStrudelFlowArrangeSection
 } from './patternVariables'
 import { normalizeStrudelFlowBeatsPerCycle, normalizeStrudelFlowBeatsPerMinute } from './tempo'
 import type {
+  StrudelFlowArrangeCell,
   StrudelFlowBeatsData,
   StrudelFlowChordsData,
   StrudelFlowDrumRow,
@@ -390,7 +392,10 @@ const withoutFirst = (calls: Call[], name: string): Call[] => {
 
 // `arrange([4, intro], [8, verse])`: each part becomes a branch of its own, cabled into an Arrange
 // node that picks the part for every cycle. A section it cannot read keeps the call as code.
-const readArrangeParts = (argument: string): { branches: Branch[]; sequence: number[] } | null => {
+const readArrangeParts = (
+  argument: string,
+  variables: Map<string, string>
+): { branches: Branch[]; names: string[]; sequence: StrudelFlowArrangeCell[][] } | null => {
   const sections = splitTopLevel(argument, ',').map((text) => {
     const inner = /^\[([\S\s]*)]$/.exec(text.trim())?.[1]
     const [cyclesText, pattern, ...rest] = inner === undefined ? [] : splitTopLevel(inner, ',')
@@ -401,17 +406,54 @@ const readArrangeParts = (argument: string): { branches: Branch[]; sequence: num
       cycles < 1 ||
       cycles > STRUDEL_FLOW_MAX_ARRANGE_CYCLES
       ? null
-      : { cycles, pattern }
+      : { cycles, elements: splitStrudelFlowArrangeSection(pattern, variables) }
   })
   if (sections.length === 0 || sections.some((section) => section === null)) {
     return null
   }
-  const { parts, sequence } = readStrudelFlowArrangeSequence(
+  const { parts, names, sequence } = readStrudelFlowArrangeSequence(
     sections.filter((section): section is NonNullable<typeof section> => section !== null)
   )
-  return parts.length === 0 || parts.length > STRUDEL_FLOW_MAX_ARRANGE_PARTS
-    ? null
-    : { branches: parts.map(readArrangePart), sequence }
+  if (parts.length === 0 || parts.length > STRUDEL_FLOW_MAX_ARRANGE_PARTS) {
+    return null
+  }
+  const spelledOut = parts.map((part) => inlineStrudelFlowPatternVariables(part, variables))
+  return gatherDrumLanes({
+    branches: spelledOut.map(readArrangePart),
+    spelledOut,
+    names,
+    sequence
+  })
+}
+
+// The drums of a song become one kit that comes first, and its drums are the first lanes, so the
+// cells that named a part by position name it by its new one.
+const gatherDrumLanes = (arrangement: {
+  branches: Branch[]
+  spelledOut: string[]
+  names: string[]
+  sequence: StrudelFlowArrangeCell[][]
+}): { branches: Branch[]; names: string[]; sequence: StrudelFlowArrangeCell[][] } => {
+  const gathered = readStrudelFlowDrumKit(arrangement.spelledOut)
+  if (gathered === null) {
+    return arrangement
+  }
+  const otherIndexes = arrangement.branches.flatMap((_, index) =>
+    gathered.laneIndexes.includes(index) ? [] : [index]
+  )
+  const laneOrder = [...gathered.laneIndexes, ...otherIndexes]
+  return {
+    branches: [
+      instrumentBranch(gathered.kit),
+      ...otherIndexes.map((index) => arrangement.branches[index] as Branch)
+    ],
+    names: laneOrder.map((index) => arrangement.names[index] ?? ''),
+    sequence: arrangement.sequence.map((cycle) =>
+      cycle
+        .map((cell) => ({ ...cell, part: laneOrder.indexOf(cell.part) }))
+        .sort((first, second) => first.part - second.part)
+    )
+  }
 }
 
 // A part that is one instrument with its own effects shows as those nodes; anything wider, such
@@ -426,7 +468,8 @@ const readArrangePart = (part: string): Branch => {
 
 const readHead = (
   headText: string,
-  calls: Call[]
+  calls: Call[],
+  variables: Map<string, string>
 ): { branches: Branch[]; remaining: Call[]; effects?: StrudelFlowNodeData[] } => {
   const head = readCall(headText)
   if (head === null) {
@@ -453,12 +496,12 @@ const readHead = (
   if (head.name === 'stack') {
     return { branches: readStack(head.argument), remaining: calls }
   }
-  const arrangement = head.name === 'arrange' ? readArrangeParts(head.argument) : null
+  const arrangement = head.name === 'arrange' ? readArrangeParts(head.argument, variables) : null
   if (arrangement !== null) {
     return {
       branches: arrangement.branches,
       remaining: calls,
-      effects: [{ kind: 'arrange', sequence: arrangement.sequence }]
+      effects: [{ kind: 'arrange', sequence: arrangement.sequence, partNames: arrangement.names }]
     }
   }
   const drumLine = readDrumLine(head)
@@ -560,9 +603,10 @@ const applyCalls = (chain: ParsedChain, calls: Call[]): ParsedChain => {
  * call the editor has a node for becomes that node, any other call an Effect node of its
  * own, and a head it cannot read stays a Code instrument.
  * @param expression - one pattern, such as `note("c e").lpf(800).fast(2)`
+ * @param variables - the program's constants, so an arrange can read the parts it names
  * @returns the branches and the shared effects in signal order
  */
-const readChain = (expression: string): ParsedChain => {
+const readChain = (expression: string, variables: Map<string, string> = new Map()): ParsedChain => {
   const segments = splitTopLevel(expression, '.')
   const calls = segments.slice(1).map(readCall)
   if (segments.length === 0 || calls.some((call) => call === null)) {
@@ -571,11 +615,12 @@ const readChain = (expression: string): ParsedChain => {
   const chainedCalls = calls.filter((call): call is Call => call !== null)
   const inner = unwrapParentheses(segments[0])
   if (inner !== null) {
-    return applyCalls(readChain(inner), chainedCalls)
+    return applyCalls(readChain(inner, variables), chainedCalls)
   }
   const head = readHead(
     segments[0],
-    chainedCalls.filter((call) => call.name !== 'hush')
+    chainedCalls.filter((call) => call.name !== 'hush'),
+    variables
   )
   const isMuted = chainedCalls.some((call) => call.name === 'hush')
   return applyCalls(
@@ -865,10 +910,8 @@ export const parseStrudelFlowCode = (
         // A part spelled out of its name brings its own `chord(plan)`, so constants are inlined
         // after the parts, not before.
         const chain = readChain(
-          inlineStrudelFlowPatternVariables(
-            inlineStrudelFlowArrangeParts(block.expression, variables),
-            variables
-          )
+          inlineStrudelFlowPatternVariables(block.expression, variables),
+          variables
         )
         return { ...chain, branches: muteBranches(chain.branches, block.muted) }
       })

@@ -13,6 +13,8 @@ import {
   nextMachineStepState,
   readMachineRowSteps
 } from '../../machines/machineSteps'
+import { compileMachinePattern } from '../../machines/compileMachine'
+import StrudelFlowMachineKnob from './StrudelFlowMachineKnob.vue'
 import type {
   MachineControl,
   MachineDefinition,
@@ -30,10 +32,8 @@ const emit = defineEmits<{
   change: [controlId: string, value: number]
 }>()
 
-const KNOB_START_ANGLE = -135
-const KNOB_ANGLE_RANGE = 270
-const KNOB_POSITION_STEPS = 1000
 const STEPS_PER_GROUP = 4
+const STEP_GROUP_COLOURS = 4
 const DISPLAY_WIDTH = 160
 const DISPLAY_HEIGHT = 56
 const DISPLAY_PADDING = 4
@@ -44,16 +44,8 @@ const readValue = (control: MachineControl): number =>
 const readPosition = (control: MachineControl): number =>
   machineValueToPosition(control, readValue(control))
 
-const pointerStyle = (control: MachineControl): { transform: string } => ({
-  transform: `rotate(${KNOB_START_ANGLE + readPosition(control) * KNOB_ANGLE_RANGE}deg)`
-})
-
-const onKnobInput = (control: MachineControl, event: Event): void => {
-  const rangeInput = event.target
-  if (rangeInput instanceof HTMLInputElement) {
-    const value = machinePositionToValue(control, Number(rangeInput.value))
-    emit('change', control.id, snapMachineValue(control, value))
-  }
+const onKnobPosition = (control: MachineControl, position: number): void => {
+  emit('change', control.id, snapMachineValue(control, machinePositionToValue(control, position)))
 }
 
 const readRowSteps = (row: MachineSequencerRow): number[] =>
@@ -83,6 +75,13 @@ const isSwitchOn = (machineSwitch: MachineSwitch): boolean => props.values[machi
 const onSwitchPress = (machineSwitch: MachineSwitch): void => {
   emit('change', machineSwitch.id, isSwitchOn(machineSwitch) ? 0 : 1)
 }
+
+// A machine that plays its own steps shows the code it writes, as the planned hardware does.
+const codeDisplay = computed(() =>
+  props.definition.sequencer === undefined
+    ? null
+    : compileMachinePattern(props.definition, props.values, '')
+)
 
 const displayCurve = computed(() => {
   const { display } = props.definition
@@ -115,6 +114,7 @@ const displayCurve = computed(() => {
           :class="[
             'strudel-flow-machine__step',
             `strudel-flow-machine__step--${state}`,
+            `strudel-flow-machine__step--group-${Math.floor(stepIndex / STEPS_PER_GROUP) % STEP_GROUP_COLOURS}`,
             { 'strudel-flow-machine__step--group-start': stepIndex % STEPS_PER_GROUP === 0 }
           ]"
           :aria-pressed="state !== 0"
@@ -123,10 +123,15 @@ const displayCurve = computed(() => {
         />
       </div>
     </section>
+    <section v-if="codeDisplay !== null" class="strudel-flow-machine__readout">
+      <h4 class="strudel-flow-machine__section-title">Pattern display</h4>
+      <pre class="strudel-flow-machine__code">{{ codeDisplay }}</pre>
+    </section>
     <svg
       v-if="displayCurve !== null"
       class="strudel-flow-machine__display"
       :viewBox="`0 0 ${DISPLAY_WIDTH} ${DISPLAY_HEIGHT}`"
+      preserveAspectRatio="none"
       role="img"
       aria-label="Envelope shape"
     >
@@ -141,30 +146,15 @@ const displayCurve = computed(() => {
         {{ section.title }}
       </h4>
       <div class="strudel-flow-machine__controls">
-        <label
+        <StrudelFlowMachineKnob
           v-for="control in section.controls"
           :key="control.id"
-          class="strudel-flow-machine__control"
-        >
-          <span class="strudel-flow-machine__label">{{ control.label }}</span>
-          <span class="strudel-flow-machine__dial">
-            <span class="strudel-flow-machine__face" />
-            <span class="strudel-flow-machine__pointer" :style="pointerStyle(control)" />
-            <input
-              class="strudel-flow-machine__input"
-              type="range"
-              min="0"
-              max="1"
-              :step="1 / KNOB_POSITION_STEPS"
-              :value="readPosition(control)"
-              :aria-label="control.label"
-              :aria-valuetext="describeValue(control)"
-              @input="onKnobInput(control, $event)"
-            />
-          </span>
-          <span class="strudel-flow-machine__function">{{ control.functionName }}</span>
-          <span class="strudel-flow-machine__value">{{ describeValue(control) }}</span>
-        </label>
+          :label="control.label"
+          :function-name="control.functionName"
+          :position="readPosition(control)"
+          :value-text="describeValue(control)"
+          @update:position="onKnobPosition(control, $event)"
+        />
       </div>
     </section>
     <div v-if="definition.switches" class="strudel-flow-machine__switches">

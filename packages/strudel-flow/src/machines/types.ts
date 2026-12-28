@@ -80,6 +80,11 @@ export type MachineDefinition = {
    * overlaps the machine is not turned into one that writes the missing calls.
    */
   matchWholeRun?: boolean
+  /**
+   * Writes one call whose argument moves over time, from the controls target, shape, low, high
+   * and bars, instead of one call per control.
+   */
+  sweep?: boolean
   /** Present on a machine that plays its own pattern instead of reshaping one cabled in. */
   sequencer?: MachineSequencer
 }

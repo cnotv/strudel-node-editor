@@ -193,6 +193,11 @@ const toSection = (candidate: Candidate): MachineSection => ({
     : []
 })
 
+const toFlags = (candidate: Candidate): Pick<MachineDefinition, 'matchWholeRun' | 'sweep'> => ({
+  ...(candidate.matchWholeRun === true ? { matchWholeRun: true } : {}),
+  ...(candidate.sweep === true ? { sweep: true } : {})
+})
+
 /**
  * Checks a machine read from a set file or built in a form, before anything draws or compiles it.
  * Nothing is trusted: every field is checked and the result is rebuilt from the checked fields.
@@ -228,7 +233,7 @@ export const validateMachineDefinition = (
     ...(candidate.sequencer === undefined ? {} : { sequencer: toSequencer(candidate.sequencer) }),
     ...(candidate.switches === undefined ? {} : { switches: toSwitches(candidate.switches) }),
     ...(candidate.display === undefined ? {} : { display: toDisplay(candidate.display) }),
-    ...(candidate.matchWholeRun === true ? { matchWholeRun: true } : {})
+    ...toFlags(candidate)
   }
   return { ok: true, definition }
 }

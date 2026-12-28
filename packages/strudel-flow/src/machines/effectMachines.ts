@@ -352,5 +352,72 @@ export const EFFECT_MACHINES: MachineDefinition[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'sweep',
+    name: 'Sweep',
+    description: 'Moves one setting up and down over a number of bars.',
+    category: 'utility',
+    finish: 'teal',
+    sweep: true,
+    sections: [
+      {
+        title: 'Sweep',
+        controls: [
+          {
+            id: 'target',
+            label: 'Target',
+            functionName: 'lpf',
+            min: 0,
+            max: 2,
+            step: 1,
+            defaultValue: 0,
+            curve: 'linear',
+            options: ['lpf', 'hpf', 'gain']
+          },
+          {
+            id: 'shape',
+            label: 'Shape',
+            functionName: 'sine',
+            min: 0,
+            max: 3,
+            step: 1,
+            defaultValue: 0,
+            curve: 'linear',
+            options: ['sine', 'saw', 'tri', 'square']
+          },
+          {
+            id: 'low',
+            label: 'Low',
+            functionName: 'range',
+            min: 0.01,
+            max: 20000,
+            step: 0.01,
+            defaultValue: 250,
+            curve: 'log'
+          },
+          {
+            id: 'high',
+            label: 'High',
+            functionName: 'range',
+            min: 0.01,
+            max: 20000,
+            step: 0.01,
+            defaultValue: 700,
+            curve: 'log'
+          },
+          {
+            id: 'bars',
+            label: 'Bars',
+            functionName: 'slow',
+            min: 1,
+            max: 64,
+            step: 1,
+            defaultValue: 16,
+            curve: 'linear'
+          }
+        ]
+      }
+    ]
   }
 ]

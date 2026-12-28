@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { useNodeId, useVueFlow } from '@vue-flow/core'
 import {
+  findStrudelFlowArrangeCell,
   orderStrudelFlowArrangeParts,
   resizeStrudelFlowArrange,
-  STRUDEL_FLOW_ARRANGE_SILENT,
   toggleStrudelFlowArrangeCycle
 } from '../../arrangeGrid'
 import { STRUDEL_FLOW_MAX_ARRANGE_CYCLES } from '../../config'
 import { getStrudelFlowNodeDefinition } from '../../nodeDefinitions'
 import type { StrudelFlowArrangeData, StrudelFlowNode } from '../../types'
+import { STRUDEL_FLOW_PART_GROUPS } from '../partGroupsKey'
 import StrudelFlowStepper from './StrudelFlowStepper.vue'
 
 const CYCLES_PER_RULER_MARK = 4
@@ -23,6 +24,7 @@ const emit = defineEmits<{
 }>()
 
 const nodeId = useNodeId()
+const partGroups = inject(STRUDEL_FLOW_PART_GROUPS, null)
 const { getEdges, getNodes } = useVueFlow()
 
 // A part is named for the instrument that starts its chain, not the effect that ends it.
@@ -36,8 +38,15 @@ const instrumentOf = (node: StrudelFlowNode, visited: string[] = []): StrudelFlo
     : instrumentOf(source as StrudelFlowNode, [...visited, node.id])
 }
 
-// A part is a node cabled into this one; they sit in rows from top to bottom, as on the canvas.
+// A folded part is drawn as a card, so the lanes come from the parts the canvas found rather than
+// from the nodes it draws; without them each node cabled in is a lane, named for its instrument.
 const parts = computed(() => {
+  const lanesOfParts = (partGroups?.value ?? [])
+    .filter((group) => group.arrangeId === nodeId)
+    .flatMap((group) => group.laneNames)
+  if (lanesOfParts.length > 0) {
+    return lanesOfParts.map((label) => ({ label }))
+  }
   const sourceIds = new Set(
     getEdges.value.filter((edge) => edge.target === nodeId).map((edge) => edge.source)
   )
@@ -96,8 +105,12 @@ const onLengthChange = (length: number): void => {
           :key="cycleIndex"
           type="button"
           class="strudel-flow-pad__cell strudel-flow-arrange__cell"
-          :class="{ 'strudel-flow-pad__cell--on': playing === partIndex }"
-          :aria-pressed="playing === partIndex"
+          :class="{
+            'strudel-flow-pad__cell--on':
+              findStrudelFlowArrangeCell(playing, partIndex) !== undefined
+          }"
+          :aria-pressed="findStrudelFlowArrangeCell(playing, partIndex) !== undefined"
+          :title="findStrudelFlowArrangeCell(playing, partIndex)?.calls || undefined"
           :aria-label="`${part.label} cycle ${cycleIndex + 1}`"
           @click="onCycleToggle(partIndex, cycleIndex)"
         />

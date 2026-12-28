@@ -38,6 +38,7 @@ import {
 } from './readStoredValue'
 import { readStrudelFlowMachineData } from './machines/machineNodeData'
 import type {
+  StrudelFlowArrangeCell,
   StrudelFlowCall,
   StrudelFlowChordsData,
   StrudelFlowDrumRow,
@@ -94,6 +95,11 @@ const readStepModifiers = (value: unknown): Record<number, string> =>
       )
     : {}
 
+const readOptionalText = (value: Record<string, unknown>, key: string): Record<string, string> => {
+  const text = value[key]
+  return typeof text === 'string' ? { [key]: text } : {}
+}
+
 const readDrumRow = (value: unknown): StrudelFlowDrumRow | null => {
   if (!isStoredRecord(value)) {
     return null
@@ -105,7 +111,10 @@ const readDrumRow = (value: unknown): StrudelFlowDrumRow | null => {
     : {
         sound,
         steps: readSteps(value.steps, createStrudelFlowDrumRow(sound).steps),
-        modifiers: readStepModifiers(value.modifiers)
+        modifiers: readStepModifiers(value.modifiers),
+        ...readOptionalText(value, 'pattern'),
+        ...readOptionalText(value, 'level'),
+        ...readOptionalText(value, 'extras')
       }
 }
 
@@ -219,11 +228,28 @@ const readCalls = (value: unknown): StrudelFlowCall[] =>
     ? value.filter(isStoredCall).map((call) => ({ method: call.method, argument: call.argument }))
     : []
 
-const readArrangeSequence = (value: unknown): number[] => {
-  const sequence = (Array.isArray(value) ? value : []).map((part) =>
-    readInteger(part, -1, -1, STRUDEL_FLOW_MAX_ARRANGE_PARTS)
-  )
-  return sequence.length > 0 ? sequence : STRUDEL_FLOW_ARRANGE_DEFAULTS.sequence
+const readArrangeCell = (value: unknown): StrudelFlowArrangeCell[] => {
+  if (isStoredRecord(value) && typeof value.calls === 'string') {
+    const part = readInteger(value.part, -1, -1, STRUDEL_FLOW_MAX_ARRANGE_PARTS)
+    return part >= 0 ? [{ part, calls: value.calls }] : []
+  }
+  const part = readInteger(value, -1, -1, STRUDEL_FLOW_MAX_ARRANGE_PARTS)
+  return part >= 0 ? [{ part, calls: '' }] : []
+}
+
+// A patch saved before parts could play together stored one part per cycle, with -1 for none; one
+// saved before a cycle could carry calls stored the parts as bare numbers.
+const readArrangeCycle = (value: unknown): StrudelFlowArrangeCell[] =>
+  (Array.isArray(value) ? value : [value])
+    .flatMap(readArrangeCell)
+    .filter((cell, index, cells) => cells.findIndex((other) => other.part === cell.part) === index)
+    .sort((first, second) => first.part - second.part)
+
+const readArrangeSequence = (value: unknown): StrudelFlowArrangeCell[][] => {
+  const sequence = (Array.isArray(value) ? value : []).map(readArrangeCycle)
+  return sequence.length > 0
+    ? sequence
+    : STRUDEL_FLOW_ARRANGE_DEFAULTS.sequence.map((cells) => cells.map((cell) => ({ ...cell })))
 }
 
 const readFunctionParameter = (value: unknown): StrudelFlowFunctionParameter | null => {
@@ -293,7 +319,10 @@ const NODE_DATA_READERS: { [Kind in StrudelFlowNodeKind]: NodeDataReader } = {
     kind: 'beats',
     steps: readInteger(raw.steps, STRUDEL_FLOW_DEFAULT_BEATS_STEPS, 1, STRUDEL_FLOW_STEP_COUNT),
     rows: readDrumRows(raw.rows),
-    showModifiers: raw.showModifiers === true
+    showModifiers: raw.showModifiers === true,
+    ...readOptionalText(raw, 'bank'),
+    ...(raw.separateLanes === true ? { separateLanes: true } : {}),
+    ...(raw.showText === true ? { showText: true } : {})
   }),
   chords: readChords,
   notes: (raw) => ({
@@ -317,7 +346,13 @@ const NODE_DATA_READERS: { [Kind in StrudelFlowNodeKind]: NodeDataReader } = {
     kind: 'code',
     code: readStoredString(raw.code, STRUDEL_FLOW_CODE_DEFAULTS.code)
   }),
-  arrange: (raw) => ({ kind: 'arrange', sequence: readArrangeSequence(raw.sequence) }),
+  arrange: (raw) => ({
+    kind: 'arrange',
+    sequence: readArrangeSequence(raw.sequence),
+    ...(Array.isArray(raw.partNames)
+      ? { partNames: raw.partNames.map((name) => (typeof name === 'string' ? name : '')) }
+      : {})
+  }),
   voice: (raw) => ({
     kind: 'voice',
     sound: readStoredString(raw.sound, STRUDEL_FLOW_VOICE_DEFAULTS.sound)

@@ -87,6 +87,12 @@ const visualizerWidgetIds = inject(STRUDEL_FLOW_VISUALIZER_WIDGET_IDS, null)
 const visualWidgetId = computed(() => visualizerWidgetIds?.value[props.id] ?? null)
 const isInstrument = computed(() => isStrudelFlowInstrument(props.data))
 const isMuted = computed(() => isStrudelFlowDataMuted(props.data))
+// A machine or a drum kit is drawn as one hardware panel, so the node adds no card around it.
+const isFaceplate = computed(
+  () =>
+    props.data.kind === 'machine' || (props.data.kind === 'beats' && props.data.bank !== undefined)
+)
+
 const canSolo = computed(() => isInstrument.value || props.data.kind === 'voice')
 const inputLabel = computed(() => `${title.value} pattern input`)
 const outputLabel = computed(() => `${title.value} pattern output`)
@@ -127,7 +133,8 @@ const onRemove = (): void => {
     :class="{
       'strudel-flow-node--selected': selected,
       'strudel-flow-node--muted': isMuted,
-      'strudel-flow-node--playing': isPlaying
+      'strudel-flow-node--playing': isPlaying,
+      'strudel-flow-node--faceplate': isFaceplate
     }"
     :data-node-kind="data.kind"
   >

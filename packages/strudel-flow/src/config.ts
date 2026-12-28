@@ -467,3 +467,34 @@ export const STRUDEL_FLOW_SAMPLE_FAMILIES: StrudelFlowSampleFamily[] = [
 
 /** The browser storage key that keeps the machines and racks the user made. */
 export const STRUDEL_FLOW_USER_SETS_STORAGE_KEY = 'strudel-flow-user-sets'
+
+/** The drum banks a kit can play from. */
+export const STRUDEL_FLOW_DRUM_BANKS = [
+  'RolandTR909',
+  'RolandTR808',
+  'RolandTR707',
+  'RolandTR606',
+  'RolandTR505',
+  'LinnDrum',
+  'AkaiMPC60',
+  'BossDR110',
+  'KorgKR55'
+]
+
+/** The calls a drum row shows as a knob when they take a plain number. */
+export const STRUDEL_FLOW_DRUM_EXTRA_KNOBS: Record<
+  string,
+  { label: string; min: number; max: number; step: number }
+> = {
+  room: { label: 'Room', min: 0, max: 1, step: 0.01 },
+  roomsize: { label: 'Size', min: 0, max: 10, step: 0.1 },
+  delay: { label: 'Delay', min: 0, max: 1, step: 0.01 },
+  delaytime: { label: 'Time', min: 0, max: 2, step: 0.001 },
+  delayfeedback: { label: 'Feedback', min: 0, max: 1, step: 0.01 },
+  clip: { label: 'Clip', min: 0, max: 1, step: 0.01 },
+  pan: { label: 'Pan', min: 0, max: 1, step: 0.01 },
+  shape: { label: 'Shape', min: 0, max: 1, step: 0.01 }
+}
+
+/** The signals a level can sweep with, in the order the wave key steps through them. */
+export const STRUDEL_FLOW_DRUM_LEVEL_WAVES = ['saw', 'sine', 'tri', 'square', 'isaw'] as const

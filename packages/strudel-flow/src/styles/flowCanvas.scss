@@ -2411,3 +2411,35 @@
     stroke-linejoin: round;
   }
 }
+
+/* A machine is one hardware panel: the node keeps only its handles and a floating menu. */
+.strudel-flow-node--faceplate {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.strudel-flow-node--faceplate > .strudel-flow-node__header {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.9rem;
+  z-index: 1;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  color: oklch(24% 0.01 280deg);
+}
+
+.strudel-flow-node--faceplate .strudel-flow-node__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.strudel-flow-node--faceplate > .strudel-flow-node__body {
+  padding: 0;
+  background: transparent;
+}

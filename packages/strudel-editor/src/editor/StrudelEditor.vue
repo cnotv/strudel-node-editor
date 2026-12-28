@@ -156,6 +156,7 @@ const {
   exportPattern,
   repetitionCycles,
   measureRepetition,
+  checkCode,
   loadTranscription,
   playheadCycle,
   timelineBars,
@@ -984,6 +985,7 @@ onBeforeUnmount(() => {
             v-else-if="activeTab === 'compose'"
             :code="patternCode"
             :editor-error="editorStatus === 'error' ? errorMessage : ''"
+            :check-code="checkCode"
             @apply="updatePatternCode"
           />
           <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />

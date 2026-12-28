@@ -127,6 +127,8 @@ type StrudelEditorState = StrudelTranscriptionState & {
   /** Cycles in one repetition of the code, once measured for the export tab. */
   repetitionCycles: Ref<number | null>
   measureRepetition: () => Promise<void>
+  /** Runs code silently over its first cycles; resolves to what is wrong with it, or empty. */
+  checkCode: (code: string) => Promise<string>
   setActiveTab: (tabId: StrudelTabId | null) => void
   clearLogEntries: () => void
   attachEditor: (editorHandle: StrudelEditorHandle | null) => void

@@ -18,6 +18,12 @@ export const STRUDEL_AI_STORAGE_KEY_COMPOSE_MODEL = 'strudel-ai-compose-model'
 export const STRUDEL_AI_STORAGE_KEY_AUTO_APPLY = 'strudel-ai-auto-apply'
 export const STRUDEL_AI_STORAGE_KEY_DESIGN_INSTRUMENTS = 'strudel-ai-design-instruments'
 
+/** How many times a failing answer goes back to the model before the editor keeps its own code. */
+export const STRUDEL_AI_MAX_REPAIR_ATTEMPTS = 2
+
+/** The cycles queried silently, since some errors only appear once the pattern plays. */
+export const STRUDEL_AI_CHECK_CYCLES = 8
+
 /** Each designed instrument costs the player a sound model call, so an answer designs at most this many. */
 export const STRUDEL_COMPOSER_MAX_INSTRUMENTS = 4
 
@@ -56,6 +62,7 @@ export const STRUDEL_AI_ERRORS = {
   badAnswer: 'The model did not return a usable answer. Try again or pick another model.',
   truncated:
     'The model ran out of room before it finished. Try again, ask for a shorter piece, or pick another model.',
+  checkFailed: 'The code still failed after two fixes, so your song is unchanged. Last error:',
   noCode: 'The model returned no code. Try again or describe the music differently.',
   other: 'OpenRouter returned an error',
   reason: 'OpenRouter says:'
@@ -130,6 +137,12 @@ export const STRUDEL_COMPOSER_NO_DESIGN_PROMPT = `
 Design no new instruments: leave "instruments" empty and play only the sounds and presets listed here.`
 
 /** What the Compose tab says about a designed instrument, before and while the answer is applied. */
+/** What the Compose tab says while it checks an answer before it replaces the song. */
+export const STRUDEL_COMPOSER_CHECK_LABELS = {
+  checking: 'Checking the code...',
+  repairing: 'Found an error, asking for a fix'
+}
+
 export const STRUDEL_COMPOSER_INSTRUMENT_STATUS_LABELS = {
   pending: 'Made when the code is applied',
   creating: 'Designing the sound...',

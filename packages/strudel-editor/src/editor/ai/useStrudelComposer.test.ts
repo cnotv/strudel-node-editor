@@ -21,6 +21,12 @@ vi.mock('@strudel/webaudio', () => ({
   soundMap: { get: () => ({ sawtooth: { data: { type: 'synth' } } }) }
 }))
 
+// An editor whose code always runs, unless a test gives it a checker.
+const editorOf = (applyCode: (code: string) => void, checkCode = async () => '') => ({
+  applyCode,
+  checkCode
+})
+
 const BASS_KNOBS = { drive: 0.9, tone: 0.2, attack: 0.7, mids: 0.6, sustain: 0.4 }
 
 const DESIGNED = {
@@ -119,7 +125,7 @@ describe('useStrudelComposer', () => {
       const applyCode = vi.fn()
 
       // Act
-      await composer.run('compose', '', applyCode)
+      await composer.run('compose', '', editorOf(applyCode))
 
       // Assert
       expect(applyCode.mock.calls.map(([code]) => code)).toEqual(expectedApplied)
@@ -133,10 +139,10 @@ describe('useStrudelComposer', () => {
     stubOpenRouter(COMPOSED)
     const composer = useStrudelComposer()
     const applyCode = vi.fn()
-    await composer.run('revise', '$: s("hh")', applyCode)
+    await composer.run('revise', '$: s("hh")', editorOf(applyCode))
 
     // Act
-    await composer.applyAnswer(applyCode)
+    await composer.applyAnswer(editorOf(applyCode))
 
     // Assert
     expect(applyCode).toHaveBeenCalledWith(COMPOSED.code)
@@ -149,7 +155,7 @@ describe('useStrudelComposer', () => {
     useAiSettings().composeModel = 'qwen/qwen3.8-flash'
 
     // Act
-    await useStrudelComposer().run('compose', '', vi.fn())
+    await useStrudelComposer().run('compose', '', editorOf(vi.fn()))
 
     // Assert
     expect(JSON.parse(String(mockFetch.mock.calls[0]?.[1]?.body)).model).toBe('qwen/qwen3.8-flash')
@@ -166,7 +172,7 @@ describe('useStrudelComposer', () => {
     await composer.run(
       'fix',
       'const plan = [1]\n$: plan.rootNotes(2)',
-      applyCode,
+      editorOf(applyCode),
       'plan.rootNotes is not a function'
     )
 
@@ -186,7 +192,7 @@ describe('useStrudelComposer', () => {
     const applyCode = vi.fn()
 
     // Act
-    await composer.run('review', '$: s("bd")', applyCode)
+    await composer.run('review', '$: s("bd")', editorOf(applyCode))
 
     // Assert
     expect(applyCode).not.toHaveBeenCalled()
@@ -199,7 +205,7 @@ describe('useStrudelComposer', () => {
     const composer = useStrudelComposer()
 
     // Act
-    await composer.run('compose', '', vi.fn())
+    await composer.run('compose', '', editorOf(vi.fn()))
 
     // Assert
     expect(composer.errorMessage).toBe(STRUDEL_AI_ERRORS.noKey)
@@ -216,10 +222,10 @@ describe('useStrudelComposer', () => {
         BASS_KNOBS
       )
     )
-    await composer.run('compose', '', applyCode)
+    await composer.run('compose', '', editorOf(applyCode))
 
     // Act
-    await composer.applyAnswer(applyCode)
+    await composer.applyAnswer(editorOf(applyCode))
 
     // Assert
     expect(applyCode).toHaveBeenCalledWith(DESIGNED.code)
@@ -238,7 +244,7 @@ describe('useStrudelComposer', () => {
     composer.request = 'a bass groove'
 
     // Act
-    await composer.run('compose', '', vi.fn())
+    await composer.run('compose', '', editorOf(vi.fn()))
 
     // Assert
     expect(mockFetch).toHaveBeenCalledTimes(1)
@@ -268,10 +274,10 @@ describe('useStrudelComposer', () => {
     composer.designInstruments = false
     composer.request = 'a bass groove'
     const applyCode = vi.fn()
-    await composer.run('compose', '', applyCode)
+    await composer.run('compose', '', editorOf(applyCode))
 
     // Act
-    await composer.applyAnswer(applyCode)
+    await composer.applyAnswer(editorOf(applyCode))
 
     // Assert
     const systemPrompt = JSON.parse(String(mockFetch.mock.calls[0]?.[1]?.body)).messages[0].content
@@ -279,5 +285,81 @@ describe('useStrudelComposer', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1)
     expect(composer.instrumentResults).toEqual([])
     expect(applyCode).toHaveBeenCalledWith(DESIGNED.code)
+  })
+
+  describe('checking the code before it reaches the editor', () => {
+    const stubAnswers = (codes: string[]) => {
+      const queue = [...codes]
+      const mockFetch = vi.fn<typeof fetch>(async () => {
+        const code = queue.shift() ?? ''
+        const content = JSON.stringify({ explanation: 'ok', code, instruments: [] })
+        return new Response(JSON.stringify({ choices: [{ message: { content } }] }))
+      })
+      vi.stubGlobal('fetch', mockFetch)
+      return mockFetch
+    }
+
+    const runWithChecker = async (codes: string[], problems: Record<string, string>) => {
+      const mockFetch = stubAnswers(codes)
+      const composer = useStrudelComposer()
+      composer.autoApply = true
+      composer.request = 'house'
+      const applyCode = vi.fn()
+      const checkCode = vi.fn(async (code: string) => problems[code] ?? '')
+      await composer.run('compose', '$: s("old")', editorOf(applyCode, checkCode))
+      return { composer, applyCode, checkCode, mockFetch }
+    }
+
+    it('applies code that passes the check without asking again', async () => {
+      // Act
+      const { applyCode, mockFetch } = await runWithChecker(['good'], {})
+
+      // Assert
+      expect(applyCode).toHaveBeenCalledWith('good')
+      expect(mockFetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('sends the failing code and its error back, then applies the repair', async () => {
+      // Act
+      const { applyCode, mockFetch, composer } = await runWithChecker(['bad', 'fixed'], {
+        bad: 'Unknown sound: bassy'
+      })
+
+      // Assert
+      const repairMessage = JSON.parse(String(mockFetch.mock.calls[1]?.[1]?.body)).messages[1]
+        .content
+      expect(repairMessage).toContain('Unknown sound: bassy')
+      expect(repairMessage).toContain('bad')
+      expect(applyCode.mock.calls).toEqual([['fixed']])
+      expect(composer.answerApplied).toBe(true)
+    })
+
+    it('stops after two repairs, leaves the editor alone and says so', async () => {
+      // Act
+      const { applyCode, mockFetch, composer } = await runWithChecker(['a', 'b', 'c'], {
+        a: 'error a',
+        b: 'error b',
+        c: 'error c'
+      })
+
+      // Assert
+      expect(mockFetch).toHaveBeenCalledTimes(3)
+      expect(applyCode).not.toHaveBeenCalled()
+      expect(composer.answerApplied).toBe(false)
+      expect(composer.errorMessage).toContain('error c')
+      expect(composer.errorMessage).toContain(STRUDEL_AI_ERRORS.checkFailed)
+    })
+
+    it('does not check a review', async () => {
+      // Arrange
+      stubOpenRouter({ explanation: 'Fine.', code: '' })
+      const checkCode = vi.fn(async () => '')
+
+      // Act
+      await useStrudelComposer().run('review', '$: s("bd")', editorOf(vi.fn(), checkCode))
+
+      // Assert
+      expect(checkCode).not.toHaveBeenCalled()
+    })
   })
 })

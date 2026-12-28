@@ -1,5 +1,7 @@
 import { ref, watch } from 'vue'
 import type { Ref } from 'vue'
+import { STRUDEL_AI_CHECK_CYCLES } from './ai/config'
+import { describeCodeProblem } from './ai/songCheck'
 import { debounce } from '../utils/lodash'
 import { STRUDEL_EXPORT_MEASURE_DELAY_MS, STRUDEL_MAX_SONG_CYCLES } from './config'
 import type {
@@ -36,6 +38,7 @@ export const useStrudelExport = (
   exportPattern: (exportOptions: StrudelExportOptions) => Promise<void>
   repetitionCycles: Ref<number | null>
   measureRepetition: () => Promise<void>
+  checkCode: (code: string) => Promise<string>
   isExportOpen: Ref<boolean>
 } => {
   const isExportOpen = ref(false)
@@ -90,6 +93,9 @@ export const useStrudelExport = (
       ? `No repeat within ${STRUDEL_MAX_SONG_CYCLES} cycles`
       : `One repetition: ${cycles} ${cycles === 1 ? 'cycle' : 'cycles'}`
 
+  const checkCode = async (code: string): Promise<string> =>
+    describeCodeProblem(await (await hooks.loadPlayback()).checkCode(code, STRUDEL_AI_CHECK_CYCLES))
+
   const measureRepetition = async (): Promise<void> => {
     exportError.value = ''
     try {
@@ -138,6 +144,7 @@ export const useStrudelExport = (
     exportPattern,
     repetitionCycles,
     measureRepetition,
+    checkCode,
     isExportOpen
   }
 }

@@ -78,6 +78,16 @@ export type StrudelLiveSong = {
   resume: () => Promise<void>
 }
 
+/** What running code silently found: why it failed, or the sounds its first cycles play. */
+export type StrudelCodeCheck = {
+  /** Empty when the code evaluated and its opening cycles could be queried. */
+  errorMessage: string
+  /** The sounds the queried notes ask for, as superdough takes them. */
+  soundValues: Record<string, unknown>[]
+  /** Every sound registered once the code was evaluated, presets included. */
+  knownSoundNames: string[]
+}
+
 export type StrudelPlayback = {
   evaluateCode: (patternCode: string) => Promise<StrudelEvaluationResult>
   stopPlayback: () => Promise<void>
@@ -115,6 +125,8 @@ export type StrudelPlayback = {
     patternCode: string,
     exportOptions: StrudelExportOptions
   ) => Promise<StrudelRenderResult>
+  /** Evaluates the code and queries its first cycles without playing it. */
+  checkCode: (patternCode: string, cycleCount: number) => Promise<StrudelCodeCheck>
   /** The distinct recordings the code's notes need, read without playing it. */
   readSongSounds: (patternCode: string) => Promise<Record<string, unknown>[]>
   /**

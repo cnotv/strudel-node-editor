@@ -66,3 +66,10 @@ export type OpenRouterModelOption = {
   label: string
   reasoning?: OpenRouterReasoning
 }
+
+/** What the Compose tab needs from the editor: to write code into it and to run code silently. */
+export type StrudelComposerEditor = {
+  applyCode: (code: string) => void
+  /** Runs the code without playing it; resolves to what went wrong, or empty when it is fine. */
+  checkCode: (code: string) => Promise<string>
+}

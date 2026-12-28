@@ -619,3 +619,10 @@ export type StrudelFlowPartSection = {
   title: string
   members: StrudelFlowNode[]
 }
+
+/** A node with its position and the size Vue Flow measured for it. */
+export interface StrudelFlowMeasuredNode {
+  id: string
+  position: { x: number; y: number }
+  dimensions: { width: number; height: number }
+}

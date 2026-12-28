@@ -26,8 +26,7 @@ import { findStrudelFlowNotesSound } from '../notationPick'
 import { canUseStrudelFlowConnection } from '../connections'
 import { separateStrudelFlowNodes } from '../layout'
 import { findStrudelFlowPartGroups } from '../partGroups'
-import { separateStrudelFlowParts } from '../partLayout'
-import { planStrudelFlowPartPanels } from '../partPanels'
+import { drawStrudelFlowParts } from '../drawParts'
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowSoloed } from '../solo'
 import type {
@@ -96,19 +95,12 @@ provide(
 const radialMenu = ref<{ open: () => void } | null>(null)
 // Shallow, so the store's own refs, such as its node list, stay refs.
 const flowStore = shallowRef<VueFlowStore | null>(null)
-// The panels follow the measured nodes, so they grow when a node opens and are left out until
-// every node of a part has a size.
-const partPanels = computed(() =>
-  planStrudelFlowPartPanels(
-    partGroups.value,
-    (flowStore.value?.getNodes.value ?? []).map((node) => ({
-      id: node.id,
-      position: node.position,
-      dimensions: node.dimensions
-    }))
-  )
-)
-const displayNodes = computed(() => [...props.nodes, ...partPanels.value])
+// A part's nodes are left out of the canvas and drawn inside its panel, and the patch keeps them.
+const drawn = computed(() => drawStrudelFlowParts(props.nodes, props.edges, partGroups.value))
+const displayNodes = computed(() => [
+  ...props.nodes.filter((node) => !drawn.value.hiddenNodeIds.includes(node.id)),
+  ...drawn.value.panels
+])
 
 const fitAfterNodesMeasured = ref(false)
 const DELETE_KEYS = ['Backspace', 'Delete']
@@ -136,32 +128,36 @@ const hasPositionChanged = (
   second: { position: StrudelFlowNodePosition }
 ): boolean => first.position.x !== second.position.x || first.position.y !== second.position.y
 
-// Parts are separated after the nodes, so a panel's header and border get room too.
+// A moved panel carries its nodes with it, since the patch positions the nodes and not the panel.
 const separateMeasuredNodes = (): void => {
-  const measured = (flowStore.value?.getNodes.value ?? []).filter(
-    (node) => node.type !== 'partPanel'
-  )
+  const measured = flowStore.value?.getNodes.value ?? []
   const separated = separateStrudelFlowNodes(measured)
-  const partMoves = separateStrudelFlowParts(
-    partGroups.value,
-    separated.map(({ id, position, dimensions }) => ({ id, position, dimensions }))
-  )
-  const settledPositions = separated.map((node) => ({
-    id: node.id,
-    position: partMoves.find((move) => move.id === node.id)?.position ?? node.position
-  }))
-  const hasMoved = settledPositions.some((settled) => {
-    const original = measured.find((node) => node.id === settled.id)
-    return original !== undefined && hasPositionChanged(settled, original)
+  const moves = separated.flatMap((node) => {
+    const original = measured.find((candidate) => candidate.id === node.id)
+    return original !== undefined && hasPositionChanged(node, original)
+      ? [
+          {
+            id: node.id,
+            x: node.position.x - original.position.x,
+            y: node.position.y - original.position.y
+          }
+        ]
+      : []
   })
-  if (hasMoved) {
+  if (moves.length > 0) {
     emit(
       'update:nodes',
       props.nodes.map((node) => {
-        const settled = settledPositions.find((moved) => moved.id === node.id)
-        return settled !== undefined && hasPositionChanged(settled, node)
-          ? { ...node, position: settled.position }
-          : node
+        const move = moves.find(
+          (candidate) =>
+            candidate.id === node.id ||
+            partGroups.value.some(
+              (group) => group.id === candidate.id && group.memberIds.includes(node.id)
+            )
+        )
+        return move === undefined
+          ? node
+          : { ...node, position: { x: node.position.x + move.x, y: node.position.y + move.y } }
       })
     )
   }
@@ -195,16 +191,18 @@ const onConnect = (connection: Connection): void => {
 
 // The panels exist only to draw the canvas, and the nodes it was not given keep their place.
 const onNodesUpdated = (nodes: StrudelFlowNodeType[]): void => {
-  const drawn = nodes.filter((node) => node.type !== 'partPanel')
+  const moved = nodes.filter((node) => node.type !== 'partPanel')
   emit(
     'update:nodes',
-    props.nodes.map((node) => drawn.find((candidate) => candidate.id === node.id) ?? node)
+    props.nodes.map((node) => moved.find((candidate) => candidate.id === node.id) ?? node)
   )
 }
 
+// The canvas draws rewired cables for a part, so only a cable it dropped is a change to the
+// patch; passing its own edges back would replace the real ones.
 const onEdgesUpdated = (edges: StrudelFlowEdge[]): void => {
   const keptIds = edges.map((edge) => edge.id)
-  const removedIds = props.edges.map((edge) => edge.id).filter((id) => !keptIds.includes(id))
+  const removedIds = drawn.value.edges.map((edge) => edge.id).filter((id) => !keptIds.includes(id))
   if (removedIds.length > 0) {
     emit(
       'update:edges',
@@ -214,6 +212,10 @@ const onEdgesUpdated = (edges: StrudelFlowEdge[]): void => {
 }
 
 const onNodeUpdated = (nodeId: string, data: StrudelFlowNodeData): void => {
+  emit('update-node', nodeId, data)
+}
+
+const onNodeUpdatedBy = (nodeId: string, data: StrudelFlowNodeData): void => {
   emit('update-node', nodeId, data)
 }
 
@@ -250,7 +252,7 @@ const openRadialMenu = (): void => {
     <VueFlow
       class="strudel-flow-editor"
       :nodes="displayNodes"
-      :edges="edges"
+      :edges="drawn.edges"
       :default-edge-options="DEFAULT_EDGE_OPTIONS"
       :delete-key-code="DELETE_KEYS"
       :edges-updatable="false"
@@ -282,7 +284,15 @@ const openRadialMenu = (): void => {
         />
       </template>
       <template #node-partPanel="panelProperties">
-        <StrudelFlowPartPanel :name="panelProperties.data.name" />
+        <StrudelFlowPartPanel
+          :group="panelProperties.data.group"
+          :members="panelProperties.data.members"
+          :sample-groups="sampleGroups ?? []"
+          :voice-groups="voiceGroups ?? []"
+          @update="onNodeUpdatedBy"
+          @remove="onNodeRemoved"
+          @show-code="emit('show-code', $event)"
+        />
       </template>
       <template #edge-strudel="edgeProperties">
         <StrudelFlowCable v-bind="edgeProperties" />

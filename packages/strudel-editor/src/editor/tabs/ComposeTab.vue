@@ -17,7 +17,12 @@ import { useStrudelComposer } from '../ai/useStrudelComposer'
 import type { StrudelComposerAction } from '../ai/types'
 
 // editorError is what the editor reported when the code last failed to run, or empty.
-const props = defineProps<{ code: string; editorError: string }>()
+const props = defineProps<{
+  code: string
+  editorError: string
+  /** Runs code without playing it and says what is wrong, or nothing when it is fine. */
+  checkCode: (code: string) => Promise<string>
+}>()
 
 const emit = defineEmits<{ apply: [code: string] }>()
 
@@ -31,11 +36,15 @@ const {
   answerApplied,
   instrumentResults,
   applying,
+  checkStatus,
   errorMessage
 } = storeToRefs(composer)
 const { apiKey } = storeToRefs(useAiSettings())
 
-const applyCode = (code: string): void => emit('apply', code)
+const editor = {
+  applyCode: (code: string): void => emit('apply', code),
+  checkCode: (code: string): Promise<string> => props.checkCode(code)
+}
 
 // Compose starts from the request alone; revising or reviewing needs code to work on.
 const canRun = (action: StrudelComposerAction): boolean =>
@@ -77,15 +86,15 @@ const instrumentRows = computed(() =>
 )
 
 const onRun = (action: StrudelComposerAction): void => {
-  void composer.run(action, props.code, applyCode)
+  void composer.run(action, props.code, editor)
 }
 
 const onApply = (): void => {
-  void composer.applyAnswer(applyCode)
+  void composer.applyAnswer(editor)
 }
 
 const onFix = (): void => {
-  void composer.run('fix', props.code, applyCode, props.editorError)
+  void composer.run('fix', props.code, editor, props.editorError)
 }
 </script>
 
@@ -158,6 +167,7 @@ const onFix = (): void => {
       Add an OpenRouter key in Settings.
     </p>
 
+    <p v-if="checkStatus" class="strudel-compose__hint" role="status">{{ checkStatus }}</p>
     <p v-if="errorMessage" class="strudel-compose__error" role="alert">{{ errorMessage }}</p>
     <section v-else-if="answer" class="strudel-compose__answer" aria-label="Answer">
       <Accordion v-if="answer.explanation || instrumentRows.length > 0">

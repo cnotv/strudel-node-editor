@@ -36,6 +36,7 @@ import type {
   StrudelEvaluationResult,
   StrudelExportFormat,
   StrudelExportOptions,
+  StrudelCodeCheck,
   StrudelPlayback,
   StrudelPlaybackHooks,
   StrudelLiveSong,
@@ -142,6 +143,32 @@ const createSongSoundReader =
   ) =>
   async (patternCode: string): Promise<Record<string, unknown>[]> =>
     readSongSoundValues(readHaps(await evaluate(patternCode), STRUDEL_MAX_SONG_CYCLES))
+
+const readRegisteredSoundNames = (audioModule: Record<string, unknown>): string[] => {
+  const soundMap = requireRecordModule(audioModule.soundMap)
+  return Object.keys(requireCallable(soundMap.get).call(soundMap) ?? {}).map((name) =>
+    name.toLowerCase()
+  )
+}
+
+const createCodeChecker =
+  (
+    evaluate: (patternCode: string) => Promise<unknown>,
+    readHaps: (pattern: unknown, cycleCount: number) => StrudelScheduledHap[],
+    audioModule: Record<string, unknown>
+  ) =>
+  async (patternCode: string, cycleCount: number): Promise<StrudelCodeCheck> => {
+    try {
+      const haps = readHaps(await evaluate(patternCode), cycleCount)
+      return {
+        errorMessage: '',
+        soundValues: readSongSoundValues(haps),
+        knownSoundNames: readRegisteredSoundNames(audioModule)
+      }
+    } catch (error) {
+      return { errorMessage: describeError(error), soundValues: [], knownSoundNames: [] }
+    }
+  }
 
 const readAudioController = (audioModule: Record<string, unknown>): unknown =>
   toCallable(audioModule.getSuperdoughAudioController)?.call(audioModule)
@@ -539,6 +566,7 @@ export const loadDefaultStrudelPlayback = async (
       latestPattern === null
         ? []
         : groupHapsIntoLanes(readOpeningHaps(latestPattern, cycleCount), latestCode),
+    checkCode: createCodeChecker(evaluateForExport, readOpeningHaps, engine.audioModule),
     readSongSounds: createSongSoundReader(evaluateForExport, readOpeningHaps),
     measureRepetition: async (patternCode: string): Promise<number | null> =>
       findPatternRepetition(

@@ -14,7 +14,7 @@ vi.mock('@strudel/webaudio', () => ({
 }))
 
 const mountComposeTab = (code: string, editorError = '') =>
-  mount(ComposeTab, { props: { code, editorError } })
+  mount(ComposeTab, { props: { code, editorError, checkCode: async () => '' } })
 
 const findButton = (wrapper: ReturnType<typeof mountComposeTab>, label: string) =>
   wrapper.findAll('button').find((button) => button.text() === label)
@@ -172,7 +172,7 @@ const mountWithAnswer = (instrumentResults: StrudelComposerInstrumentResult[]) =
   const composer = useStrudelComposer()
   composer.answer = ANSWER
   composer.instrumentResults = instrumentResults
-  return mount(ComposeTab, { props: { code: '', editorError: '' } })
+  return mount(ComposeTab, { props: { code: '', editorError: '', checkCode: async () => '' } })
 }
 
 const rowTexts = async (wrapper: ReturnType<typeof mountWithAnswer>): Promise<string[]> => {

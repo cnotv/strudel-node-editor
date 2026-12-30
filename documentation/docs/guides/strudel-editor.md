@@ -398,6 +398,8 @@ Press the **+** button on a cable's middle to put a node in it: the palette list
 
 **Line nodes up by hand.** While you drag a node, a thin rose guide appears whenever its left edge, centre or right edge is within a few units of another node's, and the same for its top, middle and bottom. Let go and the node snaps exactly onto the guide, so cards in a column or a row end up truly level. Hold Alt as you release to skip the snap and keep the node where you dropped it. Dragging several nodes at once draws no guides.
 
+**Start from a patch, and ask a node what it does.** An empty canvas, which is what Reset leaves, offers three starting patches: Beat, Bass line and Full song. Each is placed as ordinary nodes and cables, laid out in signal order and ready to edit, and you can press Space to add a node instead. Every node also has a question mark button in its header. It opens a short description of the node and, under "It writes", the code the node produces with its current settings, which changes as you turn its controls.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

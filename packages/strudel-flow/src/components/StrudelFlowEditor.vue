@@ -49,6 +49,7 @@ import {
 import { readSignalPath } from '../signalPath'
 import { readClipboardAction } from '../clipboardShortcut'
 import { pasteSnapshot, readSelectionSnapshot } from '../nodeClipboard'
+import type { StrudelFlowRack } from '../sets/types'
 import { findStrudelFlowGuides } from '../alignmentGuides'
 import { arrangeStrudelFlowNodes } from '../autoArrange'
 import { isArrangeKey } from '../arrangeShortcut'
@@ -57,6 +58,7 @@ import { readFitRequest } from '../fitShortcut'
 import { parseSavedViews, readViewRequest, withSavedView } from '../savedViews'
 import { readStorage, writeStorage } from '../storage'
 import { STRUDEL_FLOW_GRAPH_PROBLEMS } from './graphProblemsKey'
+import StrudelFlowStarterPicker from './StrudelFlowStarterPicker.vue'
 import { STRUDEL_FLOW_INSERT_INTO_CABLE } from './insertIntoCableKey'
 import { readStrudelFlowGraphProblems } from '../graphProblems'
 import {
@@ -124,6 +126,7 @@ const emit = defineEmits<{
   'add-node-after': [sourceNodeId: string, kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
   'add-node': [kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
   'save-rack': [nodeIds: string[]]
+  'add-rack': [rack: StrudelFlowRack]
   'update:beatsPerMinute': [beatsPerMinute: number]
   'update:beatsPerCycle': [beatsPerCycle: number]
 }>()
@@ -836,6 +839,7 @@ const openRadialMenu = (): void => {
         Delete
       </button>
     </div>
+    <StrudelFlowStarterPicker v-if="nodes.length === 0" @pick="emit('add-rack', $event)" />
     <div v-if="guideLines !== null" class="strudel-flow-guides" aria-hidden="true">
       <span
         v-if="guideLines.left !== null"

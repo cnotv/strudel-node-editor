@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
 import { STRUDEL_FLOW_GRAPH_PROBLEMS } from './graphProblemsKey'
+import StrudelFlowNodeHint from './StrudelFlowNodeHint.vue'
 import { Handle, Position } from '@vue-flow/core'
-import { Code2, Ellipsis, SquareCode, Trash2 } from 'lucide-vue-next'
+import { CircleHelp, Code2, Ellipsis, SquareCode, Trash2 } from 'lucide-vue-next'
 import StrudelFlowMuteSolo from './StrudelFlowMuteSolo.vue'
 import StrudelFlowNodeBody from './StrudelFlowNodeBody.vue'
 import StrudelFlowActivityLight from './StrudelFlowActivityLight.vue'
@@ -43,6 +44,7 @@ const EFFECT_CODE_INPUT = 'pattern'
 
 const isMenuOpen = ref(false)
 const isCodeVisible = ref(false)
+const isHintVisible = ref(false)
 
 const definition = computed(() => getStrudelFlowNodeDefinition(props.data))
 // A function node is named by the code it wraps, so only the other kinds take a label.
@@ -139,6 +141,17 @@ const onRemove = (): void => {
         :is-muted="isMuted"
       />
       <StrudelFlowNodeTitle :title="title" :is-renamable="isRenamable" @rename="onRename" />
+      <button
+        type="button"
+        class="strudel-flow-node__action nodrag"
+        :title="`What ${title} does`"
+        :aria-label="`What ${title} does`"
+        :aria-expanded="isHintVisible"
+        @pointerdown.stop
+        @click.stop="isHintVisible = !isHintVisible"
+      >
+        <CircleHelp aria-hidden="true" />
+      </button>
       <StrudelFlowMuteSolo
         :title="title"
         :is-muted="isMuted"
@@ -201,6 +214,11 @@ const onRemove = (): void => {
         </button>
       </div>
     </header>
+    <StrudelFlowNodeHint
+      v-if="isHintVisible"
+      :description="definition.description"
+      :code="nodeCode"
+    />
     <p v-if="problem !== null" class="strudel-flow-node__problem" role="alert">{{ problem }}</p>
     <pre v-if="isCodeVisible" class="strudel-flow-node__code nodrag">{{ nodeCode }}</pre>
     <div class="strudel-flow-node__body nodrag">

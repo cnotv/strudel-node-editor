@@ -374,6 +374,8 @@ Press the **+** button on a cable's middle to put a node in it: the palette list
 
 **Select a node to see where its sound goes.** The nodes that feed it and the nodes it feeds stay lit, with the cables between them in the accent colour, and everything else dims. Select several nodes to light all their paths at once, and click the empty canvas to bring everything back.
 
+**Duplicate, copy and paste nodes.** With the canvas focused, **Cmd or Ctrl+D** makes a copy of the selected nodes beside the originals, **Cmd or Ctrl+C** copies them and **Cmd or Ctrl+V** pastes, as often as you like, each paste a step further along. The copies keep their settings and the cables that ran between them, and cables to nodes you did not select are left behind. The new nodes end up selected, ready to drag. The keys do nothing while you type in a field.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

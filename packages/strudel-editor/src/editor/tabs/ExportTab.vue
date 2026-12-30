@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { Info, LoaderCircle, Save } from 'lucide-vue-next'
 import {
   TooltipContent,
@@ -21,8 +21,10 @@ import { Select } from '../../components/ui/select'
 import {
   EXPORT_DEFAULT_OPTIONS,
   EXPORT_FORMAT_OPTIONS,
-  EXPORT_SAMPLE_RATE_OPTIONS
+  EXPORT_SAMPLE_RATE_OPTIONS,
+  STRUDEL_EXPORT_TICK_MS
 } from '../config'
+import { estimateExport, formatBytes, formatElapsed } from '../exportEstimate'
 import type { StrudelExportOptions, StrudelExportStatus, StrudelSaveTarget } from '../types'
 
 const props = defineProps<{
@@ -30,12 +32,15 @@ const props = defineProps<{
   errorMessage: string
   /** Cycles in one repetition of the code, once measured. */
   repetitionCycles: number | null
+  /** The tempo, so the length and size of an export can be told before it renders. */
+  cyclesPerSecond: number
 }>()
 
 const emit = defineEmits<{
   export: [exportOptions: StrudelExportOptions]
   measureRepetition: []
   save: [name: string]
+  cancel: []
 }>()
 
 /** The open state lives outside, so the cycle count is only measured while it shows. */
@@ -67,6 +72,41 @@ const hasValidRange = computed(
     startCycle.value >= 0 &&
     cycleCount.value > 0
 )
+
+const exportEstimate = computed(() =>
+  estimateExport({
+    format: target.value === 'local' ? 'strudel' : target.value,
+    cycleCount: cycleCount.value,
+    cyclesPerSecond: props.cyclesPerSecond,
+    sampleRate: Number(sampleRate.value)
+  })
+)
+const estimateText = computed(() => {
+  const { audioSeconds, bytes } = exportEstimate.value
+  if (!isAudioOrMidi.value || !hasValidRange.value || audioSeconds === 0) {
+    return ''
+  }
+  const length = `${formatElapsed(audioSeconds)} of music`
+  return bytes === null ? length : `${length}, about ${formatBytes(bytes)}`
+})
+
+// Time spent rendering, since the engine reports no progress to show a share of.
+const elapsedSeconds = ref(0)
+let elapsedTimer: ReturnType<typeof setInterval> | null = null
+const stopElapsedTimer = (): void => {
+  if (elapsedTimer !== null) {
+    clearInterval(elapsedTimer)
+    elapsedTimer = null
+  }
+}
+watch(isRendering, (rendering) => {
+  stopElapsedTimer()
+  elapsedSeconds.value = 0
+  if (rendering) {
+    elapsedTimer = setInterval(() => (elapsedSeconds.value += 1), STRUDEL_EXPORT_TICK_MS)
+  }
+})
+onScopeDispose(stopElapsedTimer)
 
 const readCycle = (value: string | number): number => Math.floor(Number(value))
 const readCycleLength = (value: string | number): number => Number(value)
@@ -162,10 +202,22 @@ const onSave = (): void => {
         <Save v-else aria-hidden="true" />
       </IconButton>
     </form>
-    <p v-if="isRendering" class="strudel-export__status" role="status">
-      <LoaderCircle class="strudel-export__spinner" aria-hidden="true" />
-      Rendering...
-    </p>
+    <div v-if="isRendering" class="strudel-export__progress">
+      <p class="strudel-export__status" role="status">
+        <LoaderCircle class="strudel-export__spinner" aria-hidden="true" />
+        Rendering {{ target.toUpperCase() }}, {{ formatElapsed(elapsedSeconds) }} so far
+        <template v-if="estimateText">({{ estimateText }})</template>
+      </p>
+      <div
+        class="strudel-export__bar"
+        role="progressbar"
+        aria-label="Rendering the export"
+        aria-valuetext="Working, the time left is not known"
+      ></div>
+      <Button size="sm" variant="secondary" class="strudel-export__button" @click="emit('cancel')">
+        Cancel
+      </Button>
+    </div>
     <p v-else-if="savedName" class="strudel-export__status" role="status">
       Saved "{{ savedName }}" in this browser.
     </p>
@@ -246,6 +298,9 @@ const onSave = (): void => {
               >
                 One repetition
               </Button>
+              <p v-if="estimateText" class="strudel-export__status">
+                This export: {{ estimateText }}.
+              </p>
               <p v-if="repetitionCycles !== null" class="strudel-export__status" role="status">
                 One repetition lasts {{ repetitionCycles }}
                 {{ repetitionCycles === 1 ? 'cycle' : 'cycles' }}.
@@ -312,6 +367,42 @@ const onSave = (): void => {
 @media (prefers-reduced-motion: reduce) {
   .strudel-export__spinner {
     animation-duration: 3s;
+  }
+}
+
+.strudel-export__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.strudel-export__bar {
+  height: var(--spacing-1);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    90deg,
+    var(--color-muted) 0 40%,
+    var(--color-primary) 40% 60%,
+    var(--color-muted) 60% 100%
+  );
+  background-size: 300% 100%;
+  animation: strudel-export-slide 1.6s linear infinite;
+}
+
+@keyframes strudel-export-slide {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strudel-export__bar {
+    animation: none;
   }
 }
 

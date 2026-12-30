@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ExportTab from './ExportTab.vue'
 import { Select } from '../../components/ui/select'
 
 const mountExportTab = async (repetitionCycles: number | null) => {
   const wrapper = mount(ExportTab, {
-    props: { status: 'idle', errorMessage: '', repetitionCycles }
+    props: { status: 'idle', errorMessage: '', repetitionCycles, cyclesPerSecond: 0.5 }
   })
   await wrapper.find('.accordion__trigger').trigger('click')
   return wrapper
@@ -196,5 +196,79 @@ describe('ExportTab save button', () => {
 
     // Assert
     expect(wrapper.find('.strudel-export__spinner').exists()).toBe(false)
+  })
+})
+
+describe('ExportTab progress', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('tells the length and size of a WAV before it renders', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(4)
+
+    // Act
+    await pickFormat(wrapper, 'wav')
+
+    // Assert
+    expect(wrapper.text()).toContain('This export: 0:08 of music, about 1.5 MB')
+  })
+
+  it('gives a MIDI file a length but no size, which depends on the notes', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(4)
+
+    // Act
+    await pickFormat(wrapper, 'midi')
+
+    // Assert
+    expect(wrapper.text()).toContain('This export: 0:08 of music.')
+  })
+
+  it('shows what is rendering, the time so far and a Cancel while it renders', async () => {
+    // Arrange
+    vi.useFakeTimers()
+    const wrapper = await mountExportTab(4)
+    await pickFormat(wrapper, 'wav')
+
+    // Act
+    await wrapper.setProps({ status: 'rendering' })
+    vi.advanceTimersByTime(7000)
+    await wrapper.vm.$nextTick()
+
+    // Assert
+    expect(wrapper.get('[role="status"]').text()).toContain('Rendering WAV, 0:07 so far')
+    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuetext')).toContain('not known')
+  })
+
+  it('asks to cancel from the Cancel button', async () => {
+    // Arrange
+    const wrapper = await mountExportTab(4)
+    await pickFormat(wrapper, 'wav')
+    await wrapper.setProps({ status: 'rendering' })
+
+    // Act
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Cancel')
+      ?.trigger('click')
+
+    // Assert
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+  })
+
+  it('starts the count again for the next render', async () => {
+    // Arrange
+    vi.useFakeTimers()
+    const wrapper = await mountExportTab(4)
+    await pickFormat(wrapper, 'wav')
+    await wrapper.setProps({ status: 'rendering' })
+    vi.advanceTimersByTime(5000)
+    await wrapper.setProps({ status: 'done' })
+
+    // Act
+    await wrapper.setProps({ status: 'rendering' })
+
+    // Assert
+    expect(wrapper.get('[role="status"]').text()).toContain('0:00 so far')
   })
 })

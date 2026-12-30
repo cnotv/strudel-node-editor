@@ -179,6 +179,7 @@ const {
   exportStatus,
   exportError,
   exportPattern,
+  cancelExport,
   repetitionCycles,
   measureRepetition,
   checkCode,
@@ -1299,6 +1300,8 @@ onBeforeUnmount(() => {
           :status="exportStatus"
           :error-message="exportError"
           :repetition-cycles="repetitionCycles"
+          :cycles-per-second="cyclesPerSecond"
+          @cancel="cancelExport"
           @export="exportPattern"
           @measure-repetition="measureRepetition"
           @save="onSavePattern"

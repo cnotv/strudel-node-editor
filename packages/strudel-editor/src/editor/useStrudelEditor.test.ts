@@ -1636,7 +1636,7 @@ describe('useStrudelEditor transcription', () => {
       // Assert
       const render = format === 'midi' ? playback.renderToMidi : playback.renderToWav
       const otherRender = format === 'midi' ? playback.renderToWav : playback.renderToMidi
-      expect(render).toHaveBeenCalledWith(patternCode.value, exportOptions)
+      expect(render).toHaveBeenCalledWith(patternCode.value, exportOptions, expect.any(AbortSignal))
       expect(otherRender).not.toHaveBeenCalled()
       expect(exportStatus.value).toBe(status)
       expect(exportError.value).toBe(error)

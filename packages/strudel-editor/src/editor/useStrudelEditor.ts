@@ -124,6 +124,7 @@ type StrudelEditorState = StrudelTranscriptionState & {
   exportError: Ref<string>
   /** Renders the code on screen offline and downloads it as a WAV or MIDI file. */
   exportPattern: (exportOptions: StrudelExportOptions) => Promise<void>
+  cancelExport: () => void
   /** Cycles in one repetition of the code, once measured for the export tab. */
   repetitionCycles: Ref<number | null>
   measureRepetition: () => Promise<void>

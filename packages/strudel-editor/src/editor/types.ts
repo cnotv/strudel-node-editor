@@ -108,12 +108,14 @@ export type StrudelPlayback = {
   /** Renders the cycles offline and downloads them as a WAV file. */
   renderToWav: (
     patternCode: string,
-    exportOptions: StrudelExportOptions
+    exportOptions: StrudelExportOptions,
+    signal?: AbortSignal
   ) => Promise<StrudelEvaluationResult>
   /** Renders the cycles offline and downloads them as an MP3 file. */
   renderToMp3: (
     patternCode: string,
-    exportOptions: StrudelExportOptions
+    exportOptions: StrudelExportOptions,
+    signal?: AbortSignal
   ) => Promise<StrudelEvaluationResult>
   /** Renders the cycles offline and returns the WAV file instead of downloading it. */
   renderToWavBytes: (
@@ -137,7 +139,8 @@ export type StrudelPlayback = {
   /** Downloads the notes that start inside the cycles as a standard MIDI file. */
   renderToMidi: (
     patternCode: string,
-    exportOptions: StrudelExportOptions
+    exportOptions: StrudelExportOptions,
+    signal?: AbortSignal
   ) => Promise<StrudelEvaluationResult>
 }
 

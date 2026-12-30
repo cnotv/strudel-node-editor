@@ -124,12 +124,14 @@ const props = defineProps<{
   codeFontOffset: number
   isCodeWrapping: boolean
   isHighlightingSteps: boolean
+  isReviewingEdits: boolean
 }>()
 
 const emit = defineEmits<{
   changeFont: [change: 'larger' | 'smaller' | 'reset']
   toggleWrap: []
   toggleStepHighlight: []
+  toggleReviewEdits: []
 }>()
 
 const theme = ref<StrudelThemeChoice>(readStoredTheme(readStorage(STRUDEL_THEME_STORAGE_KEY)))
@@ -347,6 +349,10 @@ const fontSizeLabel = computed(() =>
           @change="emit('toggleStepHighlight')"
         />
         Box the steps that are playing
+      </label>
+      <label class="strudel-settings__checkbox">
+        <input type="checkbox" :checked="isReviewingEdits" @change="emit('toggleReviewEdits')" />
+        Review Compose and hint edits before they land
       </label>
     </section>
 

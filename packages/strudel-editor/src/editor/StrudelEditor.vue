@@ -51,6 +51,8 @@ import { useSectionMarkers } from './useSectionMarkers'
 import { readCodeFontKeyAction } from './codeAppearance'
 import { buildEditorPaletteCommands } from './editorPaletteCommands'
 import ShortcutSheet from './ShortcutSheet.vue'
+import ReviewChangeDialog from './ReviewChangeDialog.vue'
+import { usePendingChange } from './usePendingChange'
 import { ELECTRO_TUNES } from './songs'
 import { useCodeAppearance, useStepHighlight } from './useCodeAppearance'
 import { applyTheme, readStoredTheme } from './themeSetting'
@@ -414,10 +416,25 @@ const flowErrorMessage = computed(() =>
   editorMode.value === 'flow' ? flowCompilation.value.errorMessage : null
 )
 
+const {
+  pendingChange,
+  isReviewingEdits,
+  toggleReviewingEdits,
+  proposeChange,
+  applyPendingChange,
+  discardPendingChange
+} = usePendingChange(() => patternCode.value, updatePatternCode)
+
+const reviewedHintTitle = ref('Hint')
 const { musicStyles, pickedStyleId, styleDetection, hints, pickStyle, applyHint } = useStrudelHints(
   patternCode,
-  updatePatternCode
+  (nextCode) => proposeChange(reviewedHintTitle.value, nextCode)
 )
+
+const onHintApplied = (hintId: string): void => {
+  reviewedHintTitle.value = hints.value.find((hint) => hint.id === hintId)?.title ?? 'Hint'
+  applyHint(hintId)
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -1305,7 +1322,7 @@ onBeforeUnmount(() => {
             :detection="styleDetection"
             :hints="hints"
             @pick="pickStyle"
-            @apply="applyHint"
+            @apply="onHintApplied"
           />
           <template v-else-if="activeTab === 'songs'">
             <PatternLibrary
@@ -1345,7 +1362,7 @@ onBeforeUnmount(() => {
             :check-code="checkCode"
             :fix-request-id="fixRequestId"
             @fix-started="fixRequestId = 0"
-            @apply="updatePatternCode"
+            @apply="(code) => proposeChange('Edit from Compose', code)"
           />
           <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />
           <BassTab
@@ -1376,9 +1393,11 @@ onBeforeUnmount(() => {
             :code-font-offset="codeFontOffset"
             :is-code-wrapping="isCodeWrapping"
             :is-highlighting-steps="isHighlightingSteps"
+            :is-reviewing-edits="isReviewingEdits"
             @change-font="changeCodeFont"
             @toggle-wrap="toggleCodeWrap"
             @toggle-step-highlight="toggleStepHighlight"
+            @toggle-review-edits="toggleReviewingEdits"
           />
         </div>
         <ExportTab
@@ -1430,6 +1449,12 @@ onBeforeUnmount(() => {
       </section>
     </aside>
     <StrudelFlowCommandPalette />
+    <ReviewChangeDialog
+      v-if="pendingChange !== null"
+      :change="pendingChange"
+      @apply="applyPendingChange"
+      @discard="discardPendingChange"
+    />
     <ShortcutSheet v-if="isShortcutSheetOpen" @close="isShortcutSheetOpen = false" />
     <ToastStack />
   </div>

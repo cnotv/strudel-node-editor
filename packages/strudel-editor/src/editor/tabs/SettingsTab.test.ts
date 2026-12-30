@@ -30,7 +30,13 @@ const mountSettings = (
   props: Partial<InstanceType<typeof SettingsTab>['$props']> = {}
 ): ReturnType<typeof mount> =>
   mount(SettingsTab, {
-    props: { codeFontOffset: 0, isCodeWrapping: true, isHighlightingSteps: true, ...props }
+    props: {
+      codeFontOffset: 0,
+      isCodeWrapping: true,
+      isHighlightingSteps: true,
+      isReviewingEdits: true,
+      ...props
+    }
   })
 
 const readSelectValues = (wrapper: ReturnType<typeof mountSettings>): string[] => {
@@ -253,5 +259,18 @@ describe('SettingsTab search and theme', () => {
     expect(wrapper.get('section[aria-label="Audio"]').attributes('style')).toContain(
       'display: none'
     )
+  })
+
+  it('flips the review of edits from the Editor section', async () => {
+    // Arrange
+    const wrapper = mountSettings({ isReviewingEdits: false })
+
+    // Act
+    const checkbox = wrapper.findAll('input[type="checkbox"]')[2]
+    await checkbox.trigger('change')
+
+    // Assert
+    expect((checkbox.element as HTMLInputElement).checked).toBe(false)
+    expect(wrapper.emitted('toggleReviewEdits')).toHaveLength(1)
   })
 })

@@ -893,3 +893,9 @@ While a song plays, the code boxes each mini-notation step that is sounding, so 
 The Outline panel in the left rail lists every pattern in the song: each `$:` line and each `name:` line that starts at the left edge, with its line number. A plain `$:` is shown by the start of its code. Click a pattern to select its first line in the editor, and press the speaker button to mute it. Muting puts an underscore in front of the line (`_$:`), which Strudel plays as silence, so the song stays ordinary code you can read and undo. A pattern runs to the next blank line, pattern or statement such as `const`, so a stack over many lines counts as one.
 
 The code editor also has fold arrows in the gutter beside the line numbers. A pattern of more than one line folds down to its `$:` line, and Ctrl+Shift+[ and Ctrl+Shift+] fold and unfold at the cursor. Patterns are folded by the same rule as the outline.
+
+## Reviewing an edit before it lands
+
+When Compose rewrites the song, or you press Add, Mute or Remove on a hint, the code does not change straight away. A dialog shows the old and new code side by side, with removed lines in rose, added lines in mint and a count of the lines touched. Apply writes the edit, which you can still undo. Discard, Escape or a click outside leaves the code as it was. An edit that changes nothing writes at once and shows no dialog.
+
+Under Settings, Editor, "Review Compose and hint edits before they land" turns the dialog off, so edits are written as soon as they are made. The choice is remembered under `strudel-editor-review-edits`. Compose's own "apply automatically" option still works, but the review comes first while it is on.

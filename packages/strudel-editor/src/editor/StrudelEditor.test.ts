@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import ComposeTab from './tabs/ComposeTab.vue'
 import StrudelEditor from './StrudelEditor.vue'
 import ExportTab from './tabs/ExportTab.vue'
 import PatternLibrary from './tabs/PatternLibrary.vue'
@@ -616,6 +617,95 @@ describe('StrudelEditor view', () => {
       // Assert
       expect(muted).toBe('$: s("bd*4")\n_$: s("hh*8")')
       expect(codeField.element.value).toBe('$: s("bd*4")\n$: s("hh*8")')
+    })
+  })
+
+  describe('reviewing an edit before it lands', () => {
+    const startFromBareKick = '$: s("bd*4")'
+
+    const openHintsWithKick = async () => {
+      const wrapper = await mountEditorView()
+      const codeField = wrapper.get<HTMLTextAreaElement>('.fake-strudel-code')
+      await codeField.setValue(startFromBareKick)
+      await openDrawer(wrapper, 'Hints')
+      return { wrapper, codeField }
+    }
+
+    const pressFirstHint = async (wrapper: Awaited<ReturnType<typeof mountEditorView>>) => {
+      const hintButton = wrapper
+        .findAll('.strudel-hints button')
+        .find((button) => ['Add', 'Mute', 'Remove'].includes(button.text()))
+      await hintButton?.trigger('click')
+    }
+
+    beforeEach(() => localStorage.clear())
+
+    it('shows a hint as a diff and leaves the code alone until Apply', async () => {
+      // Arrange
+      const { wrapper, codeField } = await openHintsWithKick()
+
+      // Act
+      await pressFirstHint(wrapper)
+      const codeWhileReviewing = codeField.element.value
+      const dialogShown = wrapper.find('[role="dialog"][aria-label^="Review"]').exists()
+      await wrapper
+        .findAll('.review-change button')
+        .find((button) => button.text() === 'Apply')
+        ?.trigger('click')
+
+      // Assert
+      expect(dialogShown).toBe(true)
+      expect(codeWhileReviewing).toBe(startFromBareKick)
+      expect(codeField.element.value).not.toBe(startFromBareKick)
+      expect(wrapper.find('.review-change').exists()).toBe(false)
+    })
+
+    it('keeps the code as it was after Discard', async () => {
+      // Arrange
+      const { wrapper, codeField } = await openHintsWithKick()
+      await pressFirstHint(wrapper)
+
+      // Act
+      await wrapper
+        .findAll('.review-change button')
+        .find((button) => button.text() === 'Discard')
+        ?.trigger('click')
+
+      // Assert
+      expect(codeField.element.value).toBe(startFromBareKick)
+      expect(wrapper.find('.review-change').exists()).toBe(false)
+    })
+
+    it('shows what Compose wrote as a diff before it replaces the code', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      const codeField = wrapper.get<HTMLTextAreaElement>('.fake-strudel-code')
+      await codeField.setValue(startFromBareKick)
+      await openDrawer(wrapper, 'Compose')
+
+      // Act
+      wrapper.findComponent(ComposeTab).vm.$emit('apply', '$: s("bd*4")\n$: s("hh*8")')
+      await nextTick()
+
+      // Assert
+      expect(wrapper.get('[role="dialog"]').attributes('aria-label')).toBe(
+        'Review Edit from Compose'
+      )
+      expect(wrapper.get('[role="status"]').text()).toBe('1 added, 0 removed')
+      expect(codeField.element.value).toBe(startFromBareKick)
+    })
+
+    it('applies a hint at once once review is switched off in Settings', async () => {
+      // Arrange
+      localStorage.setItem('strudel-editor-review-edits', 'off')
+      const { wrapper, codeField } = await openHintsWithKick()
+
+      // Act
+      await pressFirstHint(wrapper)
+
+      // Assert
+      expect(wrapper.find('.review-change').exists()).toBe(false)
+      expect(codeField.element.value).not.toBe(startFromBareKick)
     })
   })
 

@@ -18,6 +18,7 @@ import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import MachineBuilderDialog from '../sets/MachineBuilderDialog.vue'
 import { downloadTextFile, readTextFile } from '../sets/setFiles'
+import { useToasts } from '../useToasts'
 import { userSets } from '../sets/userSets'
 
 const emit = defineEmits<{
@@ -28,6 +29,7 @@ const emit = defineEmits<{
 const searchQuery = ref('')
 const builderDraft = ref<MachineDraft | null>(null)
 const builderErrors = ref<string[]>([])
+const { showToast } = useToasts()
 const importStatus = ref<{ ok: boolean; message: string } | null>(null)
 const importInput = ref<HTMLInputElement | null>(null)
 
@@ -106,6 +108,9 @@ const importFile = async (event: Event): Promise<void> => {
         message: `Imported ${result.machineCount} machine${result.machineCount === 1 ? '' : 's'} and ${result.rackCount} rack${result.rackCount === 1 ? '' : 's'}.`
       }
     : { ok: false, message: result.error }
+  if (result.ok) {
+    showToast({ message: importStatus.value?.message ?? 'Set imported' })
+  }
   input.value = ''
 }
 </script>

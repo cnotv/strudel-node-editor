@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { BUILT_IN_MACHINES, createStrudelFlowMachineData } from '@webgamekit/strudel-flow'
 import SetsTab from './SetsTab.vue'
 import { userSets } from '../sets/userSets'
+import { useToasts } from '../useToasts'
 
 describe('SetsTab', () => {
   it('lists every built-in machine with its description', () => {
@@ -159,5 +160,22 @@ describe('SetsTab', () => {
       // Assert
       expect(wrapper.get('[role="alert"]').text()).toContain('not a Strudel set file')
     })
+  })
+
+  it('toasts a successful import so it shows outside the Sets panel too', async () => {
+    // Arrange
+    vi.spyOn(userSets, 'importSets').mockReturnValue({ ok: true, machineCount: 2, rackCount: 1 })
+    const wrapper = mount(SetsTab)
+    const input = wrapper.get('input[type="file"]')
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['{}'], 'set.json', { type: 'application/json' })]
+    })
+
+    // Act
+    await input.trigger('change')
+    await vi.waitFor(() => expect(useToasts().toasts.value).toHaveLength(1))
+
+    // Assert
+    expect(useToasts().toasts.value[0].message).toBe('Imported 2 machines and 1 rack.')
   })
 })

@@ -200,6 +200,14 @@ dot and **Edited**, with a **Save** button beside it.
 
 The name is hidden on narrow screens, where the Songs panel does the same job.
 
+### Notices
+
+A short notice appears at the bottom right when a save, an export or a set import finishes, and
+fades after five seconds. A save that creates a new entry has an **Undo** button that removes it
+again; a save that replaced an older one of the same name only informs, because the code on screen
+is what was saved (Undo and Redo in the top bar still step back through edits). A failed export
+shows its error the same way.
+
 ## The code editor
 
 The editor fills the left side of the screen at full height and scrolls on its own; the

@@ -2564,3 +2564,7 @@
 .strudel-flow-palette__empty {
   padding: var(--spacing-3);
 }
+
+.strudel-flow-editor-shell:focus-visible {
+  outline: none;
+}

@@ -4,6 +4,7 @@ import type { PaletteCommand, PaletteCommandSource } from './types'
 // One palette serves the whole app, so a surface adds commands here instead of building its own.
 const sources = ref<{ token: symbol; read: PaletteCommandSource }[]>([])
 const isOpen = ref(false)
+const initialQuery = ref('')
 
 const allCommands = computed<PaletteCommand[]>(() =>
   sources.value.flatMap((source) => source.read())
@@ -25,24 +26,28 @@ export const registerPaletteCommands = (read: PaletteCommandSource): (() => void
 
 /**
  * The shared palette's state: every registered command and whether it is open.
- * @returns the command list and the controls to open, close and toggle the palette
+ * @returns the command list and the controls to open (optionally with a starting search), close and toggle the palette
  */
 export const usePaletteRegistry = (): {
   commands: ComputedRef<PaletteCommand[]>
   isOpen: typeof isOpen
-  open: () => void
+  initialQuery: typeof initialQuery
+  open: (query?: string) => void
   close: () => void
   toggle: () => void
 } => ({
   commands: allCommands,
   isOpen,
-  open: () => {
+  initialQuery,
+  open: (query = '') => {
+    initialQuery.value = query
     isOpen.value = true
   },
   close: () => {
     isOpen.value = false
   },
   toggle: () => {
+    initialQuery.value = ''
     isOpen.value = !isOpen.value
   }
 })

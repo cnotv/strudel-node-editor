@@ -17,7 +17,7 @@ const emptyConfig: RemoteDatabaseConfig = {
   provider: 'indexeddb',
   url: '',
   authToken: '',
-  namespace: 'strudel'
+  namespace: ''
 }
 
 /**

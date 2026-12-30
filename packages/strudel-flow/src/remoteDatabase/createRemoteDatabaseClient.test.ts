@@ -66,4 +66,25 @@ describe('createRemoteDatabaseClient', () => {
       'Database request failed (500)'
     )
   })
+
+  it.each([
+    { provider: 'firebase', url: 'https://demo.firebaseio.com/strudel.json?auth=secret' },
+    { provider: 'rest', url: 'https://demo.firebaseio.com/strudel' },
+    {
+      provider: 'supabase',
+      url: 'https://demo.firebaseio.com/rest/v1/strudel_entries?namespace=eq.strudel&select=key,value'
+    }
+  ] as const)(
+    'falls back to a default namespace for $provider when it is empty',
+    async ({ provider, url }) => {
+      const fetchMock = vi.fn().mockResolvedValue(respond(null))
+
+      await createRemoteDatabaseClient(
+        { ...baseConfig, provider, namespace: '  ' },
+        fetchMock
+      ).readAll()
+
+      expect(fetchMock.mock.calls[0][0]).toBe(url)
+    }
+  )
 })

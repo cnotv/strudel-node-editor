@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createIndexedDatabaseClient as createIndexedDatabaseClient } from './createIndexedDatabaseClient'
+import { createRemoteDatabaseClient } from './createRemoteDatabaseClient'
+import { createIndexedDatabaseClient } from './createIndexedDatabaseClient'
 
 describe('createIndexedDatabaseClient', () => {
   beforeEach(() => {
@@ -34,5 +35,14 @@ describe('createIndexedDatabaseClient', () => {
       'IndexedDB is not available in this browser.'
     )
     Object.defineProperty(globalThis, 'indexedDB', { value: original, configurable: true })
+  })
+
+  it('uses the default namespace when none is given', async () => {
+    const config = { provider: 'indexeddb', url: '', authToken: '', namespace: '' } as const
+
+    await createRemoteDatabaseClient(config).write('strudel-a', '1')
+
+    expect(await createIndexedDatabaseClient('strudel').readAll()).toEqual({ 'strudel-a': '1' })
+    indexedDB.deleteDatabase('strudel-strudel')
   })
 })

@@ -38,6 +38,9 @@ browser. Local storage stays the source the editor reads; the database is a copy
 Cloudflare KV, PocketBase, Appwrite and similar can sit behind the REST endpoint today; a native
 provider is one function in `createRemoteDatabaseClient.ts`.
 
+The namespace is optional for every provider. It keeps several sets of data apart in one database,
+and when left empty it is `strudel`.
+
 ## Move data between local storage and the database
 
 Local storage always stays a store next to the database, so both hold your data. Two buttons

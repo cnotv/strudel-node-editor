@@ -189,7 +189,7 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
       <Input
         v-model="databaseConfig.namespace"
         autocomplete="off"
-        placeholder="Namespace"
+        placeholder="Namespace (optional)"
         aria-label="Database namespace"
       />
       <Input

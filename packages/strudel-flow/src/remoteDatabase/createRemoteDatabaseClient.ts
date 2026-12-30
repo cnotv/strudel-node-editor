@@ -6,6 +6,9 @@ const encodeFirebaseKey = (key: string): string => encodeURIComponent(key).repla
 
 const decodeFirebaseKey = (key: string): string => decodeURIComponent(key)
 
+// A person who leaves the namespace empty still gets one, since every provider keys on it.
+const DEFAULT_NAMESPACE = 'strudel'
+
 const trimTrailingSlash = (url: string): string => url.replace(/\/+$/, '')
 
 const assertOk = (response: Response): Response => {
@@ -115,18 +118,21 @@ const createSupabaseClient = (
 
 /**
  * Builds the client for the chosen database provider.
- * @param config The provider, address, token and namespace the person entered.
+ * @param config The provider, address, token and namespace the person entered; an empty
+ * namespace becomes `strudel`.
  * @param request The fetch implementation, replaceable in tests.
  * @returns A client that reads every entry and writes or removes one.
  */
 export const createRemoteDatabaseClient = (
   config: RemoteDatabaseConfig,
   request: FetchFunction = (input, init) => fetch(input, init)
-): RemoteDatabaseClient =>
-  config.provider === 'indexeddb'
-    ? createIndexedDatabaseClient(config.namespace)
-    : config.provider === 'firebase'
-      ? createFirebaseClient(config, request)
-      : config.provider === 'supabase'
-        ? createSupabaseClient(config, request)
-        : createRestClient(config, request)
+): RemoteDatabaseClient => {
+  const withNamespace = { ...config, namespace: config.namespace.trim() || DEFAULT_NAMESPACE }
+  return withNamespace.provider === 'indexeddb'
+    ? createIndexedDatabaseClient(withNamespace.namespace)
+    : withNamespace.provider === 'firebase'
+      ? createFirebaseClient(withNamespace, request)
+      : withNamespace.provider === 'supabase'
+        ? createSupabaseClient(withNamespace, request)
+        : createRestClient(withNamespace, request)
+}

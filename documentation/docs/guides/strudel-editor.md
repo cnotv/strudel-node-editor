@@ -210,6 +210,25 @@ again; a save that replaced an older one of the same name only informs, because 
 is what was saved (Undo and Redo in the top bar still step back through edits). A failed export
 shows its error the same way.
 
+## Keyboard shortcuts
+
+Press `?` anywhere outside a text field to see the list. Letter keys and Space are commands only
+when focus is not in a text field (the code editor included), on the node canvas, which keeps its
+own keys, or, for Space, on a button.
+
+| Keys               | Does                                                    |
+| ------------------ | ------------------------------------------------------- |
+| Space              | Play or pause                                           |
+| `.`                | Stop and rewind (Ctrl+. also works inside a text field) |
+| `L`                | Turn Loop on or off                                     |
+| Cmd or Ctrl + S    | Save the song under its name, from anywhere             |
+| Cmd or Ctrl + Z    | Undo (add Shift to redo)                                |
+| Alt + 1 to Alt + 9 | Open the rail panels from the top, again to close       |
+| Cmd or Ctrl + K    | Open the command palette                                |
+| `?`                | Show or hide the list                                   |
+
+Each rail button's tooltip shows its Alt number.
+
 ## The code editor
 
 The editor fills the left side of the screen at full height and scrolls on its own; the

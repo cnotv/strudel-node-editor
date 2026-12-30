@@ -39,7 +39,9 @@ import IconButton from '../components/IconButton.vue'
 import { useCodeHistory } from './useCodeHistory'
 import TransportControls from '../components/TransportControls.vue'
 import SongTitle from './SongTitle.vue'
+import ShortcutSheet from './ShortcutSheet.vue'
 import ToastStack from './ToastStack.vue'
+import { readShortcutAction } from './shortcuts'
 import { useToasts } from './useToasts'
 import { toSavedPatternId } from './savedPatterns'
 import { Button } from '../components/ui/button'
@@ -74,6 +76,8 @@ import { previewStrudelSound } from './strudelPlayback'
 import type {
   StrudelEditorMode,
   StrudelExample,
+  StrudelShortcutAction,
+  StrudelShortcutFocus,
   StrudelSourceRange,
   StrudelTabId,
   StrudelTimelineLane
@@ -571,8 +575,61 @@ const onUndoRedoKeydown = (event: KeyboardEvent): void => {
   ;(key === 'y' || event.shiftKey ? redo : undo)()
 }
 
+const isShortcutSheetOpen = ref(false)
+
+const readShortcutFocus = (event: KeyboardEvent): StrudelShortcutFocus => {
+  const target = event.target instanceof HTMLElement ? event.target : null
+  return {
+    isTyping: isTypingInField(event),
+    isOnCanvas: target?.closest('.vue-flow') != null,
+    isOnControl: target?.closest('button, a[href], summary, [role="button"]') != null
+  }
+}
+
+const runShortcutAction = (action: StrudelShortcutAction): void => {
+  if (action.type === 'toggleShortcuts') {
+    isShortcutSheetOpen.value = !isShortcutSheetOpen.value
+    return
+  }
+  if (isShortcutSheetOpen.value) {
+    return
+  }
+  const actions: Record<
+    Exclude<StrudelShortcutAction['type'], 'toggleShortcuts' | 'openPanel'>,
+    () => void
+  > = {
+    playPause: () => (editorStatus.value === 'playing' ? onPauseRequested() : onPlayRequested()),
+    stop: onStopRequested,
+    toggleLoop: () => {
+      loopEnabled.value = !loopEnabled.value
+    },
+    save: () =>
+      currentSong.value === null ? setActiveTab('songs') : onSaveCurrentSong(currentSong.value.name)
+  }
+  if (action.type === 'openPanel') {
+    const tool = visibleTools[action.panelNumber - 1]
+    if (tool !== undefined) {
+      toggleDrawer(tool.id)
+    }
+    return
+  }
+  actions[action.type]()
+}
+
+const onShortcutKeydown = (event: KeyboardEvent): void => {
+  if (event.defaultPrevented) {
+    return
+  }
+  const action = readShortcutAction(event, readShortcutFocus(event))
+  if (action !== null) {
+    event.preventDefault()
+    runShortcutAction(action)
+  }
+}
+
 const onWindowKeydown = (event: KeyboardEvent): void => {
   onUndoRedoKeydown(event)
+  onShortcutKeydown(event)
   if (event.defaultPrevented || !(event.ctrlKey || event.altKey) || event.key !== '.') {
     return
   }
@@ -859,7 +916,7 @@ onBeforeUnmount(() => {
             'icon-btn--active': activeTab === tool.id,
             'strudel-editor__tool--wide-only': 'wideOnly' in tool
           }"
-          :title="tool.label"
+          :title="toolIndex < 9 ? `${tool.label} (Alt+${toolIndex + 1})` : tool.label"
           :aria-label="tool.label"
           :aria-pressed="activeTab === tool.id"
           @click="toggleDrawer(tool.id)"
@@ -1153,6 +1210,7 @@ onBeforeUnmount(() => {
         <ConsoleTab :log-entries="logEntries" @clear="clearLogEntries" />
       </section>
     </aside>
+    <ShortcutSheet v-if="isShortcutSheetOpen" @close="isShortcutSheetOpen = false" />
     <ToastStack />
   </div>
 </template>

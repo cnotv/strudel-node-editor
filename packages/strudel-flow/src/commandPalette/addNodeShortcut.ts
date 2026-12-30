@@ -1,8 +1,4 @@
-const TYPING_TAGS = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A']
-
-const isTypingTarget = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement &&
-  (TYPING_TAGS.includes(target.tagName) || target.isContentEditable)
+import { isTypingTarget } from '../shortcutTarget'
 
 /**
  * Whether a key press on the canvas should open the add-node picker. Space is left alone while

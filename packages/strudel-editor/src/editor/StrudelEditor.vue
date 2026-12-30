@@ -97,6 +97,7 @@ import StrudelCodeEditor from './StrudelCodeEditor.vue'
 import ExportTab from './tabs/ExportTab.vue'
 import ConsoleTab from './tabs/ConsoleTab.vue'
 import SettingsTab from './tabs/SettingsTab.vue'
+import { useRemoteDatabase } from './useRemoteDatabase'
 import StrudelTimeline from './timeline/StrudelTimeline.vue'
 import { attachLaneControls } from './timeline/laneControls'
 import { pickDefinitionRange } from './timeline/pickDefinitionRange'
@@ -471,6 +472,7 @@ const onDeleteSavedPattern = (savedPatternId: string): void => {
 }
 
 onMounted(loadAddress)
+onMounted(() => void useRemoteDatabase().connectSaved())
 
 const onPlayRequested = (): void => {
   if (flowErrorMessage.value !== null) {

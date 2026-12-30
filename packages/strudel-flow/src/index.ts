@@ -1,6 +1,7 @@
 export * from './types'
 export * from './config'
 export * from './storage'
+export * from './remoteDatabase'
 export * from './readStoredValue'
 export * from './chords'
 export * from './callArguments'

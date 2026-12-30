@@ -1,0 +1,31 @@
+---
+title: Connect a database
+---
+
+# Connect a database
+
+The editor keeps everything in the browser's local storage. In Settings, under Database, you can
+also connect a database of your own, so songs, instruments and settings follow you to another
+browser. Local storage stays the source the editor reads; the database is a copy.
+
+## Providers
+
+- **Firebase Realtime Database.** Enter the database URL (`https://<name>.firebaseio.com`), a
+  namespace and, if the rules need one, a database secret or ID token. Entries are written to
+  `<namespace>/<key>.json`.
+- **REST JSON endpoint.** Any server that answers `GET <url>/<namespace>` with an object of text
+  values and accepts `PUT` and `DELETE` on `<url>/<namespace>/<key>`. The token is sent as a
+  bearer header.
+
+Supabase, Cloudflare KV, PocketBase and similar can sit behind the REST endpoint today; a native
+provider is one function in `createRemoteDatabaseClient.ts`.
+
+## What is copied
+
+On connect the two sides are merged and local values win, so connecting never overwrites your
+work: entries only the database has are copied here (reload to use them) and entries only this
+browser has are copied there. After that every write is mirrored. The OpenRouter key and the
+connection itself are never copied. A failed write is dropped, so a database outage never blocks
+the editor.
+
+The access token is kept in local storage on this device, so use a token scoped to one namespace.

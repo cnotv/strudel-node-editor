@@ -114,3 +114,83 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
     </div>
   </div>
 </template>
+
+<style>
+.strudel-flow-palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12%;
+  background: color-mix(
+    in srgb,
+    var(--sf-card-foreground, var(--color-foreground)) 18%,
+    transparent
+  );
+}
+
+.strudel-flow-palette {
+  display: flex;
+  flex-direction: column;
+  width: min(32rem, 92%);
+  max-height: 24rem;
+  overflow: hidden;
+  border: 1px solid var(--sf-border, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--sf-card, var(--color-background));
+  color: var(--sf-card-foreground, var(--color-foreground));
+  font-size: var(--font-size-base);
+  box-shadow: var(--sf-shadow, var(--shadow-lg));
+}
+
+.strudel-flow-palette__field {
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 0;
+  border-bottom: 1px solid var(--sf-border, var(--color-border));
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.strudel-flow-palette__results {
+  margin: 0;
+  padding: var(--spacing-1);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.strudel-flow-palette__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.strudel-flow-palette__item--active {
+  background: var(--sf-accent-soft, var(--color-muted));
+}
+
+.strudel-flow-palette__title {
+  font-weight: 600;
+}
+
+.strudel-flow-palette__detail,
+.strudel-flow-palette__group,
+.strudel-flow-palette__empty {
+  color: var(--sf-muted-foreground, var(--color-muted-foreground));
+  font-size: var(--font-size-sm);
+}
+
+.strudel-flow-palette__group {
+  margin-left: auto;
+}
+
+.strudel-flow-palette__empty {
+  padding: var(--spacing-3);
+}
+</style>

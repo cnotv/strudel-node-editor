@@ -122,6 +122,7 @@ is never added to generative-art.
 - [ ] A change to a node or instrument has a test in `packages/strudel-flow` or `packages/strudel-editor/src/editor`
 - [ ] A sound change was checked muted, never through the speakers, with `scripts/strudel-check.mjs`; its spectrogram image, as proof, and report are in the PR body
 - [ ] Every artifact the issue named exists, not just the ones forced by a deletion
+- [ ] Every requirement in the request, including each option, provider or variant it lists or implies, has its own test (a mock or fake server where a live service is needed) and is described in `documentation/docs/getting-started.md` or a guide it links to; re-read the request line by line against the diff before marking the pull request ready
 
 ## Scoped rules
 

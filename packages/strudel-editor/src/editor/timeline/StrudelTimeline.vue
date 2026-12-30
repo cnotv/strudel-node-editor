@@ -8,7 +8,9 @@ import {
   Lock,
   ScanEye,
   LoaderCircle,
-  Timer
+  Repeat2,
+  Timer,
+  X
 } from 'lucide-vue-next'
 import { StrudelFlowMuteSolo } from '@webgamekit/strudel-flow'
 import { Slider } from '../../components/ui/slider'
@@ -21,7 +23,13 @@ import {
   STRUDEL_TIMELINE_PROGRESSION_OPTIONS,
   STRUDEL_TIMELINE_SEEK_STEP
 } from '../config'
-import type { StrudelSourceRange, StrudelTimelineLane, StrudelTimelineProgression } from '../types'
+import type {
+  StrudelLoopRegion,
+  StrudelSourceRange,
+  StrudelTimelineLane,
+  StrudelTimelineProgression
+} from '../types'
+import { describeLoopRegion, loopRegionFromDrag } from './loopRegion'
 import { useTouchSeek } from './useTouchSeek'
 
 const props = defineProps<{
@@ -35,12 +43,15 @@ const props = defineProps<{
   /** Beats in one cycle, so the readout can say which step the playhead is on. */
   stepsPerCycle: number
   isPlaying: boolean
+  /** The stretch that loops by itself, or null when the whole song loops. */
+  loopRegion?: StrudelLoopRegion | null
   /** True while the sounds load after Play, so the button shows progress instead of a dead click. */
   isLoading?: boolean
 }>()
 
 const emit = defineEmits<{
   seek: [cycle: number]
+  setLoopRegion: [region: StrudelLoopRegion | null]
   play: []
   selectNote: [ranges: StrudelSourceRange[], laneName: string]
   selectLane: [ranges: StrudelSourceRange[], laneName: string]
@@ -199,6 +210,52 @@ const onSliderMoved = (values: number[] | undefined): void => {
   }
 }
 
+// Dragging picks the loop while this is on, over the whole track, so it cannot also seek.
+const isPickingLoop = ref(false)
+const draftLoopRegion = ref<StrudelLoopRegion | null>(null)
+let loopDragStartFraction = 0
+
+const readTrackFraction = (event: PointerEvent): number => {
+  const track = trackElement.value
+  const bounds = track?.getBoundingClientRect()
+  return bounds === undefined || bounds.width === 0
+    ? 0
+    : (event.clientX - bounds.left) / bounds.width
+}
+
+const onLoopPointerDown = (event: PointerEvent): void => {
+  loopDragStartFraction = readTrackFraction(event)
+  draftLoopRegion.value = loopRegionFromDrag(
+    loopDragStartFraction,
+    loopDragStartFraction,
+    props.timelineBars
+  )
+  ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+}
+
+const onLoopPointerMove = (event: PointerEvent): void => {
+  if (draftLoopRegion.value !== null) {
+    draftLoopRegion.value = loopRegionFromDrag(
+      loopDragStartFraction,
+      readTrackFraction(event),
+      props.timelineBars
+    )
+  }
+}
+
+const onLoopPointerUp = (): void => {
+  if (draftLoopRegion.value !== null) {
+    emit('setLoopRegion', draftLoopRegion.value)
+  }
+  draftLoopRegion.value = null
+  isPickingLoop.value = false
+}
+
+const shownLoopRegion = computed(() => draftLoopRegion.value ?? props.loopRegion ?? null)
+const loopRegionLabel = computed(() =>
+  props.loopRegion ? describeLoopRegion(props.loopRegion) : ''
+)
+
 const touchSeek = useTouchSeek(
   trackElement,
   () => props.timelineBars,
@@ -259,6 +316,25 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
           <component :is="progressionIcons[progression]" aria-hidden="true" />
         </template>
       </Select>
+      <Toggle
+        v-model="isPickingLoop"
+        size="sm"
+        title="Loop a section: drag across the timeline"
+        aria-label="Loop a section"
+      >
+        <Repeat2 aria-hidden="true" />
+      </Toggle>
+      <button
+        v-if="loopRegion"
+        type="button"
+        class="strudel-timeline__region-chip"
+        :title="`Looping ${loopRegionLabel}; click to loop the whole song`"
+        :aria-label="`Looping ${loopRegionLabel}, clear`"
+        @click="emit('setLoopRegion', null)"
+      >
+        {{ loopRegionLabel }}
+        <X aria-hidden="true" />
+      </button>
       <p class="strudel-timeline__readout">
         <span class="strudel-timeline__reading">
           <span title="Cycle" role="img" aria-label="Cycle"><Disc3 aria-hidden="true" /></span>
@@ -356,6 +432,24 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
               @update:model-value="onSliderMoved"
             />
           </div>
+          <div
+            v-if="shownLoopRegion"
+            class="strudel-timeline__region"
+            aria-hidden="true"
+            :style="{
+              left: `${(shownLoopRegion.start / timelineBars) * 100}%`,
+              width: `${((shownLoopRegion.end - shownLoopRegion.start) / timelineBars) * 100}%`
+            }"
+          ></div>
+          <div
+            v-if="isPickingLoop"
+            class="strudel-timeline__loop-picker"
+            data-testid="loop-picker"
+            @pointerdown.stop.prevent="onLoopPointerDown"
+            @pointermove.stop="onLoopPointerMove"
+            @pointerup.stop="onLoopPointerUp"
+            @pointercancel.stop="onLoopPointerUp"
+          ></div>
           <p v-if="showLanes && isLoading" class="strudel-timeline__lanes-loading" role="status">
             <LoaderCircle class="strudel-timeline__spinner" aria-hidden="true" />
             Reading the pattern
@@ -400,6 +494,41 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-2);
+}
+
+.strudel-timeline__region {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  border-inline: var(--spacing-px) solid var(--color-primary);
+}
+
+.strudel-timeline__loop-picker {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.strudel-timeline__region-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: 0 var(--spacing-2);
+  border: var(--spacing-px) solid var(--color-primary);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-foreground);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.strudel-timeline__region-chip svg {
+  width: var(--spacing-3);
+  height: var(--spacing-3);
 }
 
 .strudel-timeline__spinner {

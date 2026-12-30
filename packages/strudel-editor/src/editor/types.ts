@@ -868,3 +868,9 @@ export type StrudelRailBadge = {
 }
 
 export type StrudelRailBadges = Partial<Record<StrudelTabId, StrudelRailBadge>>
+
+/** A stretch of the song that loops on its own, in whole bars; the end is exclusive. */
+export type StrudelLoopRegion = {
+  start: number
+  end: number
+}

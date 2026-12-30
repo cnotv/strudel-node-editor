@@ -1,7 +1,13 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { DEFAULT_CPS, STRUDEL_MAX_SONG_CYCLES } from '../config'
-import type { StrudelEditorStatus, StrudelPlayback, StrudelTimelineLane } from '../types'
+import type {
+  StrudelEditorStatus,
+  StrudelLoopRegion,
+  StrudelPlayback,
+  StrudelTimelineLane
+} from '../types'
+import { keepRegionWithin, regionJumpTarget } from './loopRegion'
 
 type StrudelTimelineHooks = {
   editorStatus: Ref<StrudelEditorStatus>
@@ -26,6 +32,10 @@ type StrudelTimelineState = {
   cyclesPerSecond: Ref<number>
   /** Whether playback wraps at the end of the song; off plays it once, then ends. */
   loopEnabled: Ref<boolean>
+  /** The stretch that loops by itself while looping is on, or null to loop the whole song. */
+  loopRegion: Ref<StrudelLoopRegion | null>
+  /** Loops only this stretch of the song, or the whole song again for null. */
+  setLoopRegion: (region: StrudelLoopRegion | null) => void
   /** Bars the played pattern takes to repeat, or null when it does not within the limit. */
   loopBars: Ref<number | null>
   /** False until a pattern has played, since only an evaluated pattern can be measured. */
@@ -61,6 +71,7 @@ export const useStrudelTimeline = (hooks: StrudelTimelineHooks): StrudelTimeline
   const cyclesPerSecond = ref(DEFAULT_CPS)
   const loopEnabled = ref(true)
   const loopBars = ref<number | null>(null)
+  const loopRegion = ref<StrudelLoopRegion | null>(null)
   const loopMeasured = ref(false)
   const lanes = ref<StrudelTimelineLane[]>([])
   const timelineBars = computed(() => loopBars.value ?? STRUDEL_MAX_SONG_CYCLES)
@@ -97,12 +108,26 @@ export const useStrudelTimeline = (hooks: StrudelTimelineHooks): StrudelTimeline
     }
   }
 
+  // Only a looping song is held to its region; with looping off the song plays through once.
+  const keepPlayingInsideRegion = (cycle: number): void => {
+    const region = loopRegion.value
+    if (region === null || !loopEnabled.value) {
+      return
+    }
+    const target = regionJumpTarget(region, wrapIntoTimeline(cycle))
+    if (target !== null) {
+      previousCycle = null
+      hooks.getPlayback()?.seekToCycle(target)
+    }
+  }
+
   const followPlayback = (): void => {
     const position = hooks.getPlayback()?.readPosition()
     if (position !== undefined) {
       playheadCycle.value = placeOnTimeline(position.cycle)
       cyclesPerSecond.value = position.cyclesPerSecond
       reportSongEndOnce(position.cycle)
+      keepPlayingInsideRegion(position.cycle)
     }
     frameHandle = requestFrame(followPlayback)
   }
@@ -140,6 +165,18 @@ export const useStrudelTimeline = (hooks: StrudelTimelineHooks): StrudelTimeline
     }
   }
 
+  const setLoopRegion = (region: StrudelLoopRegion | null): void => {
+    loopRegion.value = keepRegionWithin(region, timelineBars.value)
+    if (loopRegion.value !== null) {
+      seekToCycle(loopRegion.value.start)
+    }
+  }
+
+  // A shorter song after a code change can leave the region past its end.
+  watch(timelineBars, (bars) => {
+    loopRegion.value = keepRegionWithin(loopRegion.value, bars)
+  })
+
   const measurePlayedPattern = (): void => {
     const playback = hooks.getPlayback()
     if (playback === null) {
@@ -164,6 +201,8 @@ export const useStrudelTimeline = (hooks: StrudelTimelineHooks): StrudelTimeline
     playheadCycle,
     cyclesPerSecond,
     loopEnabled,
+    loopRegion,
+    setLoopRegion,
     loopBars,
     loopMeasured,
     lanes,

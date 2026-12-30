@@ -45,7 +45,12 @@ const SEARCH_ROWS = 1000
 export const getStrudelFlowNodeSize = (kind: StrudelFlowNodeKind): NodeSize =>
   NODE_SIZES[kind] ?? DEFAULT_NODE_SIZE
 
-const sizeOf = (node: StrudelFlowNode): NodeSize => {
+/**
+ * The size a node is laid out with: what the canvas measured, or its kind's expected size.
+ * @param node - the node
+ * @returns its width and height
+ */
+export const readStrudelFlowNodeSize = (node: StrudelFlowNode): NodeSize => {
   const fallback = getStrudelFlowNodeSize(node.data.kind)
   return {
     width: node.dimensions?.width ?? fallback.width,
@@ -69,7 +74,10 @@ const overlaps = (
  * @returns true when their boxes, padded by the gap, intersect
  */
 export const doStrudelFlowNodesOverlap = (left: StrudelFlowNode, right: StrudelFlowNode): boolean =>
-  overlaps({ ...left.position, ...sizeOf(left) }, { ...right.position, ...sizeOf(right) })
+  overlaps(
+    { ...left.position, ...readStrudelFlowNodeSize(left) },
+    { ...right.position, ...readStrudelFlowNodeSize(right) }
+  )
 
 /**
  * Finds the first free slot for a new node on the two-column canvas. Existing nodes keep
@@ -85,7 +93,8 @@ export const findStrudelFlowNodePosition = (
   const size = getStrudelFlowNodeSize(kind)
   const isFree = (position: StrudelFlowNodePosition): boolean =>
     nodes.every(
-      (node) => !overlaps({ ...position, ...size }, { ...node.position, ...sizeOf(node) })
+      (node) =>
+        !overlaps({ ...position, ...size }, { ...node.position, ...readStrudelFlowNodeSize(node) })
     )
   const candidates = Array.from({ length: SEARCH_ROWS }, (_, row) =>
     Array.from({ length: STRUDEL_FLOW_NODE_COLUMNS }, (_, column) => ({
@@ -96,8 +105,10 @@ export const findStrudelFlowNodePosition = (
   return candidates.find(isFree) ?? { x: STRUDEL_FLOW_NODE_START_X, y: STRUDEL_FLOW_NODE_START_Y }
 }
 
-const bottomOf = (node: StrudelFlowNode): number => node.position.y + sizeOf(node).height
-const rightOf = (node: StrudelFlowNode): number => node.position.x + sizeOf(node).width
+const bottomOf = (node: StrudelFlowNode): number =>
+  node.position.y + readStrudelFlowNodeSize(node).height
+const rightOf = (node: StrudelFlowNode): number =>
+  node.position.x + readStrudelFlowNodeSize(node).width
 
 // Clears the blocker by the shorter of two moves: down under it, or right of it. A node stacked
 // in a column goes down; a neighbour in the same row of the chain goes right.

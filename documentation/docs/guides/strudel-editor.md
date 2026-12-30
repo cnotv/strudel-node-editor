@@ -394,6 +394,8 @@ Press the **+** button on a cable's middle to put a node in it: the palette list
 
 **See what is wrong where it is wrong.** When the patch cannot sound, the node or cable at fault is marked on the canvas with the reason, instead of leaving you to find it in a banner. A cable that feeds an instrument is drawn dashed in rose with "An instrument cannot take an input", and the instrument it enters shows the same. Every node in a loop is outlined with "An effect cannot feed back into itself", and a combiner such as stack with nothing wired into it says nothing feeds it. The marks clear as soon as you fix the graph.
 
+**Arrange the patch.** The last button in the canvas controls, or Shift+A, tidies every node into the order the sound travels: instruments on the left, and each effect in the column after the one that feeds it. Separate chains are stacked one under the other, nodes in a column keep their top to bottom order, and the view then fits the result. Arranging twice changes nothing the second time. It ignores the key while you type in a field.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

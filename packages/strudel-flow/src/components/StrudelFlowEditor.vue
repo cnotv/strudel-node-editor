@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
-import { Controls } from '@vue-flow/controls'
+import { ControlButton, Controls } from '@vue-flow/controls'
+import { LayoutDashboard } from 'lucide-vue-next'
 import { MiniMap } from '@vue-flow/minimap'
 import { VueFlow } from '@vue-flow/core'
 import type { Connection, OnConnectStartParams, VueFlowStore } from '@vue-flow/core'
@@ -42,6 +43,8 @@ import {
 import { readSignalPath } from '../signalPath'
 import { readClipboardAction } from '../clipboardShortcut'
 import { pasteSnapshot, readSelectionSnapshot } from '../nodeClipboard'
+import { arrangeStrudelFlowNodes } from '../autoArrange'
+import { isArrangeKey } from '../arrangeShortcut'
 import { isAuditionKey, planAuditionEnd, planAuditionStart } from '../audition'
 import { readFitRequest } from '../fitShortcut'
 import { parseSavedViews, readViewRequest, withSavedView } from '../savedViews'
@@ -324,6 +327,16 @@ const fitNodes = (nodeIds: string[]): void => {
   })
 }
 
+const arrangeAll = (): void => {
+  const measured = flowStore.value?.getNodes.value ?? []
+  const sized = props.nodes.map((node) => ({
+    ...node,
+    dimensions: measured.find(({ id }) => id === node.id)?.dimensions ?? node.dimensions
+  }))
+  emit('update:nodes', arrangeStrudelFlowNodes(sized, props.edges))
+  void nextTick(() => fitNodes([]))
+}
+
 const savedViews = ref<StrudelFlowSavedViews>(
   parseSavedViews(readStorage(STRUDEL_FLOW_VIEWS_STORAGE_KEY))
 )
@@ -426,8 +439,16 @@ const applyViewShortcut = (event: KeyboardEvent): void => {
   }
 }
 
+const applyHeldKeyShortcut = (event: KeyboardEvent): boolean => {
+  if (isArrangeKey(event)) {
+    arrangeAll()
+    return true
+  }
+  return isAuditionKey(event) && startAudition()
+}
+
 const onShellKeydown = (event: KeyboardEvent): void => {
-  if (isAuditionKey(event) && startAudition()) {
+  if (applyHeldKeyShortcut(event)) {
     event.preventDefault()
     return
   }
@@ -666,7 +687,16 @@ const openRadialMenu = (): void => {
       @pane-ready="onPaneReady"
       @nodes-initialized="onNodesInitialized"
     >
-      <Controls />
+      <Controls>
+        <ControlButton
+          class="strudel-flow-arrange"
+          title="Arrange nodes in signal order (Shift+A)"
+          aria-label="Arrange nodes in signal order"
+          @click="arrangeAll"
+        >
+          <LayoutDashboard aria-hidden="true" />
+        </ControlButton>
+      </Controls>
       <MiniMap
         class="strudel-flow-minimap"
         pannable

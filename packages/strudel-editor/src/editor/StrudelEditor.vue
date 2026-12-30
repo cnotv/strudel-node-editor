@@ -50,6 +50,7 @@ import { buildEditorPaletteCommands } from './editorPaletteCommands'
 import ShortcutSheet from './ShortcutSheet.vue'
 import { ELECTRO_TUNES } from './songs'
 import { useCodeAppearance } from './useCodeAppearance'
+import { applyTheme, readStoredTheme } from './themeSetting'
 import { readRailBadges } from './railBadges'
 import { describeDiagnostics } from './diagnosticsMessage'
 import ToastStack from './ToastStack.vue'
@@ -68,8 +69,10 @@ import {
   STRUDEL_OFFICIAL_DOCUMENTATION_URL,
   STRUDEL_ENGINE_URL,
   STRUDEL_LICENSE,
-  STRUDEL_REPOSITORY_URL
+  STRUDEL_REPOSITORY_URL,
+  STRUDEL_THEME_STORAGE_KEY
 } from './config'
+import { readStorage } from '../utils/storage'
 import {
   findStrudelFlowNodeCode,
   findStrudelFlowPlayingNodeIds,
@@ -617,6 +620,8 @@ const onUndoRedoKeydown = (event: KeyboardEvent): void => {
 
 const { codeFontOffset, isCodeWrapping, changeCodeFont, toggleCodeWrap, codeAppearanceStyle } =
   useCodeAppearance()
+
+applyTheme(document.documentElement, readStoredTheme(readStorage(STRUDEL_THEME_STORAGE_KEY)))
 
 const isShortcutSheetOpen = ref(false)
 
@@ -1324,7 +1329,13 @@ onBeforeUnmount(() => {
             @add-node="onFlowAddNode"
             @reset="onFlowReset"
           />
-          <SettingsTab v-else />
+          <SettingsTab
+            v-else
+            :code-font-offset="codeFontOffset"
+            :is-code-wrapping="isCodeWrapping"
+            @change-font="changeCodeFont"
+            @toggle-wrap="toggleCodeWrap"
+          />
         </div>
         <ExportTab
           v-if="activeTab === 'songs'"

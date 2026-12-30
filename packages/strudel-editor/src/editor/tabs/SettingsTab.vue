@@ -12,7 +12,16 @@ import {
 import { loadOpenRouterModels } from '../ai/openRouterModels'
 import { useAiSettings } from '../ai/useAiSettings'
 import { useRemoteDatabase } from '../useRemoteDatabase'
+import { matchSettingsSections } from '../settingsSearch'
+import { applyTheme, readStoredTheme } from '../themeSetting'
+import {
+  STRUDEL_SETTINGS_SECTIONS,
+  STRUDEL_THEME_OPTIONS,
+  STRUDEL_THEME_STORAGE_KEY
+} from '../config'
+import { readStorage, writeStorage } from '../../utils/storage'
 import type { OpenRouterModelOption } from '../ai/types'
+import type { StrudelSettingsSectionId, StrudelThemeChoice } from '../types'
 
 const aiSettings = useAiSettings()
 const { apiKey, composeModel, soundModel } = storeToRefs(aiSettings)
@@ -110,26 +119,51 @@ onMounted(() => {
   void loadModels()
 })
 
-const theme = ref<'light' | 'dark'>('dark')
-const panelPosition = ref<'bottom' | 'right'>('bottom')
-const autoStart = ref(false)
-const showLineNumbers = ref(true)
-const enableAutoComplete = ref(true)
+const props = defineProps<{
+  /** How many pixels the code text is above or below its default size. */
+  codeFontOffset: number
+  isCodeWrapping: boolean
+}>()
 
-const themes: { value: 'light' | 'dark'; label: string }[] = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'light', label: 'Light' }
-]
+const emit = defineEmits<{
+  changeFont: [change: 'larger' | 'smaller' | 'reset']
+  toggleWrap: []
+}>()
 
-const positions: { value: 'bottom' | 'right'; label: string }[] = [
-  { value: 'bottom', label: 'Bottom' },
-  { value: 'right', label: 'Right' }
-]
+const theme = ref<StrudelThemeChoice>(readStoredTheme(readStorage(STRUDEL_THEME_STORAGE_KEY)))
+
+const onThemePicked = (choice: StrudelThemeChoice): void => {
+  theme.value = choice
+  applyTheme(document.documentElement, choice)
+  writeStorage(STRUDEL_THEME_STORAGE_KEY, choice)
+}
+
+const searchText = ref('')
+const visibleSections = computed(() =>
+  matchSettingsSections(STRUDEL_SETTINGS_SECTIONS, searchText.value)
+)
+const isSectionVisible = (sectionId: StrudelSettingsSectionId): boolean =>
+  visibleSections.value.includes(sectionId)
+
+const fontSizeLabel = computed(() =>
+  props.codeFontOffset === 0
+    ? 'Default size'
+    : `${props.codeFontOffset > 0 ? '+' : ''}${props.codeFontOffset} px`
+)
 </script>
 
 <template>
   <div class="strudel-settings">
-    <section class="strudel-settings__field" aria-label="AI">
+    <Input
+      v-model="searchText"
+      autocomplete="off"
+      placeholder="Search settings..."
+      aria-label="Search settings"
+    />
+    <p v-if="visibleSections.length === 0" class="strudel-settings__hint" role="status">
+      No setting matches "{{ searchText.trim() }}".
+    </p>
+    <section v-show="isSectionVisible('ai')" class="strudel-settings__field" aria-label="AI">
       <h3 class="strudel-settings__label">AI</h3>
       <Input
         v-model="apiKey"
@@ -171,7 +205,11 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
       </p>
     </section>
 
-    <section class="strudel-settings__field" aria-label="Database">
+    <section
+      v-show="isSectionVisible('database')"
+      class="strudel-settings__field"
+      aria-label="Database"
+    >
       <h3 class="strudel-settings__label">Database</h3>
       <p class="strudel-settings__hint">
         Optional. Everything is kept in this browser's local storage; connect IndexedDB in this
@@ -251,68 +289,64 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
       </p>
     </section>
 
-    <div class="strudel-settings__field">
-      <label class="strudel-settings__label">Theme</label>
-      <div class="strudel-settings__options">
+    <section
+      v-show="isSectionVisible('appearance')"
+      class="strudel-settings__field"
+      aria-label="Appearance"
+    >
+      <h3 class="strudel-settings__label">Appearance</h3>
+      <div class="strudel-settings__options" role="group" aria-label="Theme">
         <button
-          v-for="option in themes"
+          v-for="option in STRUDEL_THEME_OPTIONS"
           :key="option.value"
           class="strudel-settings__option"
           :class="{ 'strudel-settings__option--active': theme === option.value }"
           type="button"
-          @click="theme = option.value"
+          :aria-pressed="theme === option.value"
+          @click="onThemePicked(option.value)"
         >
           {{ option.label }}
         </button>
       </div>
-    </div>
+      <p class="strudel-settings__hint">System follows the device's light or dark setting.</p>
+    </section>
 
-    <div class="strudel-settings__field">
-      <label class="strudel-settings__label">Panel position</label>
-      <div class="strudel-settings__options">
-        <button
-          v-for="option in positions"
-          :key="option.value"
-          class="strudel-settings__option"
-          :class="{ 'strudel-settings__option--active': panelPosition === option.value }"
-          type="button"
-          @click="panelPosition = option.value"
+    <section
+      v-show="isSectionVisible('editor')"
+      class="strudel-settings__field"
+      aria-label="Editor"
+    >
+      <h3 class="strudel-settings__label">Editor</h3>
+      <div class="strudel-settings__actions">
+        <Button variant="outline" size="sm" @click="emit('changeFont', 'smaller')">
+          Smaller text
+        </Button>
+        <Button variant="outline" size="sm" @click="emit('changeFont', 'larger')">
+          Larger text
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="codeFontOffset === 0"
+          @click="emit('changeFont', 'reset')"
         >
-          {{ option.label }}
-        </button>
+          Reset
+        </Button>
       </div>
-    </div>
+      <p class="strudel-settings__hint" role="status">{{ fontSizeLabel }}</p>
+      <label class="strudel-settings__checkbox">
+        <input type="checkbox" :checked="isCodeWrapping" @change="emit('toggleWrap')" />
+        Wrap long lines
+      </label>
+    </section>
 
-    <div class="strudel-settings__field">
-      <label class="strudel-settings__label">Playback</label>
-      <div class="strudel-settings__checkboxes">
-        <label class="strudel-settings__checkbox">
-          <input v-model="autoStart" type="checkbox" />
-          Auto-start pattern on change
-        </label>
-      </div>
-    </div>
-
-    <div class="strudel-settings__field">
-      <label class="strudel-settings__label">Editor</label>
-      <div class="strudel-settings__checkboxes">
-        <label class="strudel-settings__checkbox">
-          <input v-model="showLineNumbers" type="checkbox" />
-          Show line numbers
-        </label>
-        <label class="strudel-settings__checkbox">
-          <input v-model="enableAutoComplete" type="checkbox" />
-          Enable auto-complete
-        </label>
-      </div>
-    </div>
-
-    <div class="strudel-settings__field">
-      <label class="strudel-settings__label">Audio</label>
+    <section v-show="isSectionVisible('audio')" class="strudel-settings__field" aria-label="Audio">
+      <h3 class="strudel-settings__label">Audio</h3>
       <p class="strudel-settings__hint">
-        Audio device and engine target settings are managed by the browser and Strudel engine.
+        Audio device and engine target settings are managed by the browser and Strudel engine. The
+        volume is the slider in the top bar.
       </p>
-    </div>
+    </section>
   </div>
 </template>
 

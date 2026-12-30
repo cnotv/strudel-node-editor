@@ -1817,3 +1817,24 @@ export const STRUDEL_TEMPO_BANDS = [
 
 /** The Songs style picker's value for no style filter; the picker cannot hold an empty value. */
 export const STRUDEL_ANY_STYLE = 'any'
+
+export const STRUDEL_THEME_STORAGE_KEY = 'strudel-editor-theme'
+export const STRUDEL_THEME_OPTIONS = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' }
+] as const
+
+/** What the Settings search matches besides a section's title. */
+export const STRUDEL_SETTINGS_SECTIONS = [
+  { id: 'ai', title: 'AI', keywords: 'openrouter key api model compose sound tone assistant' },
+  {
+    id: 'database',
+    title: 'Database',
+    keywords:
+      'firebase supabase rest indexeddb sync backup copy namespace export import saved data storage'
+  },
+  { id: 'appearance', title: 'Appearance', keywords: 'theme dark light system colour color mode' },
+  { id: 'editor', title: 'Editor', keywords: 'code text size font zoom wrap long lines' },
+  { id: 'audio', title: 'Audio', keywords: 'sound device output engine volume' }
+] as const

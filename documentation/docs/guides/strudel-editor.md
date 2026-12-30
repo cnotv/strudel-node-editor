@@ -61,7 +61,15 @@ flow tab:
   switch that level off and on, the search field keeps only lines containing the text, **Copy**
   copies the lines on show, and **Clear** empties the log.
 - **compose**: write, revise or review the code with an AI model (below)
-- **settings**: theme, panel position, and the OpenRouter key and models the AI features use
+- **settings**: a search field over five sections. **AI** holds the OpenRouter key and models, **Database**
+  the optional copy of your saved data, **Appearance** the theme, **Editor** the code text size and
+  line wrapping, and **Audio** a note on where the sound is set. Typing narrows the sections to those
+  whose title or keywords hold every word typed ("dark theme" finds Appearance, "firebase" finds
+  Database), says so when none does, and a section hidden by the search keeps what was typed in it.
+  The theme is **System**, **Light** or **Dark**: System follows the device, the others set it
+  for the editor and are kept in this browser. The text size and wrapping here are the same ones as
+  the toolbar's above the code. Earlier versions showed a panel position, auto-start and line number
+  and auto-complete controls that did nothing; they are gone rather than kept as dead switches.
 - **functions**: search every documented Strudel function and add it as a node (below)
 
 ![The sounds tab grouped by drum machine: under Roland TR909 and Sakata DPM48, sounds named Bass drum, Clap, Closed hi-hat and the rest, each with its code name and variation count](/img/strudel-editor/sounds-tab.webp)

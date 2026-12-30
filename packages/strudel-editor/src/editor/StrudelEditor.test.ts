@@ -472,6 +472,21 @@ describe('StrudelEditor view', () => {
     })
   })
 
+  describe('settings', () => {
+    it('shares the text size between the toolbar and Settings', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await openDrawer(wrapper, 'Settings')
+
+      // Act
+      await wrapper.get('button[aria-label="Larger text"]').trigger('click')
+      await flushPromises()
+
+      // Assert
+      expect(wrapper.find('.strudel-settings').text()).toContain('+1 px')
+    })
+  })
+
   describe('song switcher', () => {
     const readSongName = (wrapper: Awaited<ReturnType<typeof mountEditorView>>): string =>
       wrapper.get('.song-title__name').text()

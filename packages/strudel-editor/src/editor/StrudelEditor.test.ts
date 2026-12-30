@@ -414,6 +414,64 @@ describe('StrudelEditor view', () => {
     })
   })
 
+  describe('code appearance', () => {
+    beforeEach(() => localStorage.clear())
+
+    it('grows the code text from the toolbar', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+
+      // Act
+      await wrapper.get('button[aria-label="Larger text"]').trigger('click')
+
+      // Assert
+      expect(wrapper.get('.strudel-editor__code-editor').attributes('style')).toContain(
+        'calc(var(--font-size-md) + 1px)'
+      )
+    })
+
+    it('stops wrapping long lines from the toolbar', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+
+      // Act
+      await wrapper.get('button[aria-label="Stop wrapping long lines"]').trigger('click')
+
+      // Assert
+      expect(wrapper.get('.strudel-editor__code-editor').attributes('style')).toContain(
+        '--strudel-code-white-space: pre'
+      )
+      expect(wrapper.find('button[aria-label="Wrap long lines"]').attributes('aria-pressed')).toBe(
+        'false'
+      )
+    })
+
+    it('changes the size with Ctrl plus = only while the code has focus', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      const press = (target: Element): void => {
+        target.dispatchEvent(
+          new KeyboardEvent('keydown', { key: '=', ctrlKey: true, bubbles: true, cancelable: true })
+        )
+      }
+
+      // Act
+      press(document.body)
+      await nextTick()
+      const sizeAfterOutside = wrapper.get('.strudel-editor__code-editor').attributes('style')
+      const insideEditor = document.createElement('div')
+      insideEditor.className = 'cm-editor'
+      document.body.append(insideEditor)
+      press(insideEditor)
+      await nextTick()
+      insideEditor.remove()
+
+      // Assert
+      expect(sizeAfterOutside).not.toContain('+ 1px')
+      expect(wrapper.get('.strudel-editor__code-editor').attributes('style')).toContain('+ 1px')
+    })
+  })
+
   describe('command palette', () => {
     // The palette is one shared state for the app, so a test starts it closed.
     beforeEach(() => usePaletteRegistry().close())

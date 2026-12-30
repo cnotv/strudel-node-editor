@@ -71,9 +71,19 @@ const buildExtensions = (
   EditorView.lineWrapping,
   EditorView.contentAttributes.of({ 'aria-label': options.ariaLabel }),
   // Above the strudel.cc theme, so the visuals canvas behind the editor stays visible.
-  Prec.highest(EditorView.theme({ '&': { backgroundColor: 'transparent' } })),
+  Prec.highest(
+    EditorView.theme({
+      '&': { backgroundColor: 'transparent' },
+      // The wrap toggle changes these variables on the host, so no extension is reconfigured.
+      '.cm-content.cm-lineWrapping': {
+        whiteSpace: 'var(--strudel-code-white-space, break-spaces)',
+        overflowWrap: 'var(--strudel-code-overflow-wrap, anywhere)',
+        flexShrink: 'var(--strudel-code-flex-shrink, 1)'
+      }
+    })
+  ),
   EditorView.theme({
-    '&': { height: '100%', fontSize: 'var(--font-size-md)' },
+    '&': { height: '100%', fontSize: 'var(--strudel-code-font-size, var(--font-size-md))' },
     '.cm-scroller': { fontFamily: 'var(--font-mono)' },
     // App.vue pins every canvas full-size and absolute for the 3D views, which would lift
     // the inline pianoroll and scope out of their rows and over the code.

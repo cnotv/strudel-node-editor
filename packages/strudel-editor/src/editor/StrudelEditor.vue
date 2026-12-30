@@ -11,6 +11,8 @@ import {
 } from 'vue'
 import {
   Blocks,
+  AArrowDown,
+  AArrowUp,
   Braces,
   Cable,
   CircleHelp,
@@ -28,6 +30,7 @@ import {
   Settings,
   Sparkles,
   Terminal,
+  TextWrap,
   Redo2,
   Undo2,
   Upload,
@@ -39,9 +42,11 @@ import IconButton from '../components/IconButton.vue'
 import { useCodeHistory } from './useCodeHistory'
 import TransportControls from '../components/TransportControls.vue'
 import SongTitle from './SongTitle.vue'
+import { readCodeFontKeyAction } from './codeAppearance'
 import { buildEditorPaletteCommands } from './editorPaletteCommands'
 import ShortcutSheet from './ShortcutSheet.vue'
 import { ELECTRO_TUNES } from './songs'
+import { useCodeAppearance } from './useCodeAppearance'
 import ToastStack from './ToastStack.vue'
 import { readShortcutAction } from './shortcuts'
 import { useToasts } from './useToasts'
@@ -579,6 +584,9 @@ const onUndoRedoKeydown = (event: KeyboardEvent): void => {
   ;(key === 'y' || event.shiftKey ? redo : undo)()
 }
 
+const { codeFontOffset, isCodeWrapping, changeCodeFont, toggleCodeWrap, codeAppearanceStyle } =
+  useCodeAppearance()
+
 const isShortcutSheetOpen = ref(false)
 
 const readShortcutFocus = (event: KeyboardEvent): StrudelShortcutFocus => {
@@ -640,10 +648,24 @@ const disposePaletteCommands = registerPaletteCommands(() =>
 )
 onBeforeUnmount(disposePaletteCommands)
 
+// Text size keys belong to the code only while it has focus; elsewhere they stay the browser's zoom.
+const onCodeFontKeydown = (event: KeyboardEvent): void => {
+  const fontAction = readCodeFontKeyAction(event)
+  if (
+    fontAction !== null &&
+    event.target instanceof HTMLElement &&
+    event.target.closest('.cm-editor')
+  ) {
+    event.preventDefault()
+    changeCodeFont(fontAction)
+  }
+}
+
 const onShortcutKeydown = (event: KeyboardEvent): void => {
   if (event.defaultPrevented) {
     return
   }
+  onCodeFontKeydown(event)
   const action = readShortcutAction(event, readShortcutFocus(event))
   if (action !== null) {
     event.preventDefault()
@@ -979,6 +1001,35 @@ onBeforeUnmount(() => {
         <IconButton
           size="md"
           variant="ghost"
+          title="Smaller text"
+          aria-label="Smaller text"
+          @click="changeCodeFont('smaller')"
+        >
+          <AArrowDown aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          size="md"
+          variant="ghost"
+          title="Larger text"
+          aria-label="Larger text"
+          @click="changeCodeFont('larger')"
+        >
+          <AArrowUp aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          size="md"
+          variant="ghost"
+          :active="isCodeWrapping"
+          :title="isCodeWrapping ? 'Long lines wrap' : 'Long lines scroll'"
+          :aria-label="isCodeWrapping ? 'Stop wrapping long lines' : 'Wrap long lines'"
+          :aria-pressed="isCodeWrapping"
+          @click="toggleCodeWrap"
+        >
+          <TextWrap aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          size="md"
+          variant="ghost"
           title="Undo"
           aria-label="Undo"
           :disabled="!canUndo"
@@ -1001,6 +1052,7 @@ onBeforeUnmount(() => {
         v-show="editorMode === 'code'"
         ref="codeEditor"
         class="strudel-editor__code-editor"
+        :style="codeAppearanceStyle"
         :code="patternCode"
         @update:code="updatePatternCode"
         @evaluate="onPlayRequested"

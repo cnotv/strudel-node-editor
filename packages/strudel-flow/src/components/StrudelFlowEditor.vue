@@ -40,7 +40,6 @@ import { STRUDEL_FLOW_NODE_DEFINITIONS } from '../nodeDefinitions'
 import { STRUDEL_FLOW_CONNECTION_TARGET_CLASSES } from '../config'
 import { classifyConnectionTargets } from '../connectionTargets'
 import { readStrudelFlowMinimapColor } from '../minimapColor'
-import StrudelFlowCommandPalette from './StrudelFlowCommandPalette.vue'
 import { isStrudelFlowSoloed } from '../solo'
 import type {
   StrudelFlowEdge,
@@ -426,7 +425,6 @@ const openRadialMenu = (): void => {
         <StrudelFlowCable v-bind="edgeProperties" />
       </template>
     </VueFlow>
-    <StrudelFlowCommandPalette />
     <div
       v-if="selectedNodeIds.length >= MIN_NODES_FOR_RACK"
       class="strudel-flow-selection"

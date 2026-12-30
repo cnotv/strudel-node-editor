@@ -13,6 +13,7 @@ import {
 } from './config'
 import BassTab from './tabs/BassTab.vue'
 import { ELECTRO_TUNES } from './songs'
+import { usePaletteRegistry } from '@webgamekit/strudel-flow'
 import type { StrudelCodeMirrorOptions } from './types'
 
 const defaultSongCode = ELECTRO_TUNES.find(({ id }) => id === 'uptown-strut')?.code ?? ''
@@ -410,6 +411,57 @@ describe('StrudelEditor view', () => {
       // Assert
       const stored = JSON.parse(localStorage.getItem(STRUDEL_SAVED_PATTERNS_STORAGE_KEY) ?? '[]')
       expect(stored[0]).toEqual({ name: 'Uptown Strut (funk)', code: 's("cp*3")' })
+    })
+  })
+
+  describe('command palette', () => {
+    // The palette is one shared state for the app, so a test starts it closed.
+    beforeEach(() => usePaletteRegistry().close())
+
+    const openPalette = async (): Promise<void> => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'k',
+          code: 'KeyK',
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true
+        })
+      )
+      await nextTick()
+    }
+
+    it('opens with Ctrl+K in code mode and lists panels, songs and actions', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+
+      // Act
+      await openPalette()
+
+      // Assert
+      const titles = wrapper.findAll('.strudel-flow-palette__title').map((title) => title.text())
+      expect(wrapper.find('[role="dialog"][aria-label="Command palette"]').exists()).toBe(true)
+      expect(titles).toEqual(
+        expect.arrayContaining([
+          'Open Songs',
+          'Open Console',
+          'Save the song',
+          'Play Uptown Strut (funk)'
+        ])
+      )
+    })
+
+    it('runs the command that is picked', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await openPalette()
+
+      // Act
+      await wrapper.get('input[aria-label="Search commands"]').setValue('Open Console')
+      await wrapper.get('.strudel-flow-palette__item').trigger('click')
+
+      // Assert
+      expect(wrapper.find('button[aria-label="Console"]').attributes('aria-pressed')).toBe('true')
     })
   })
 

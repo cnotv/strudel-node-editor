@@ -39,7 +39,9 @@ import IconButton from '../components/IconButton.vue'
 import { useCodeHistory } from './useCodeHistory'
 import TransportControls from '../components/TransportControls.vue'
 import SongTitle from './SongTitle.vue'
+import { buildEditorPaletteCommands } from './editorPaletteCommands'
 import ShortcutSheet from './ShortcutSheet.vue'
+import { ELECTRO_TUNES } from './songs'
 import ToastStack from './ToastStack.vue'
 import { readShortcutAction } from './shortcuts'
 import { useToasts } from './useToasts'
@@ -64,6 +66,8 @@ import {
   getStrudelFlowNodeCodeRanges,
   planStrudelFlowSoloUpdates,
   toggleStrudelFlowMute,
+  registerPaletteCommands,
+  StrudelFlowCommandPalette,
   useStrudelFlow
 } from '@webgamekit/strudel-flow'
 import { useStrudelEditor } from './useStrudelEditor'
@@ -615,6 +619,26 @@ const runShortcutAction = (action: StrudelShortcutAction): void => {
   }
   actions[action.type]()
 }
+
+const disposePaletteCommands = registerPaletteCommands(() =>
+  buildEditorPaletteCommands({
+    panels: visibleTools,
+    songs: [...ELECTRO_TUNES, ...savedPatterns.value],
+    isPlaying: editorStatus.value === 'playing',
+    isLoopOn: loopEnabled.value,
+    openPanel: setActiveTab,
+    playSong: onPatternSelected,
+    playOrPause: () => runShortcutAction({ type: 'playPause' }),
+    stop: onStopRequested,
+    toggleLoop: () => runShortcutAction({ type: 'toggleLoop' }),
+    saveSong: () => runShortcutAction({ type: 'save' }),
+    openExport,
+    showShortcuts: () => {
+      isShortcutSheetOpen.value = true
+    }
+  })
+)
+onBeforeUnmount(disposePaletteCommands)
 
 const onShortcutKeydown = (event: KeyboardEvent): void => {
   if (event.defaultPrevented) {
@@ -1210,6 +1234,7 @@ onBeforeUnmount(() => {
         <ConsoleTab :log-entries="logEntries" @clear="clearLogEntries" />
       </section>
     </aside>
+    <StrudelFlowCommandPalette />
     <ShortcutSheet v-if="isShortcutSheetOpen" @close="isShortcutSheetOpen = false" />
     <ToastStack />
   </div>

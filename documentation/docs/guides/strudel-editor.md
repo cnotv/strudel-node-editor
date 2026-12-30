@@ -229,6 +229,13 @@ own keys, or, for Space, on a button.
 
 Each rail button's tooltip shows its Alt number.
 
+### The command palette
+
+Cmd or Ctrl + K opens one searchable list in code and flow mode alike. It holds every rail panel
+("Open Console"), every built-in and saved song ("Play Late Fusion"), Play or Pause, Stop, Loop,
+Save the song, Export, and the shortcut list. On the node canvas it also lists every node to jump
+to and every node you can add. Type to narrow it, arrows to move, Enter to run, Escape to close.
+
 ## The code editor
 
 The editor fills the left side of the screen at full height and scrolls on its own; the
@@ -291,7 +298,7 @@ knob, switch or field for each documented argument; nothing from the examples is
 Connect it to a pattern and it chains as `.name(...)`; left alone it starts a pattern as
 `name(...)`. **Reset patch** removes every node.
 
-**Cmd+K** (Ctrl+K on Windows and Linux) opens the command palette over the canvas. Type part of a node's name or kind and press Enter to frame and select it; the arrow keys move through the list and Escape closes it. Other parts of the app add their own commands to the same list, so it grows as more of them register.
+**Cmd+K** (Ctrl+K on Windows and Linux) opens the command palette over the whole editor (code mode too; the panels, songs and actions are listed in "The command palette" above). Type part of a node's name or kind and press Enter to frame and select it; the arrow keys move through the list and Escape closes it. Other parts of the app add their own commands to the same list, so it grows as more of them register.
 
 To add a node by typing, press **Space** on the canvas or double-click an empty part of it. The palette opens listing only the nodes you can add; type part of a name, category or description and press Enter. Space does nothing while you are typing in a field or have a button focused, and the right-click radial menu is still there for touch.
 

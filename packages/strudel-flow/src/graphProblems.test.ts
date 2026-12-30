@@ -39,13 +39,13 @@ describe('readStrudelFlowGraphProblems', () => {
     expect(problems.nodes['beats-1']).toMatch(/instruments only play/)
   })
 
-  it('marks every node in a loop and no node outside it', () => {
+  it('marks the nodes on a loop and not the ones that only feed it', () => {
     const problems = readStrudelFlowGraphProblems(
       [node('beats-1', 'beats'), node('fx-1', 'effect'), node('fx-2', 'effect')],
       [cable('c1', 'beats-1', 'fx-1'), cable('c2', 'fx-1', 'fx-2'), cable('c3', 'fx-2', 'fx-1')]
     )
 
-    expect(Object.keys(problems.nodes).toSorted()).toEqual(['beats-1', 'fx-1', 'fx-2'])
+    expect(Object.keys(problems.nodes).toSorted()).toEqual(['fx-1', 'fx-2'])
     expect(problems.nodes['fx-1']).toMatch(/loop/)
   })
 

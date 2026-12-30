@@ -1,4 +1,4 @@
-import { findComponents, orderComponent } from './compileStrudelFlow'
+import { findComponents } from './compileStrudelFlow'
 import { isStrudelFlowInstrument, isStrudelFlowSourceNode } from './nodeDefaults'
 import type { StrudelFlowEdge, StrudelFlowGraphProblems, StrudelFlowNode } from './types'
 
@@ -19,10 +19,25 @@ const findInstrumentInputCables = (
     return target !== undefined && isStrudelFlowInstrument(target.data)
   })
 
+const collectDownstream = (
+  nodeId: string,
+  edges: StrudelFlowEdge[],
+  reached: string[] = []
+): string[] =>
+  edges
+    .filter((edge) => edge.source === nodeId)
+    .reduce(
+      (collected, edge) =>
+        collected.includes(edge.target)
+          ? collected
+          : collectDownstream(edge.target, edges, [...collected, edge.target]),
+      reached
+    )
+
+// Only the nodes a signal can travel out of and back into, so a node that merely sits beside a
+// loop is not marked along with it.
 const findLoopedNodeIds = (nodes: StrudelFlowNode[], edges: StrudelFlowEdge[]): string[] =>
-  findComponents(nodes, edges)
-    .filter((componentIds) => orderComponent(componentIds, edges).hasCycle)
-    .flat()
+  nodes.filter(({ id }) => collectDownstream(id, edges).includes(id)).map(({ id }) => id)
 
 const findUnfedNodeIds = (nodes: StrudelFlowNode[], edges: StrudelFlowEdge[]): string[] =>
   findComponents(nodes, edges)

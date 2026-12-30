@@ -129,13 +129,7 @@ const visitInSignalOrder = (
   }
 }
 
-/**
- * Walks one connected piece in signal order and reports whether the cables loop back.
- * @param componentIds - the node ids of the piece
- * @param edges - every cable
- * @returns the walk state, with hasCycle set when an effect feeds itself
- */
-export const orderComponent = (componentIds: string[], edges: StrudelFlowEdge[]): OrderState => {
+const orderComponent = (componentIds: string[], edges: StrudelFlowEdge[]): OrderState => {
   const outgoing = buildOutgoingMap(edges, componentIds)
   return componentIds.reduce(
     (state, nodeId) => visitInSignalOrder(nodeId, outgoing, state),

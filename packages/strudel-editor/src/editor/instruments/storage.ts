@@ -1,3 +1,5 @@
+import { notifyStorageWrite } from '@webgamekit/strudel-flow'
+
 // Storage can throw in private windows or with site data blocked; the page works without it.
 /**
  * Reads a local storage entry, or null when there is none or storage is blocked.
@@ -25,6 +27,7 @@ export const writeStored = (key: string, value: string | null): void => {
     } else {
       localStorage.setItem(key, value)
     }
+    notifyStorageWrite(key, value)
   } catch {
     // Nothing to do: the setting is only lost for the next visit.
   }

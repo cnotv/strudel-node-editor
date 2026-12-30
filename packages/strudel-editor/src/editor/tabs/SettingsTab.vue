@@ -11,10 +11,25 @@ import {
 } from '../ai/config'
 import { loadOpenRouterModels } from '../ai/openRouterModels'
 import { useAiSettings } from '../ai/useAiSettings'
+import { useRemoteDatabase } from '../useRemoteDatabase'
 import type { OpenRouterModelOption } from '../ai/types'
 
 const aiSettings = useAiSettings()
 const { apiKey, composeModel, soundModel } = storeToRefs(aiSettings)
+
+const remoteDatabase = useRemoteDatabase()
+const {
+  config: databaseConfig,
+  status: databaseStatus,
+  message: databaseMessage,
+  needsReload
+} = storeToRefs(remoteDatabase)
+
+const databaseProviders: { value: 'firebase' | 'supabase' | 'rest'; label: string }[] = [
+  { value: 'firebase', label: 'Firebase Realtime Database' },
+  { value: 'supabase', label: 'Supabase' },
+  { value: 'rest', label: 'REST JSON endpoint' }
+]
 
 const modelOptions = ref<OpenRouterModelOption[]>(STRUDEL_AI_FALLBACK_MODEL_OPTIONS)
 const modelFilter = ref('')
@@ -136,6 +151,49 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
       </p>
       <p v-else class="strudel-settings__hint" role="status">
         {{ modelOptions.length }} models available.
+      </p>
+    </section>
+
+    <section class="strudel-settings__field" aria-label="Database">
+      <h3 class="strudel-settings__label">Database</h3>
+      <p class="strudel-settings__hint">
+        Optional. Everything is kept in this browser's local storage; connect a database to also
+        keep a copy there. Your OpenRouter key is never copied.
+      </p>
+      <Select v-model="databaseConfig.provider" :options="databaseProviders" />
+      <Input
+        v-model="databaseConfig.url"
+        autocomplete="off"
+        placeholder="Database URL"
+        aria-label="Database URL"
+      />
+      <Input
+        v-model="databaseConfig.namespace"
+        autocomplete="off"
+        placeholder="Namespace"
+        aria-label="Database namespace"
+      />
+      <Input
+        v-model="databaseConfig.authToken"
+        type="password"
+        autocomplete="off"
+        placeholder="Access token (optional)"
+        aria-label="Database access token"
+      />
+      <div class="strudel-settings__actions">
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="databaseConfig.url.length === 0 || databaseStatus === 'connecting'"
+          @click="remoteDatabase.connect"
+        >
+          Connect
+        </Button>
+        <Button variant="outline" size="sm" @click="remoteDatabase.forget">Disconnect</Button>
+      </div>
+      <p class="strudel-settings__hint" role="status">
+        {{ databaseStatus === 'connected' ? 'Connected. ' : '' }}{{ databaseMessage }}
+        {{ needsReload ? 'Reload the page to use the copied entries.' : '' }}
       </p>
     </section>
 

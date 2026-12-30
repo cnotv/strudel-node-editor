@@ -686,3 +686,9 @@ export type StrudelFlowNodeUpdate = { nodeId: string; data: StrudelFlowNodeData 
 
 /** Whether each instrument was muted before an audition, so letting go can put it back. */
 export type StrudelFlowAuditionSnapshot = Record<string, boolean>
+
+/** What is wrong in the patch, keyed by the id of the node or cable it is wrong at. */
+export type StrudelFlowGraphProblems = {
+  nodes: Record<string, string>
+  cables: Record<string, string>
+}

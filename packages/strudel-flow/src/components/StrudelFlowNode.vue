@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
+import { STRUDEL_FLOW_GRAPH_PROBLEMS } from './graphProblemsKey'
 import { Handle, Position } from '@vue-flow/core'
 import { Code2, Ellipsis, SquareCode, Trash2 } from 'lucide-vue-next'
 import StrudelFlowMuteSolo from './StrudelFlowMuteSolo.vue'
@@ -53,6 +54,8 @@ const title = computed(() =>
 )
 const visualizerWidgetIds = inject(STRUDEL_FLOW_VISUALIZER_WIDGET_IDS, null)
 const visualWidgetId = computed(() => visualizerWidgetIds?.value[props.id] ?? null)
+const graphProblems = inject(STRUDEL_FLOW_GRAPH_PROBLEMS, null)
+const problem = computed(() => graphProblems?.value.nodes[props.id] ?? null)
 const isInstrument = computed(() => isStrudelFlowInstrument(props.data))
 const isMuted = computed(() => isStrudelFlowDataMuted(props.data))
 // A machine or a drum kit is drawn as one hardware panel, so the node adds no card around it.
@@ -111,6 +114,7 @@ const onRemove = (): void => {
     :class="{
       'strudel-flow-node--selected': selected,
       'strudel-flow-node--muted': isMuted,
+      'strudel-flow-node--problem': problem !== null,
       'strudel-flow-node--playing': isPlaying,
       'strudel-flow-node--faceplate': isFaceplate
     }"
@@ -197,6 +201,7 @@ const onRemove = (): void => {
         </button>
       </div>
     </header>
+    <p v-if="problem !== null" class="strudel-flow-node__problem" role="alert">{{ problem }}</p>
     <pre v-if="isCodeVisible" class="strudel-flow-node__code nodrag">{{ nodeCode }}</pre>
     <div class="strudel-flow-node__body nodrag">
       <StrudelFlowNodeBody

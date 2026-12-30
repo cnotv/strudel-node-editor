@@ -3,12 +3,16 @@ import { computed, inject } from 'vue'
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, useVueFlow } from '@vue-flow/core'
 import type { EdgeProps } from '@vue-flow/core'
 import { Plus, Unplug } from 'lucide-vue-next'
+import { STRUDEL_FLOW_GRAPH_PROBLEMS } from './graphProblemsKey'
 import { STRUDEL_FLOW_INSERT_INTO_CABLE } from './insertIntoCableKey'
 
 const props = defineProps<EdgeProps>()
 
 const { removeEdges } = useVueFlow()
 const insertIntoCable = inject(STRUDEL_FLOW_INSERT_INTO_CABLE, null)
+
+const graphProblems = inject(STRUDEL_FLOW_GRAPH_PROBLEMS, null)
+const problem = computed(() => graphProblems?.value.cables[props.id] ?? null)
 
 const path = computed(() =>
   getBezierPath({
@@ -31,6 +35,14 @@ const path = computed(() =>
     :interaction-width="24"
   />
   <EdgeLabelRenderer>
+    <p
+      v-if="problem !== null"
+      class="strudel-flow-edge__problem nodrag nopan"
+      role="alert"
+      :style="{ transform: `translate(-50%, -150%) translate(${path[1]}px, ${path[2]}px)` }"
+    >
+      {{ problem }}
+    </p>
     <button
       v-if="insertIntoCable !== null"
       type="button"

@@ -82,7 +82,13 @@ const collectComponent = (
   )
 }
 
-const findComponents = (nodes: StrudelFlowNode[], edges: StrudelFlowEdge[]): string[][] => {
+/**
+ * Groups the nodes into the connected pieces of the patch, ignoring cable direction.
+ * @param nodes - every node
+ * @param edges - every cable
+ * @returns the node ids of each piece
+ */
+export const findComponents = (nodes: StrudelFlowNode[], edges: StrudelFlowEdge[]): string[][] => {
   const neighbours = buildNeighbourMap(edges)
   return nodes.reduce(
     (result, node) => {

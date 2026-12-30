@@ -2657,3 +2657,36 @@
     box-shadow: 0 0 8px var(--sf-accent);
   }
 }
+
+// Muted rose from the existing danger tone, pale enough to sit on the cream cards.
+.strudel-flow-node--problem {
+  outline: 2px solid oklch(62% 0.1 20deg);
+  outline-offset: 2px;
+}
+
+.strudel-flow-node__problem {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  color: oklch(35% 0.08 20deg);
+  background: oklch(93% 0.04 20deg);
+}
+
+.strudel-flow-editor .vue-flow__edge.strudel-flow-cable--problem .vue-flow__edge-path {
+  stroke: oklch(62% 0.1 20deg);
+  stroke-dasharray: 6 4;
+}
+
+.strudel-flow-edge__problem {
+  position: absolute;
+  max-width: 14rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  color: oklch(35% 0.08 20deg);
+  pointer-events: none;
+  background: oklch(93% 0.04 20deg);
+  border-radius: 0.25rem;
+}

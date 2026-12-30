@@ -327,6 +327,8 @@ const fitNodes = (nodeIds: string[]): void => {
   })
 }
 
+const ARRANGE_FIT_DELAY_MS = 120
+
 const arrangeAll = (): void => {
   const measured = flowStore.value?.getNodes.value ?? []
   const sized = props.nodes.map((node) => ({
@@ -334,7 +336,8 @@ const arrangeAll = (): void => {
     dimensions: measured.find(({ id }) => id === node.id)?.dimensions ?? node.dimensions
   }))
   emit('update:nodes', arrangeStrudelFlowNodes(sized, props.edges))
-  void nextTick(() => fitNodes([]))
+  // Vue Flow applies the new positions a frame after the update, and a fit before that frames the old layout.
+  setTimeout(() => fitNodes([]), ARRANGE_FIT_DELAY_MS)
 }
 
 const savedViews = ref<StrudelFlowSavedViews>(

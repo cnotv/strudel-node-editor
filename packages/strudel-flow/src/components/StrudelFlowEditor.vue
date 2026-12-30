@@ -42,6 +42,7 @@ import {
 import { readSignalPath } from '../signalPath'
 import { readClipboardAction } from '../clipboardShortcut'
 import { pasteSnapshot, readSelectionSnapshot } from '../nodeClipboard'
+import { isAuditionKey, planAuditionEnd, planAuditionStart } from '../audition'
 import { readFitRequest } from '../fitShortcut'
 import { parseSavedViews, readViewRequest, withSavedView } from '../savedViews'
 import { readStorage, writeStorage } from '../storage'
@@ -69,6 +70,7 @@ import type {
   StrudelFlowClipboardAction,
   StrudelFlowEdge,
   StrudelFlowGraph,
+  StrudelFlowAuditionSnapshot,
   StrudelFlowNode as StrudelFlowNodeType,
   StrudelFlowNodeData,
   StrudelFlowNodeKind,
@@ -378,7 +380,50 @@ const applyClipboardAction = (action: StrudelFlowClipboardAction): boolean => {
   return false
 }
 
+const auditionSnapshot = ref<StrudelFlowAuditionSnapshot | null>(null)
+
+const startAudition = (): boolean => {
+  const selectedIds = flowStore.value?.getSelectedNodes.value.map(({ id }) => id) ?? []
+  const plan =
+    selectedIds.length === 1 ? planAuditionStart(props.nodes, props.edges, selectedIds[0]) : null
+  if (plan === null) {
+    return false
+  }
+  auditionSnapshot.value = plan.snapshot
+  plan.updates.forEach((update) => emit('update-node', update.nodeId, update.data))
+  return true
+}
+
+const endAudition = (): void => {
+  const snapshot = auditionSnapshot.value
+  if (snapshot === null) {
+    return
+  }
+  auditionSnapshot.value = null
+  planAuditionEnd(props.nodes, snapshot).forEach((update) =>
+    emit('update-node', update.nodeId, update.data)
+  )
+}
+
+const onShellKeyup = (event: KeyboardEvent): void => {
+  if (event.key.toLowerCase() === 's') {
+    endAudition()
+  }
+}
+
+const applyViewShortcut = (event: KeyboardEvent): void => {
+  const viewRequest = readViewRequest(event)
+  if (viewRequest !== null) {
+    event.preventDefault()
+    applyViewRequest(viewRequest)
+  }
+}
+
 const onShellKeydown = (event: KeyboardEvent): void => {
+  if (isAuditionKey(event) && startAudition()) {
+    event.preventDefault()
+    return
+  }
   if (shouldOpenAddNodePicker(event)) {
     event.preventDefault()
     openPalette(ADD_NODE_QUERY)
@@ -399,11 +444,7 @@ const onShellKeydown = (event: KeyboardEvent): void => {
     event.preventDefault()
     return
   }
-  const viewRequest = readViewRequest(event)
-  if (viewRequest !== null) {
-    event.preventDefault()
-    applyViewRequest(viewRequest)
-  }
+  applyViewShortcut(event)
 }
 
 const onConnectEnd = (event?: MouseEvent | TouchEvent): void => {
@@ -593,6 +634,8 @@ const openRadialMenu = (): void => {
     tabindex="0"
     @contextmenu.prevent="openRadialMenu"
     @keydown="onShellKeydown"
+    @keyup="onShellKeyup"
+    @focusout="endAudition"
     @dblclick="onShellDoubleClick"
   >
     <VueFlow

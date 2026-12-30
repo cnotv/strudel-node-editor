@@ -680,3 +680,9 @@ export type StrudelFlowNodePresets = Record<string, StrudelFlowNodePreset[]>
 
 /** What a node's activity light shows. */
 export type StrudelFlowActivityState = 'idle' | 'active' | 'muted'
+
+/** A change to one node's data. */
+export type StrudelFlowNodeUpdate = { nodeId: string; data: StrudelFlowNodeData }
+
+/** Whether each instrument was muted before an audition, so letting go can put it back. */
+export type StrudelFlowAuditionSnapshot = Record<string, boolean>

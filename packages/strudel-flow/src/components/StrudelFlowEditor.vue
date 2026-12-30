@@ -329,6 +329,7 @@ const openRadialMenu = (): void => {
   <div
     ref="shell"
     class="strudel-flow-editor-shell"
+    tabindex="0"
     @contextmenu.prevent="openRadialMenu"
     @keydown="onShellKeydown"
     @dblclick="onShellDoubleClick"
@@ -341,6 +342,7 @@ const openRadialMenu = (): void => {
       :delete-key-code="DELETE_KEYS"
       :edges-updatable="false"
       :fit-view-on-init="true"
+      :zoom-on-double-click="false"
       :connect-on-click="true"
       :is-valid-connection="isValidConnection"
       :min-zoom="0.2"

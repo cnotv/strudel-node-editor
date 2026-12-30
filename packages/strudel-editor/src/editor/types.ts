@@ -877,3 +877,13 @@ export type StrudelLoopRegion = {
   start: number
   end: number
 }
+
+export type StrudelTempoBandId = 'slow' | 'medium' | 'fast'
+
+export type StrudelSongFilters = {
+  query: string
+  /** A style as the song's name writes it in brackets, or empty for any. */
+  style: string
+  tempoBand: StrudelTempoBandId | null
+  favouritesOnly: boolean
+}

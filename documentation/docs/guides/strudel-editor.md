@@ -40,6 +40,14 @@ flow tab:
   that name, in local storage; a save is linked like the rest, as `?pattern=saved-<name>`, saving under
   a name already used replaces it, and its cross deletes it. How each style is written is in
   [Writing a song in a Strudel style](./strudel-genres.md).
+  Under the search field, filters narrow the list further: a **Style** picker (the styles are the
+  words in brackets in the songs' names, such as "jazz funk"), **Slow**, **Medium** and **Fast**
+  tempo buttons (under 100, 100 to 139 and 140 beats a minute or more, read from the song's
+  `setcpm(...)` call, so a song that sets no tempo is in none of them), and **Favourites**, which
+  shows only the songs you starred with the star beside each one. Every filter that is on has to
+  match, they work together with the search text, **Clear** turns them all off, and reordering is
+  off while any is on. Favourites are kept in this browser. A muted preview of a song's first bars
+  is not offered: it would need the audio engine to render each song just to hover over it.
 - **sounds**: every sound the editor can play, filtered as on strudel.cc into samples, drum
   machines, synths (soundfonts included) and wavetables, and grouped by where it comes from:
   each sample bank, each drum machine, the General MIDI families from pianos to sound effects.

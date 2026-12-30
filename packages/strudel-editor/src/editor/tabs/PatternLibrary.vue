@@ -1,11 +1,25 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ChevronDown, ChevronRight, ListPlus, Save, X } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, ListPlus, Save, Star, X } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import IconButton from '../../components/IconButton.vue'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
-import { STRUDEL_SAMPLES_COLLAPSED_STORAGE_KEY, STRUDEL_SONG_ORDER_STORAGE_KEY } from '../config'
+import { Select } from '../../components/ui/select'
+import {
+  STRUDEL_ANY_STYLE,
+  STRUDEL_FAVOURITE_SONGS_STORAGE_KEY,
+  STRUDEL_SAMPLES_COLLAPSED_STORAGE_KEY,
+  STRUDEL_SONG_ORDER_STORAGE_KEY,
+  STRUDEL_TEMPO_BANDS
+} from '../config'
+import {
+  filterSongs,
+  hasActiveFilters,
+  listSongStyles,
+  readStoredFavourites,
+  toggleFavourite
+} from '../songFacets'
 import {
   movePatternAfter,
   movePatternBefore,
@@ -14,7 +28,7 @@ import {
 } from '../patternOrder'
 import { writeStrudelAddress } from '../strudelAddress'
 import { readStorage, writeStorage } from '../../utils/storage'
-import type { StrudelExample } from '../types'
+import type { StrudelExample, StrudelTempoBandId } from '../types'
 
 interface PatternGroup {
   id: string
@@ -57,17 +71,48 @@ const toggleSamples = (): void => {
   writeStorage(STRUDEL_SAMPLES_COLLAPSED_STORAGE_KEY, String(isSamplesCollapsed.value))
 }
 
-const isSearching = computed(() => searchQuery.value.trim().length > 0)
+const styleFilter = ref(STRUDEL_ANY_STYLE)
+const tempoBandFilter = ref<StrudelTempoBandId | null>(null)
+const isFavouritesOnly = ref(false)
+const favouriteIds = ref(readStoredFavourites(readStorage(STRUDEL_FAVOURITE_SONGS_STORAGE_KEY)))
 
-const matchesSearch = (pattern: StrudelExample, query: string): boolean =>
-  query.length === 0 ||
-  pattern.label.toLowerCase().includes(query) ||
-  pattern.code.toLowerCase().includes(query)
+const filters = computed(() => ({
+  query: searchQuery.value,
+  style: styleFilter.value === STRUDEL_ANY_STYLE ? '' : styleFilter.value,
+  tempoBand: tempoBandFilter.value,
+  favouritesOnly: isFavouritesOnly.value
+}))
+const isFiltering = computed(() => hasActiveFilters(filters.value))
+// Reordering only makes sense on the whole list, so any filter turns it off like a search does.
+const isSearching = isFiltering
+
+const styleOptions = computed(() => [
+  { value: STRUDEL_ANY_STYLE, label: 'Any style' },
+  ...listSongStyles([...props.songs, ...props.savedPatterns]).map((style) => ({
+    value: style,
+    label: style
+  }))
+])
+
+const onFavouriteToggled = (songId: string): void => {
+  favouriteIds.value = toggleFavourite(favouriteIds.value, songId)
+  writeStorage(STRUDEL_FAVOURITE_SONGS_STORAGE_KEY, JSON.stringify(favouriteIds.value))
+}
+
+const onTempoBandToggled = (bandId: StrudelTempoBandId): void => {
+  tempoBandFilter.value = tempoBandFilter.value === bandId ? null : bandId
+}
+
+const clearFilters = (): void => {
+  searchQuery.value = ''
+  styleFilter.value = STRUDEL_ANY_STYLE
+  tempoBandFilter.value = null
+  isFavouritesOnly.value = false
+}
 
 const orderedSongs = computed(() => sortPatternsByStoredOrder(props.songs, songOrder.value))
 
 const patternGroups = computed<PatternGroup[]>(() => {
-  const query = searchQuery.value.trim().toLowerCase()
   const groups: PatternGroup[] = [
     {
       id: 'saved',
@@ -90,7 +135,7 @@ const patternGroups = computed<PatternGroup[]>(() => {
   return groups
     .map((group) => ({
       ...group,
-      patterns: group.patterns.filter((pattern) => matchesSearch(pattern, query))
+      patterns: filterSongs(group.patterns, filters.value, favouriteIds.value)
     }))
     .filter((group) => group.patterns.length > 0)
 })
@@ -182,6 +227,32 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
       aria-label="Search music"
       @update:model-value="searchQuery = String($event)"
     />
+    <div class="strudel-patterns__filters" role="group" aria-label="Filter songs">
+      <Select v-model="styleFilter" aria-label="Style" :options="styleOptions" />
+      <Button
+        v-for="band in STRUDEL_TEMPO_BANDS"
+        :key="band.id"
+        size="sm"
+        variant="outline"
+        class="strudel-patterns__chip"
+        :aria-pressed="tempoBandFilter === band.id"
+        :title="`${band.label} tempo`"
+        @click="onTempoBandToggled(band.id)"
+      >
+        {{ band.label }}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        class="strudel-patterns__chip"
+        :aria-pressed="isFavouritesOnly"
+        @click="isFavouritesOnly = !isFavouritesOnly"
+      >
+        <Star aria-hidden="true" />
+        Favourites
+      </Button>
+      <Button v-if="isFiltering" size="sm" variant="ghost" @click="clearFilters">Clear</Button>
+    </div>
     <section v-if="queue.length > 0" class="strudel-patterns__group" aria-label="Queue">
       <h3 class="strudel-patterns__group-title">Queue ({{ queue.length }})</h3>
       <ol class="strudel-patterns__list">
@@ -278,6 +349,25 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
             {{ pattern.label }}
           </RouterLink>
           <IconButton
+            size="sm"
+            class="strudel-patterns__favourite"
+            :class="{ 'strudel-patterns__favourite--on': favouriteIds.includes(pattern.id) }"
+            :title="
+              favouriteIds.includes(pattern.id)
+                ? `Remove ${pattern.label} from favourites`
+                : `Add ${pattern.label} to favourites`
+            "
+            :aria-label="
+              favouriteIds.includes(pattern.id)
+                ? `Remove ${pattern.label} from favourites`
+                : `Add ${pattern.label} to favourites`
+            "
+            :aria-pressed="favouriteIds.includes(pattern.id)"
+            @click="onFavouriteToggled(pattern.id)"
+          >
+            <Star aria-hidden="true" />
+          </IconButton>
+          <IconButton
             class="strudel-patterns__queue-button"
             size="sm"
             :title="`Queue ${pattern.label}`"
@@ -315,6 +405,27 @@ const onPatternClick = (event: MouseEvent, patternId: string): void => {
 .strudel-patterns__search {
   height: var(--btn-sm-height);
   font-size: var(--font-size-sm);
+}
+
+.strudel-patterns__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.strudel-patterns__chip svg {
+  width: var(--spacing-3);
+  height: var(--spacing-3);
+}
+
+.strudel-patterns__chip[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-muted);
+}
+
+.strudel-patterns__favourite--on svg {
+  fill: currentcolor;
 }
 
 .strudel-patterns__group {

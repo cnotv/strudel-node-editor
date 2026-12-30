@@ -1806,3 +1806,14 @@ export const STRUDEL_EXPORT_TICK_MS = 1000
 export const STRUDEL_RECENT_SONGS_STORAGE_KEY = 'strudel-editor-recent-songs'
 /** How many songs the top bar's switcher remembers. */
 export const STRUDEL_RECENT_SONGS_MAX = 8
+
+export const STRUDEL_FAVOURITE_SONGS_STORAGE_KEY = 'strudel-editor-favourite-songs'
+/** Tempo bands for the Songs filter, in beats a minute; a song at or above a band's start is in it. */
+export const STRUDEL_TEMPO_BANDS = [
+  { id: 'slow', label: 'Slow', fromBeatsPerMinute: 0 },
+  { id: 'medium', label: 'Medium', fromBeatsPerMinute: 100 },
+  { id: 'fast', label: 'Fast', fromBeatsPerMinute: 140 }
+] as const
+
+/** The Songs style picker's value for no style filter; the picker cannot hold an empty value. */
+export const STRUDEL_ANY_STYLE = 'any'

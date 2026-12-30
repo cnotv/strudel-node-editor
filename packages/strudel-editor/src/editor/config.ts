@@ -1777,3 +1777,6 @@ export const STRUDEL_HISTORY_LIMIT = 50
 
 /** Quiet time that ends a burst of typing, so it is one undo step. */
 export const STRUDEL_HISTORY_SETTLE_MS = 500
+
+/** How long a toast stays on screen before it fades. */
+export const STRUDEL_TOAST_DURATION_MS = 5000

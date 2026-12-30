@@ -39,6 +39,8 @@ import IconButton from '../components/IconButton.vue'
 import { useCodeHistory } from './useCodeHistory'
 import TransportControls from '../components/TransportControls.vue'
 import SongTitle from './SongTitle.vue'
+import ToastStack from './ToastStack.vue'
+import { useToasts } from './useToasts'
 import { toSavedPatternId } from './savedPatterns'
 import { Button } from '../components/ui/button'
 import { clampDrawerWidth, readBeatsPerMinute } from './drawerWidth'
@@ -463,9 +465,32 @@ const onPatternSelected = (patternId: string): void => {
   }
 }
 
+const { showToast } = useToasts()
+
+const onDeleteSavedPattern = (savedPatternId: string): void => {
+  deleteSavedPattern(savedPatternId)
+  emit('saved', savedPatterns.value)
+}
+
 const onSavePattern = (name: string): void => {
+  const trimmedName = name.trim()
+  const savedPatternId = toSavedPatternId(trimmedName)
+  const isNewSave = !savedPatterns.value.some(({ id }) => id === savedPatternId)
   savePattern(name)
   emit('saved', savedPatterns.value)
+  if (trimmedName.length === 0) {
+    return
+  }
+  // A save that replaced an older one has nothing to give back, so it only informs.
+  showToast(
+    isNewSave
+      ? {
+          message: `Saved ${trimmedName}`,
+          actionLabel: 'Undo',
+          onAction: () => onDeleteSavedPattern(savedPatternId)
+        }
+      : { message: `Saved ${trimmedName}` }
+  )
 }
 
 const savedAtLabel = ref('')
@@ -476,10 +501,14 @@ const onSaveCurrentSong = (name: string): void => {
   savedAtLabel.value = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
-const onDeleteSavedPattern = (savedPatternId: string): void => {
-  deleteSavedPattern(savedPatternId)
-  emit('saved', savedPatterns.value)
-}
+watch(exportStatus, (status) => {
+  if (status === 'done') {
+    showToast({ message: 'Export finished' })
+  }
+  if (status === 'error') {
+    showToast({ message: exportError.value })
+  }
+})
 
 onMounted(loadAddress)
 onMounted(() => void useRemoteDatabase().connectSaved())
@@ -1124,6 +1153,7 @@ onBeforeUnmount(() => {
         <ConsoleTab :log-entries="logEntries" @clear="clearLogEntries" />
       </section>
     </aside>
+    <ToastStack />
   </div>
 </template>
 

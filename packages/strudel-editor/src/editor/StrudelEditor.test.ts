@@ -303,6 +303,23 @@ describe('StrudelEditor view', () => {
     expect(wrapper.find('.song-title__save').exists()).toBe(false)
   })
 
+  it('toasts a new save and takes it back from Undo', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await wrapper.find('.fake-strudel-code').setValue('s("cp*3")')
+
+    // Act
+    await wrapper.find('.song-title__save').trigger('click')
+    await nextTick()
+    const toastText = wrapper.find('.toast-stack').text()
+    await wrapper.find('.toast-stack button').trigger('click')
+    await nextTick()
+
+    // Assert
+    expect(toastText).toContain('Saved Uptown Strut (funk)')
+    expect(JSON.parse(localStorage.getItem(STRUDEL_SAVED_PATTERNS_STORAGE_KEY) ?? '[]')).toEqual([])
+  })
+
   it('saves under a new name when the song is renamed in the top bar', async () => {
     // Arrange
     const wrapper = await mountEditorView()

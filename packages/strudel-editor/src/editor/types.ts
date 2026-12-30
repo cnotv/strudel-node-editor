@@ -810,3 +810,16 @@ export type StrudelDemoInput = {
   stream: MediaStream
   close: () => void
 }
+
+export type StrudelToast = {
+  id: number
+  message: string
+  /** The label of the one button on the toast, such as Undo; absent when the toast only informs. */
+  actionLabel?: string
+  onAction?: () => void
+}
+
+export type StrudelToastRequest = Omit<StrudelToast, 'id'> & {
+  /** How long it stays before it fades; defaults to the config value. */
+  durationMilliseconds?: number
+}

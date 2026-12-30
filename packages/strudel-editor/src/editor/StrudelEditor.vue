@@ -45,6 +45,7 @@ import SongTitle from './SongTitle.vue'
 import SongSwitcher from './SongSwitcher.vue'
 import { neighbourSongId } from './songSwitcher'
 import { useRecentSongs } from './useRecentSongs'
+import { useSectionMarkers } from './useSectionMarkers'
 import { readCodeFontKeyAction } from './codeAppearance'
 import { buildEditorPaletteCommands } from './editorPaletteCommands'
 import ShortcutSheet from './ShortcutSheet.vue'
@@ -498,6 +499,7 @@ const { showToast } = useToasts()
 
 const librarySongs = computed(() => [...ELECTRO_TUNES, ...savedPatterns.value])
 const recentSongIds = useRecentSongs(selectedExampleId)
+const { markers: sectionMarkers, addMarker, removeMarker } = useSectionMarkers(selectedExampleId)
 const recentSongs = computed(() =>
   recentSongIds.value.flatMap((songId) => librarySongs.value.find(({ id }) => id === songId) ?? [])
 )
@@ -1188,8 +1190,11 @@ onBeforeUnmount(() => {
         :is-playing="editorStatus === 'playing'"
         :is-loading="isLoading"
         :loop-region="loopRegion"
+        :section-markers="sectionMarkers"
         @seek="seekToCycle"
         @set-loop-region="setLoopRegion"
+        @add-section="addMarker"
+        @remove-section="removeMarker"
         @play="onPlayRequested"
         @select-note="onSelectTimelineNote"
         @select-lane="onSelectTimelineLane"

@@ -445,4 +445,69 @@ describe('StrudelTimeline', () => {
       expect(wrapper.find('.strudel-timeline__region-chip').exists()).toBe(false)
     })
   })
+
+  describe('section markers', () => {
+    const sections = [
+      { bar: 0, name: 'Intro' },
+      { bar: 4, name: 'Drop' }
+    ]
+
+    it('draws each section at its bar and jumps to it', async () => {
+      // Arrange
+      const wrapper = mountTimeline({ sectionMarkers: sections })
+
+      // Act
+      const drop = wrapper.get('.strudel-timeline__section:nth-child(2)')
+      await drop.get('button[aria-label="Jump to Drop, bar 5"]').trigger('click')
+
+      // Assert
+      expect(drop.attributes('style')).toContain('left: 50%')
+      expect(wrapper.emitted('seek')).toEqual([[4]])
+    })
+
+    it('removes a section from its own button', async () => {
+      // Arrange
+      const wrapper = mountTimeline({ sectionMarkers: sections })
+
+      // Act
+      await wrapper.get('button[aria-label="Remove section Intro"]').trigger('click')
+
+      // Assert
+      expect(wrapper.emitted('removeSection')).toEqual([[0]])
+    })
+
+    it('names a section at the bar the playhead is in', async () => {
+      // Arrange
+      const wrapper = mountTimeline({ playheadCycle: 2.5 })
+      await wrapper.get('button[aria-label="Name a section"]').trigger('click')
+
+      // Act
+      await wrapper.get('input[aria-label="Name for the section at bar 3"]').setValue('Break')
+      await wrapper.get('form').trigger('submit')
+
+      // Assert
+      expect(wrapper.emitted('addSection')).toEqual([[2, 'Break']])
+      expect(wrapper.find('form').exists()).toBe(false)
+    })
+
+    it('adds nothing for a blank name', async () => {
+      // Arrange
+      const wrapper = mountTimeline()
+      await wrapper.get('button[aria-label="Name a section"]').trigger('click')
+
+      // Act
+      await wrapper.get('form').trigger('submit')
+
+      // Assert
+      expect(wrapper.emitted('addSection')).toBeUndefined()
+    })
+
+    it('leaves out a section the song no longer reaches', () => {
+      // Act
+      const wrapper = mountTimeline({ timelineBars: 4, sectionMarkers: sections })
+
+      // Assert
+      expect(wrapper.findAll('.strudel-timeline__section')).toHaveLength(1)
+    })
+  })
 })

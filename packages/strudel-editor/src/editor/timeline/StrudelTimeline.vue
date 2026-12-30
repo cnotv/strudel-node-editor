@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Disc3,
+  Flag,
   Footprints,
   ChartNoAxesGantt,
   AlignCenterVertical,
@@ -13,6 +14,8 @@ import {
   X
 } from 'lucide-vue-next'
 import { StrudelFlowMuteSolo } from '@webgamekit/strudel-flow'
+import { Button } from '../../components/ui/button'
+import { Input } from '../../components/ui/input'
 import { Slider } from '../../components/ui/slider'
 import { Select } from '../../components/ui/select'
 import { Toggle } from '../../components/ui/toggle'
@@ -25,11 +28,14 @@ import {
 } from '../config'
 import type {
   StrudelLoopRegion,
+  StrudelSectionMarker,
   StrudelSourceRange,
   StrudelTimelineLane,
   StrudelTimelineProgression
 } from '../types'
 import { describeLoopRegion, loopRegionFromDrag } from './loopRegion'
+import { markersWithin } from './sectionMarkers'
+import { STRUDEL_SECTION_NAME_MAX_LENGTH } from '../config'
 import { useTouchSeek } from './useTouchSeek'
 
 const props = defineProps<{
@@ -45,6 +51,8 @@ const props = defineProps<{
   isPlaying: boolean
   /** The stretch that loops by itself, or null when the whole song loops. */
   loopRegion?: StrudelLoopRegion | null
+  /** The sections the player named on this song, in bar order. */
+  sectionMarkers?: StrudelSectionMarker[]
   /** True while the sounds load after Play, so the button shows progress instead of a dead click. */
   isLoading?: boolean
 }>()
@@ -52,6 +60,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   seek: [cycle: number]
   setLoopRegion: [region: StrudelLoopRegion | null]
+  addSection: [bar: number, name: string]
+  removeSection: [bar: number]
   play: []
   selectNote: [ranges: StrudelSourceRange[], laneName: string]
   selectLane: [ranges: StrudelSourceRange[], laneName: string]
@@ -256,6 +266,19 @@ const loopRegionLabel = computed(() =>
   props.loopRegion ? describeLoopRegion(props.loopRegion) : ''
 )
 
+const isNamingSection = ref(false)
+const sectionName = ref('')
+const sectionBar = computed(() => Math.floor(props.playheadCycle))
+const shownSections = computed(() => markersWithin(props.sectionMarkers ?? [], props.timelineBars))
+
+const onSectionNamed = (): void => {
+  if (sectionName.value.trim().length > 0) {
+    emit('addSection', sectionBar.value, sectionName.value)
+  }
+  sectionName.value = ''
+  isNamingSection.value = false
+}
+
 const touchSeek = useTouchSeek(
   trackElement,
   () => props.timelineBars,
@@ -324,6 +347,28 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
       >
         <Repeat2 aria-hidden="true" />
       </Toggle>
+      <Toggle
+        v-model="isNamingSection"
+        size="sm"
+        title="Name a section at the playhead"
+        aria-label="Name a section"
+      >
+        <Flag aria-hidden="true" />
+      </Toggle>
+      <form
+        v-if="isNamingSection"
+        class="strudel-timeline__section-form"
+        @submit.prevent="onSectionNamed"
+      >
+        <Input
+          v-model="sectionName"
+          :maxlength="STRUDEL_SECTION_NAME_MAX_LENGTH"
+          placeholder="Section name"
+          :aria-label="`Name for the section at bar ${sectionBar + 1}`"
+          @keydown.esc.prevent="isNamingSection = false"
+        />
+        <Button type="submit" size="sm" variant="secondary">Add at bar {{ sectionBar + 1 }}</Button>
+      </form>
       <button
         v-if="loopRegion"
         type="button"
@@ -408,6 +453,33 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
           @pointerup.capture="touchSeek.onPointerUp"
           @pointercancel.capture="touchSeek.onPointerCancel"
         >
+          <ol v-if="shownSections.length > 0" class="strudel-timeline__sections">
+            <li
+              v-for="section in shownSections"
+              :key="section.bar"
+              class="strudel-timeline__section"
+              :style="{ left: `${(section.bar / timelineBars) * 100}%` }"
+            >
+              <button
+                type="button"
+                class="strudel-timeline__section-jump"
+                :title="`Jump to ${section.name}, bar ${section.bar + 1}`"
+                :aria-label="`Jump to ${section.name}, bar ${section.bar + 1}`"
+                @click="emit('seek', section.bar)"
+              >
+                {{ section.name }}
+              </button>
+              <button
+                type="button"
+                class="strudel-timeline__section-remove"
+                :title="`Remove ${section.name}`"
+                :aria-label="`Remove section ${section.name}`"
+                @click="emit('removeSection', section.bar)"
+              >
+                <X aria-hidden="true" />
+              </button>
+            </li>
+          </ol>
           <div
             class="strudel-timeline__header"
             :class="{ 'strudel-timeline__header--pinned': showLanes }"
@@ -511,6 +583,58 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   z-index: 3;
   cursor: col-resize;
   touch-action: none;
+}
+
+.strudel-timeline__section-form {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.strudel-timeline__sections {
+  position: relative;
+  height: var(--spacing-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strudel-timeline__section {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  max-width: 12rem;
+  border-left: var(--spacing-px) solid var(--color-primary);
+  font-size: var(--font-size-xs);
+}
+
+.strudel-timeline__section-jump,
+.strudel-timeline__section-remove {
+  overflow: hidden;
+  padding: 0 var(--spacing-1);
+  border: 0;
+  background: none;
+  color: var(--color-foreground);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.strudel-timeline__section-remove {
+  display: none;
+  color: var(--color-muted-foreground);
+}
+
+.strudel-timeline__section:hover .strudel-timeline__section-remove,
+.strudel-timeline__section:focus-within .strudel-timeline__section-remove {
+  display: inline-flex;
+}
+
+.strudel-timeline__section-remove svg {
+  width: var(--spacing-3);
+  height: var(--spacing-3);
 }
 
 .strudel-timeline__region-chip {

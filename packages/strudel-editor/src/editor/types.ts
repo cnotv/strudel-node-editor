@@ -897,3 +897,9 @@ export type StrudelSettingsSection = {
   title: string
   keywords: string
 }
+
+/** A named point on the timeline, at the start of a bar counted from 0. */
+export type StrudelSectionMarker = {
+  bar: number
+  name: string
+}

@@ -472,6 +472,24 @@ describe('StrudelEditor view', () => {
     })
   })
 
+  describe('section markers', () => {
+    it('names a section on the timeline, keeps it for the song and removes it', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await wrapper.get('button[aria-label="Name a section"]').trigger('click')
+
+      // Act
+      await wrapper.get('input[aria-label^="Name for the section"]').setValue('Drop')
+      await wrapper.get('.strudel-timeline__section-form').trigger('submit')
+      const afterAdd = wrapper.find('button[aria-label^="Jump to Drop"]').exists()
+      await wrapper.get('button[aria-label="Remove section Drop"]').trigger('click')
+
+      // Assert
+      expect(afterAdd).toBe(true)
+      expect(wrapper.find('button[aria-label^="Jump to Drop"]').exists()).toBe(false)
+    })
+  })
+
   describe('settings', () => {
     it('shares the text size between the toolbar and Settings', async () => {
       // Arrange

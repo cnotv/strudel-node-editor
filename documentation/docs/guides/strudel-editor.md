@@ -865,3 +865,9 @@ under CC BY-NC-SA 4.0. The eight style songs were written for this editor.
 The Strudel engine is AGPL-3.0-or-later while this repo is MIT, so a deployed build of this
 view carries that obligation. The dependency stays isolated to
 `src/views/Tools/StrudelEditor/` for that reason.
+
+## Naming sections on the timeline
+
+The flag button in the timeline toolbar names a section at the bar the playhead is in. Type a name of up to 24 characters and press Add. The name appears on a strip above the ruler at the start of that bar. Click it to jump the playhead there, and hover it to reveal the small cross that removes it. Naming a bar that already has a section renames it.
+
+Sections are kept per song in this browser, under `strudel-editor-section-markers`. A song that gets shorter hides the sections beyond its last bar without deleting them.

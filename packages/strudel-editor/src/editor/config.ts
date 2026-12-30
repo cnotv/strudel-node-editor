@@ -1838,3 +1838,7 @@ export const STRUDEL_SETTINGS_SECTIONS = [
   { id: 'editor', title: 'Editor', keywords: 'code text size font zoom wrap long lines' },
   { id: 'audio', title: 'Audio', keywords: 'sound device output engine volume' }
 ] as const
+
+export const STRUDEL_SECTION_MARKERS_STORAGE_KEY = 'strudel-editor-section-markers'
+/** The longest a section's name may be, so a label cannot cover the ruler. */
+export const STRUDEL_SECTION_NAME_MAX_LENGTH = 24

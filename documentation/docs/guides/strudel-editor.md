@@ -209,6 +209,17 @@ dot and **Edited**, with a **Save** button beside it.
 
 The name is hidden on narrow screens, where the Songs panel does the same job.
 
+### Switching songs from the top bar
+
+Beside the song's name sit **Previous song** and **Next song** arrows and a **Recent songs** menu.
+The arrows step through the library in the order the Songs panel lists it, the built-in songs
+and then the ones you saved, and wrap at either end. The menu lists the last eight songs you
+loaded, newest first, with the one on screen in bold, and picks one. Each of them loads the song
+and plays it, as picking it in the Songs panel does, so edits to the song on screen that were not
+saved are replaced; Undo brings them back. The recent list is kept in this browser. On a narrow
+screen the name and these controls are hidden, as the name is; the Songs panel and the command
+palette still switch songs there.
+
 ### Notices
 
 A short notice appears at the bottom right when a save, an export or a set import finishes, and

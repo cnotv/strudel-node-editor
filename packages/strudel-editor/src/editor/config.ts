@@ -1802,3 +1802,7 @@ export const STRUDEL_EXPORT_CANCELLED_MESSAGE = 'Export cancelled'
 
 /** How often the export panel's elapsed time moves on. */
 export const STRUDEL_EXPORT_TICK_MS = 1000
+
+export const STRUDEL_RECENT_SONGS_STORAGE_KEY = 'strudel-editor-recent-songs'
+/** How many songs the top bar's switcher remembers. */
+export const STRUDEL_RECENT_SONGS_MAX = 8

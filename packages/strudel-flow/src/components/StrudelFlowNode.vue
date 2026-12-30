@@ -4,8 +4,11 @@ import { Handle, Position } from '@vue-flow/core'
 import { Code2, Ellipsis, SquareCode, Trash2 } from 'lucide-vue-next'
 import StrudelFlowMuteSolo from './StrudelFlowMuteSolo.vue'
 import StrudelFlowNodeBody from './StrudelFlowNodeBody.vue'
+import StrudelFlowNodePresets from './StrudelFlowNodePresets.vue'
 import StrudelFlowNodeTitle from './StrudelFlowNodeTitle.vue'
 import { readStrudelFlowNodeTitle, renameStrudelFlowNode } from '../nodeLabel'
+import { applyPreset } from '../nodePresets'
+import { useNodePresets } from '../useNodePresets'
 import { isStrudelFlowDataMuted, toggleStrudelFlowMute } from '../muteSolo'
 import StrudelFlowVisualPreview from './controls/StrudelFlowVisualPreview.vue'
 import { isStrudelFlowFaceplate } from '../faceplate'
@@ -13,7 +16,7 @@ import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { getStrudelFlowNodeDefinition } from '../nodeDefinitions'
 import { generateStrudelFlowNodePattern } from '../nodePatterns'
 import { STRUDEL_FLOW_VISUALIZER_WIDGET_IDS } from './visualizerWidgetIdsKey'
-import type { StrudelFlowNodeData, StrudelFlowSampleGroup } from '../types'
+import type { StrudelFlowNodeData, StrudelFlowNodePreset, StrudelFlowSampleGroup } from '../types'
 
 const props = defineProps<{
   id: string
@@ -54,6 +57,8 @@ const isMuted = computed(() => isStrudelFlowDataMuted(props.data))
 // A machine or a drum kit is drawn as one hardware panel, so the node adds no card around it.
 const isFaceplate = computed(() => isStrudelFlowFaceplate(props.data))
 
+// A function node is a call written in code, which a preset of its own settings would only restate.
+const canSavePresets = computed(() => props.data.kind !== 'function')
 const canSolo = computed(() => isInstrument.value || props.data.kind === 'voice')
 const inputLabel = computed(() => `${title.value} pattern input`)
 const outputLabel = computed(() => `${title.value} pattern output`)
@@ -66,6 +71,13 @@ const nodeCode = computed(() =>
 
 const onDataUpdate = (data: StrudelFlowNodeData): void => {
   emit('update', data)
+}
+
+const presets = useNodePresets(() => props.data)
+
+const onApplyPreset = (preset: StrudelFlowNodePreset): void => {
+  emit('update', applyPreset(props.data, preset))
+  isMenuOpen.value = false
 }
 
 const onRename = (text: string): void => {
@@ -160,6 +172,13 @@ const onRemove = (): void => {
           <SquareCode aria-hidden="true" />
           Go to code
         </button>
+        <StrudelFlowNodePresets
+          v-if="canSavePresets"
+          :presets="presets.fitting.value"
+          @apply="onApplyPreset"
+          @save="presets.save"
+          @remove="presets.remove"
+        />
         <button
           type="button"
           class="strudel-flow-node__menu-item strudel-flow-node__menu-item--danger"

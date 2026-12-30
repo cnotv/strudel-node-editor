@@ -472,6 +472,9 @@ export const STRUDEL_FLOW_USER_SETS_STORAGE_KEY = 'strudel-flow-user-sets'
 /** The browser storage key that keeps the views saved on the number keys. */
 export const STRUDEL_FLOW_VIEWS_STORAGE_KEY = 'strudel-flow-views'
 
+/** The browser storage key that keeps the presets saved from nodes. */
+export const STRUDEL_FLOW_PRESETS_STORAGE_KEY = 'strudel-flow-node-presets'
+
 /** The drum banks a kit can play from. */
 export const STRUDEL_FLOW_DRUM_BANKS = [
   'RolandTR909',

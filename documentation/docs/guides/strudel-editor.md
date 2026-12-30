@@ -899,3 +899,7 @@ The code editor also has fold arrows in the gutter beside the line numbers. A pa
 When Compose rewrites the song, or you press Add, Mute or Remove on a hint, the code does not change straight away. A dialog shows the old and new code side by side, with removed lines in rose, added lines in mint and a count of the lines touched. Apply writes the edit, which you can still undo. Discard, Escape or a click outside leaves the code as it was. An edit that changes nothing writes at once and shows no dialog.
 
 Under Settings, Editor, "Review Compose and hint edits before they land" turns the dialog off, so edits are written as soon as they are made. The choice is remembered under `strudel-editor-review-edits`. Compose's own "apply automatically" option still works, but the review comes first while it is on.
+
+## Panels as sheets on a phone
+
+On a screen 900 pixels wide or less, an open rail panel is a sheet that rises over the bottom of the code instead of pushing the code up, and the rail stays below it. It opens at half the screen. Drag the grip at its top to resize it: it rests at the half stop or the full stop, whichever is nearer when you let go, and a swipe down past a quarter of the screen closes it. A tap on the grip swaps between half and full, and the grip is a button, so the keyboard can do the same. The close button still works too.

@@ -936,3 +936,14 @@ export type StrudelPendingChange = {
   beforeCode: string
   afterCode: string
 }
+
+/** The heights a phone's bottom sheet rests at. */
+export type StrudelSheetSnap = 'half' | 'full'
+
+/** A finger on the sheet's grabber: where it landed and how tall the sheet was then. */
+export type StrudelSheetDrag = {
+  pointerId: number
+  startY: number
+  startShare: number
+  hasMoved: boolean
+}

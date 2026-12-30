@@ -1864,3 +1864,11 @@ export const STRUDEL_OUTLINE_LABEL_MAX_LENGTH = 40
 export const STRUDEL_REVIEW_EDITS_STORAGE_KEY = 'strudel-editor-review-edits'
 /** The most cells of the line comparison worked out; past it a changed middle shows as one block. */
 export const STRUDEL_DIFF_MAX_CELLS = 250_000
+
+/** How much of the screen's height a phone's bottom sheet takes at each of its stops. */
+export const STRUDEL_SHEET_HALF_SHARE = 0.5
+export const STRUDEL_SHEET_FULL_SHARE = 0.9
+/** Released below this share of the screen, the sheet closes instead of settling. */
+export const STRUDEL_SHEET_CLOSE_SHARE = 0.25
+/** A touch that moves less than this many pixels is a tap, not a drag. */
+export const STRUDEL_SHEET_TAP_SLOP = 6

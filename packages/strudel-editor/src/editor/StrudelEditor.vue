@@ -47,6 +47,7 @@ import { buildEditorPaletteCommands } from './editorPaletteCommands'
 import ShortcutSheet from './ShortcutSheet.vue'
 import { ELECTRO_TUNES } from './songs'
 import { useCodeAppearance } from './useCodeAppearance'
+import { readRailBadges } from './railBadges'
 import ToastStack from './ToastStack.vue'
 import { readShortcutAction } from './shortcuts'
 import { useToasts } from './useToasts'
@@ -827,6 +828,8 @@ const startsToolGroup = (toolIndex: number): boolean =>
 
 const visibleTools = toolbarTools
 
+const railBadges = computed(() => readRailBadges(logEntries.value, hints.value.length))
+
 type ImportPanelId = 'music' | 'import'
 
 const importPanel = ref<ImportPanelId>('music')
@@ -964,11 +967,23 @@ onBeforeUnmount(() => {
           }"
           :title="toolIndex < 9 ? `${tool.label} (Alt+${toolIndex + 1})` : tool.label"
           :aria-label="tool.label"
+          :aria-describedby="railBadges[tool.id] ? `tool-badge-${tool.id}` : undefined"
           :aria-pressed="activeTab === tool.id"
           @click="toggleDrawer(tool.id)"
         >
           <component :is="tool.icon" aria-hidden="true" />
           <span class="strudel-editor__tool-label">{{ tool.label }}</span>
+          <span v-if="railBadges[tool.id]" :id="`tool-badge-${tool.id}`" hidden>
+            {{ railBadges[tool.id]?.description }}
+          </span>
+          <span
+            v-if="railBadges[tool.id]"
+            class="strudel-editor__tool-badge"
+            :class="{ 'strudel-editor__tool-badge--error': tool.id === 'console' }"
+            aria-hidden="true"
+          >
+            {{ railBadges[tool.id]?.text }}
+          </span>
         </Button>
       </template>
     </nav>
@@ -1450,6 +1465,28 @@ onBeforeUnmount(() => {
   font-size: var(--font-size-sm);
 }
 
+.strudel-editor__tool {
+  position: relative;
+}
+
+.strudel-editor__tool-badge {
+  min-width: var(--spacing-4);
+  margin-left: auto;
+  padding: 0 var(--spacing-1);
+  border-radius: var(--radius-full);
+  background: var(--color-muted);
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: var(--spacing-4);
+  text-align: center;
+}
+
+.strudel-editor__tool-badge--error {
+  background: var(--color-destructive);
+  color: var(--color-destructive-foreground);
+}
+
 .strudel-editor__mode {
   margin-left: auto;
 }
@@ -1468,6 +1505,13 @@ onBeforeUnmount(() => {
 }
 
 @media (width <= 900px) {
+  .strudel-editor__tool-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+  }
+
   .strudel-editor__toolbar {
     flex-direction: row;
     justify-content: space-around;

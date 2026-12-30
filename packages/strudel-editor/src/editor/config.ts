@@ -1788,3 +1788,6 @@ export const STRUDEL_CODE_WRAP_STORAGE_KEY = 'strudel-editor-code-wrap'
 export const STRUDEL_CODE_FONT_OFFSET_MIN_PX = -4
 /** How many pixels the code text may grow above the default size. */
 export const STRUDEL_CODE_FONT_OFFSET_MAX_PX = 10
+
+/** The largest count a rail badge spells out; above it the badge reads "9+". */
+export const STRUDEL_RAIL_BADGE_MAX = 9

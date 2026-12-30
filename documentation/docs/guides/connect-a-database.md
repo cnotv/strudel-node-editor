@@ -10,6 +10,10 @@ browser. Local storage stays the source the editor reads; the database is a copy
 
 ## Providers
 
+- **IndexedDB (this browser).** No account and no network: a second copy kept in the browser's
+  IndexedDB under the namespace you enter. It holds more than local storage allows and is a
+  separate store, so it survives clearing local storage on its own. The editor still reads from
+  local storage, so this is a mirror, not a replacement. Pick it to use only local stores.
 - **Firebase Realtime Database.** Enter the database URL (`https://<name>.firebaseio.com`), a
   namespace and, if the rules need one, a database secret or ID token. Entries are written to
   `<namespace>/<key>.json`.
@@ -34,12 +38,32 @@ browser. Local storage stays the source the editor reads; the database is a copy
 Cloudflare KV, PocketBase, Appwrite and similar can sit behind the REST endpoint today; a native
 provider is one function in `createRemoteDatabaseClient.ts`.
 
+The namespace is optional for every provider. It keeps several sets of data apart in one database,
+and when left empty it is `strudel`.
+
+## Move data between local storage and the database
+
+Local storage always stays a store next to the database, so both hold your data. Two buttons
+move it deliberately, each overwriting entries that share a key and leaving the rest:
+
+- **Copy local to database** writes every saved entry of this browser to the database.
+- **Copy database to local** writes every entry of the database to this browser. Reload the page
+  afterwards, since the editor read its saved values when it started.
+
+## Export and import
+
+**Export saved data** downloads one JSON file with everything the editor saved, and **Import
+saved data** reads such a file back, overwriting entries with the same key. This works with or
+without a database, and an import is mirrored to a connected database. A file that is not a
+saved data file is refused before anything is written. The OpenRouter key and the database
+connection are left out of exports, and ignored in imports.
+
 ## Tests
 
-The three providers are covered without a network: unit tests check each request's address,
+The four providers are covered without a network: unit tests check each request's address,
 method, headers and body, and an in-memory server that speaks each wire format checks a full
-write, read, overwrite, delete and first merge. Nothing here has been run against a live
-Firebase or Supabase project, so try your own once with a throwaway namespace.
+write, read, overwrite, delete, first merge and a copy each way. IndexedDB is tested with an in-memory implementation of the browser API. Nothing here has been
+run against a live Firebase or Supabase project, so try your own once with a throwaway namespace.
 
 ## What is copied
 

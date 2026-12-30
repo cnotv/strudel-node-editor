@@ -22,10 +22,27 @@ const {
   config: databaseConfig,
   status: databaseStatus,
   message: databaseMessage,
-  needsReload
+  needsReload,
+  isConfigured: isDatabaseConfigured
 } = storeToRefs(remoteDatabase)
 
-const databaseProviders: { value: 'firebase' | 'supabase' | 'rest'; label: string }[] = [
+const importInput = ref<HTMLInputElement | null>(null)
+
+const onImportChosen = async (): Promise<void> => {
+  const [file] = [...(importInput.value?.files ?? [])]
+  if (file) {
+    await remoteDatabase.importFromFile(file)
+  }
+  if (importInput.value) {
+    importInput.value.value = ''
+  }
+}
+
+const databaseProviders: {
+  value: 'indexeddb' | 'firebase' | 'supabase' | 'rest'
+  label: string
+}[] = [
+  { value: 'indexeddb', label: 'IndexedDB (this browser)' },
   { value: 'firebase', label: 'Firebase Realtime Database' },
   { value: 'supabase', label: 'Supabase' },
   { value: 'rest', label: 'REST JSON endpoint' }
@@ -157,11 +174,13 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
     <section class="strudel-settings__field" aria-label="Database">
       <h3 class="strudel-settings__label">Database</h3>
       <p class="strudel-settings__hint">
-        Optional. Everything is kept in this browser's local storage; connect a database to also
-        keep a copy there. Your OpenRouter key is never copied.
+        Optional. Everything is kept in this browser's local storage; connect IndexedDB in this
+        browser, or a database of your own, to also keep a copy there. Your OpenRouter key is never
+        copied.
       </p>
       <Select v-model="databaseConfig.provider" :options="databaseProviders" />
       <Input
+        v-if="databaseConfig.provider !== 'indexeddb'"
         v-model="databaseConfig.url"
         autocomplete="off"
         placeholder="Database URL"
@@ -170,10 +189,11 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
       <Input
         v-model="databaseConfig.namespace"
         autocomplete="off"
-        placeholder="Namespace"
+        placeholder="Namespace (optional)"
         aria-label="Database namespace"
       />
       <Input
+        v-if="databaseConfig.provider !== 'indexeddb'"
         v-model="databaseConfig.authToken"
         type="password"
         autocomplete="off"
@@ -184,12 +204,46 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
         <Button
           variant="outline"
           size="sm"
-          :disabled="databaseConfig.url.length === 0 || databaseStatus === 'connecting'"
+          :disabled="!isDatabaseConfigured || databaseStatus === 'connecting'"
           @click="remoteDatabase.connect"
         >
           Connect
         </Button>
         <Button variant="outline" size="sm" @click="remoteDatabase.forget">Disconnect</Button>
+      </div>
+      <div class="strudel-settings__actions">
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="!isDatabaseConfigured"
+          @click="remoteDatabase.copyToDatabase"
+        >
+          Copy local to database
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="!isDatabaseConfigured"
+          @click="remoteDatabase.copyFromDatabase"
+        >
+          Copy database to local
+        </Button>
+      </div>
+      <div class="strudel-settings__actions">
+        <Button variant="outline" size="sm" @click="remoteDatabase.exportToFile">
+          Export saved data
+        </Button>
+        <Button variant="outline" size="sm" @click="importInput?.click()">
+          Import saved data
+        </Button>
+        <input
+          ref="importInput"
+          type="file"
+          accept="application/json,.json"
+          class="strudel-settings__file"
+          aria-label="Import saved data file"
+          @change="onImportChosen"
+        />
       </div>
       <p class="strudel-settings__hint" role="status">
         {{ databaseStatus === 'connected' ? 'Connected. ' : '' }}{{ databaseMessage }}
@@ -326,7 +380,12 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
 
 .strudel-settings__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-2);
+}
+
+.strudel-settings__file {
+  display: none;
 }
 
 .strudel-settings__hint {

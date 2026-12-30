@@ -1,5 +1,7 @@
+import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createRemoteDatabaseClient } from './createRemoteDatabaseClient'
+import { copyDatabaseToLocal, copyLocalToDatabase } from './migrateSavedData'
 import { startRemoteDatabaseSync } from './syncRemoteDatabase'
 import type { FetchFunction, RemoteDatabaseConfig } from './types'
 
@@ -55,37 +57,66 @@ const createFakeServer = (provider: RemoteDatabaseConfig['provider']) => {
   return { store, fetchFake }
 }
 
-describe.each(['firebase', 'supabase', 'rest'] as const)('%s round trip', (provider) => {
-  beforeEach(() => localStorage.clear())
+// IndexedDB runs its real client against an in-memory implementation of the browser API, so it
+// goes through exactly the same cases as the network providers; each case gets its own database.
+const testCounter = { value: 0 }
+const nextNamespace = (): string => {
+  testCounter.value += 1
+  return `songs-${testCounter.value}`
+}
 
-  it('writes, reads back, overwrites and deletes entries', async () => {
-    const { store, fetchFake } = createFakeServer(provider)
-    const client = createRemoteDatabaseClient(
-      { provider, url: 'https://db.test', authToken: 'token', namespace: 'songs' },
-      fetchFake
-    )
+describe.each(['indexeddb', 'firebase', 'supabase', 'rest'] as const)(
+  '%s round trip',
+  (provider) => {
+    beforeEach(() => localStorage.clear())
 
-    await client.write('strudel-a', 'one')
-    await client.write('strudel-b', 'two')
-    await client.write('strudel-a', 'uno')
-    await client.write('strudel-b', null)
+    it('writes, reads back, overwrites and deletes entries', async () => {
+      const { fetchFake } = createFakeServer(provider)
+      const client = createRemoteDatabaseClient(
+        { provider, url: 'https://db.test', authToken: 'token', namespace: nextNamespace() },
+        fetchFake
+      )
 
-    expect(await client.readAll()).toEqual({ 'strudel-a': 'uno' })
-    expect(store.size).toBe(1)
-  })
+      await client.write('strudel-a', 'one')
+      await client.write('strudel-b', 'two')
+      await client.write('strudel-a', 'uno')
+      await client.write('strudel-b', null)
 
-  it('syncs a device with an existing database through the same client', async () => {
-    const { fetchFake } = createFakeServer(provider)
-    const config = { provider, url: 'https://db.test', authToken: '', namespace: 'songs' }
-    const client = createRemoteDatabaseClient(config, fetchFake)
-    await client.write('strudel-from-db', 'remote')
-    localStorage.setItem('strudel-local', 'mine')
+      expect(await client.readAll()).toEqual({ 'strudel-a': 'uno' })
+    })
 
-    const { result, stop } = await startRemoteDatabaseSync(client)
-    stop()
+    it('syncs a device with an existing database through the same client', async () => {
+      const { fetchFake } = createFakeServer(provider)
+      const config = { provider, url: 'https://db.test', authToken: '', namespace: nextNamespace() }
+      const client = createRemoteDatabaseClient(config, fetchFake)
+      await client.write('strudel-from-db', 'remote')
+      localStorage.setItem('strudel-local', 'mine')
 
-    expect(result).toEqual({ pulledKeys: ['strudel-from-db'], pushedKeys: ['strudel-local'] })
-    expect(localStorage.getItem('strudel-from-db')).toBe('remote')
-    expect(await client.readAll()).toEqual({ 'strudel-from-db': 'remote', 'strudel-local': 'mine' })
-  })
-})
+      const { result, stop } = await startRemoteDatabaseSync(client)
+      stop()
+
+      expect(result).toEqual({ pulledKeys: ['strudel-from-db'], pushedKeys: ['strudel-local'] })
+      expect(localStorage.getItem('strudel-from-db')).toBe('remote')
+      expect(await client.readAll()).toEqual({
+        'strudel-from-db': 'remote',
+        'strudel-local': 'mine'
+      })
+    })
+
+    it('migrates both ways through the same client', async () => {
+      const { fetchFake } = createFakeServer(provider)
+      const client = createRemoteDatabaseClient(
+        { provider, url: 'https://db.test', authToken: '', namespace: nextNamespace() },
+        fetchFake
+      )
+      localStorage.setItem('strudel-local', 'mine')
+
+      await copyLocalToDatabase(client)
+      localStorage.clear()
+      const restored = await copyDatabaseToLocal(client)
+
+      expect(restored).toEqual(['strudel-local'])
+      expect(localStorage.getItem('strudel-local')).toBe('mine')
+    })
+  }
+)

@@ -32,7 +32,11 @@ export const mergeEntries = (
   toPush: Object.fromEntries(Object.entries(local).filter(([key]) => !(key in remote)))
 })
 
-const readLocalEntries = (): Record<string, string> =>
+/**
+ * Reads the editor's own entries from local storage, leaving out device only ones.
+ * @returns The entries by key.
+ */
+export const readLocalEntries = (): Record<string, string> =>
   Object.fromEntries(
     Object.keys(localStorage)
       .filter(isSyncableStorageKey)

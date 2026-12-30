@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useKnobGesture } from '../../knobGesture'
+
 const KNOB_START_ANGLE = -135
 const KNOB_ANGLE_RANGE = 270
 const KNOB_POSITION_STEPS = 1000
@@ -10,6 +12,7 @@ const props = defineProps<{
   functionName?: string
   small?: boolean
   removable?: boolean
+  defaultPosition?: number
 }>()
 
 const emit = defineEmits<{
@@ -19,6 +22,13 @@ const emit = defineEmits<{
 
 const pointerStyle = (): { transform: string } => ({
   transform: `rotate(${KNOB_START_ANGLE + props.position * KNOB_ANGLE_RANGE}deg)`
+})
+
+const { isDragging, listeners: gestureListeners } = useKnobGesture({
+  readRange: () => ({ min: 0, max: 1, step: 1 / KNOB_POSITION_STEPS }),
+  readValue: () => props.position,
+  readDefaultValue: () => props.defaultPosition,
+  applyValue: (position) => emit('update:position', position)
 })
 
 const onInput = (event: Event): void => {
@@ -46,8 +56,12 @@ const onInput = (event: Event): void => {
         :value="position"
         :aria-label="label"
         :aria-valuetext="valueText"
+        v-on="gestureListeners"
         @input="onInput"
       />
+      <span v-if="isDragging" class="strudel-flow-knob-tooltip" aria-hidden="true">
+        {{ valueText }}
+      </span>
     </span>
     <button
       v-if="removable"

@@ -177,6 +177,7 @@ const displayCurve = computed(() => {
           :label="control.label"
           :function-name="control.functionName"
           :position="readPosition(control)"
+          :default-position="machineValueToPosition(control, control.defaultValue)"
           :value-text="describeValue(control)"
           @update:position="onKnobPosition(control, $event)"
         />
@@ -195,6 +196,12 @@ const displayCurve = computed(() => {
             machineValueToPosition(
               { ...STRUDEL_FLOW_EXTRA_KNOBS[extra.name], curve: 'linear' },
               extra.value
+            )
+          "
+          :default-position="
+            machineValueToPosition(
+              { ...STRUDEL_FLOW_EXTRA_KNOBS[extra.name], curve: 'linear' },
+              STRUDEL_FLOW_EXTRA_KNOBS[extra.name]?.defaultValue ?? 0
             )
           "
           :value-text="String(formatStrudelFlowKnobValue(extra.value))"

@@ -310,6 +310,8 @@ Every knob on a node works the same way. Drag it to turn it, hold **Shift** whil
 
 **Double-click a node's name** to rename it, so three Beats nodes can read Kick, Hats and Snare. **Enter** or clicking away keeps the name, **Escape** cancels, and clearing the field brings back the kind's own name. A machine is renamed on its panel. The name is saved with the patch and kept when you edit the code, never appears in the generated code, and is what the command palette lists the node as. A function node is named by the function it calls, so it keeps that name.
 
+Press **F** with the canvas focused to frame the selected nodes, or the whole patch when nothing is selected, and **Shift+F** to frame the parts that are playing, or the whole patch while nothing plays. The keys do nothing while you type in a field or hold a control, and with Cmd, Ctrl or Alt they keep their usual meaning.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

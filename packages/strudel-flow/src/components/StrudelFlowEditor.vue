@@ -33,6 +33,7 @@ import { drawStrudelFlowParts, resolveStrudelFlowPanelConnection } from '../draw
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { ADD_NODE_QUERY, buildAddNodeCommands } from '../commandPalette/addNodeCommands'
+import { readFitRequest } from '../fitShortcut'
 import { shouldOpenAddNodePicker } from '../commandPalette/addNodeShortcut'
 import { buildNodeJumpCommands } from '../commandPalette/nodeJumpCommands'
 import { registerPaletteCommands, usePaletteRegistry } from '../commandPalette/usePaletteRegistry'
@@ -196,10 +197,29 @@ onBeforeUnmount(disposeAddNodeCommands)
 
 const { open: openPalette } = usePaletteRegistry()
 
+const fitNodes = (nodeIds: string[]): void => {
+  void flowStore.value?.fitView({
+    nodes: nodeIds.length === 0 ? undefined : nodeIds,
+    padding: FOCUS_PADDING,
+    maxZoom: FOCUS_MAX_ZOOM,
+    duration: FOCUS_DURATION_MS
+  })
+}
+
 const onShellKeydown = (event: KeyboardEvent): void => {
   if (shouldOpenAddNodePicker(event)) {
     event.preventDefault()
     openPalette(ADD_NODE_QUERY)
+    return
+  }
+  const fitRequest = readFitRequest(
+    event,
+    flowStore.value?.getSelectedNodes.value.map(({ id }) => id) ?? [],
+    props.playingNodeIds ?? []
+  )
+  if (fitRequest !== null) {
+    event.preventDefault()
+    fitNodes(fitRequest.nodeIds)
   }
 }
 

@@ -81,6 +81,29 @@ describe('useStrudelFlow', () => {
     )
   })
 
+  it('adds a node and cables it from the source it follows', () => {
+    const flow = createFlow()
+    const sourceId = flow.nodes.value[0].id
+
+    flow.addNodeAfter(sourceId, 'slow')
+
+    const added = flow.nodes.value.find((node) => node.id === 'slow-1')
+    expect(added?.data.kind).toBe('slow')
+    expect(flow.edges.value).toContainEqual(
+      expect.objectContaining({ source: sourceId, target: 'slow-1' })
+    )
+  })
+
+  it('still adds the node when the cable cannot be made', () => {
+    const flow = createFlow()
+    const sourceId = flow.nodes.value[0].id
+
+    flow.addNodeAfter(sourceId, 'beats')
+
+    expect(flow.nodes.value.some((node) => node.id === 'beats-1')).toBe(true)
+    expect(flow.edges.value.some((edge) => edge.target === 'beats-1')).toBe(false)
+  })
+
   it('adds nodes with fresh settings and a unique id', () => {
     // Arrange
     const flow = createFlow()

@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef, watch } 
 import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
 import { VueFlow } from '@vue-flow/core'
-import type { Connection, VueFlowStore } from '@vue-flow/core'
+import type { Connection, OnConnectStartParams, VueFlowStore } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/controls/dist/style.css'
@@ -36,6 +36,10 @@ import { ADD_NODE_QUERY, buildAddNodeCommands } from '../commandPalette/addNodeC
 import { readFitRequest } from '../fitShortcut'
 import { parseSavedViews, readViewRequest, withSavedView } from '../savedViews'
 import { readStorage, writeStorage } from '../storage'
+import {
+  buildConnectedNodeCommands,
+  CONNECT_NODE_QUERY
+} from '../commandPalette/connectedNodeCommands'
 import { shouldOpenAddNodePicker } from '../commandPalette/addNodeShortcut'
 import { buildNodeJumpCommands } from '../commandPalette/nodeJumpCommands'
 import { registerPaletteCommands, usePaletteRegistry } from '../commandPalette/usePaletteRegistry'
@@ -80,6 +84,7 @@ const emit = defineEmits<{
   'update-node': [nodeId: string, data: StrudelFlowNodeData]
   'remove-node': [nodeId: string]
   'show-code': [nodeId: string]
+  'add-node-after': [sourceNodeId: string, kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
   'add-node': [kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
   'save-rack': [nodeIds: string[]]
   'update:beatsPerMinute': [beatsPerMinute: number]
@@ -194,12 +199,43 @@ const disposeNodeCommands = registerPaletteCommands(() =>
 )
 onBeforeUnmount(disposeNodeCommands)
 
+// A cable dropped on empty canvas asks which node should take it, so the palette lists the nodes
+// that can, and picking one adds it and connects the cable.
+const cableDroppedFrom = ref<string | null>(null)
+const hasCableConnected = ref(false)
+const cableStartNodeId = ref<string | null>(null)
+
+const onConnectStart = ({ nodeId, handleType }: OnConnectStartParams): void => {
+  hasCableConnected.value = false
+  cableStartNodeId.value =
+    handleType === 'source' && nodeId !== undefined && props.nodes.some(({ id }) => id === nodeId)
+      ? nodeId
+      : null
+}
+
+const disposeConnectedNodeCommands = registerPaletteCommands(() =>
+  cableDroppedFrom.value === null
+    ? []
+    : buildConnectedNodeCommands(
+        STRUDEL_FLOW_NODE_DEFINITIONS,
+        cableDroppedFrom.value,
+        (sourceNodeId, kind, data) => emit('add-node-after', sourceNodeId, kind, data)
+      )
+)
+onBeforeUnmount(disposeConnectedNodeCommands)
+
 const disposeAddNodeCommands = registerPaletteCommands(() =>
   buildAddNodeCommands(STRUDEL_FLOW_NODE_DEFINITIONS, onAddNode)
 )
 onBeforeUnmount(disposeAddNodeCommands)
 
-const { open: openPalette } = usePaletteRegistry()
+const { open: openPalette, isOpen: isPaletteOpen } = usePaletteRegistry()
+
+watch(isPaletteOpen, (isOpen) => {
+  if (!isOpen) {
+    cableDroppedFrom.value = null
+  }
+})
 
 const fitNodes = (nodeIds: string[]): void => {
   void flowStore.value?.fitView({
@@ -251,6 +287,16 @@ const onShellKeydown = (event: KeyboardEvent): void => {
   if (viewRequest !== null) {
     event.preventDefault()
     applyViewRequest(viewRequest)
+  }
+}
+
+const onConnectEnd = (event?: MouseEvent | TouchEvent): void => {
+  const startedFrom = cableStartNodeId.value
+  const isEmptyCanvas =
+    event?.target instanceof Element && event.target.classList.contains('vue-flow__pane')
+  if (startedFrom !== null && !hasCableConnected.value && isEmptyCanvas) {
+    cableDroppedFrom.value = startedFrom
+    openPalette(CONNECT_NODE_QUERY)
   }
 }
 
@@ -328,6 +374,7 @@ const isValidConnection = (connection: Connection): boolean =>
   )
 
 const onConnect = (connection: Connection): void => {
+  hasCableConnected.value = true
   const resolved = resolveStrudelFlowPanelConnection(connection, drawn.value.panels)
   if (isValidConnection(connection)) {
     emit('connect', resolved.source, resolved.target)
@@ -433,6 +480,8 @@ const openRadialMenu = (): void => {
       @update:nodes="onNodesUpdated"
       @update:edges="onEdgesUpdated"
       @connect="onConnect"
+      @connect-start="onConnectStart"
+      @connect-end="onConnectEnd"
       @pane-ready="onPaneReady"
       @nodes-initialized="onNodesInitialized"
     >

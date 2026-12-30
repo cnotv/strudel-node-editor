@@ -188,6 +188,18 @@ seconds. Its playhead follows the sound while the pattern plays.
 - **Code and flow mode share one position**: both play the same compiled code through one
   scheduler, so switching mode keeps the playhead where it is.
 
+## Naming and saving the song
+
+The top bar names the song you loaded. Once the code differs from it the name is followed by a
+dot and **Edited**, with a **Save** button beside it.
+
+- **Save** keeps the code in this browser under the song's own name. The label then reads
+  **Saved** and the time, and the song shows up in the Songs panel under your saves.
+- **Click the name** to rename. Enter saves the code under the new name and loads that save as the
+  current song; Escape, a blank name, or the same name changes nothing.
+
+The name is hidden on narrow screens, where the Songs panel does the same job.
+
 ## The code editor
 
 The editor fills the left side of the screen at full height and scrolls on its own; the

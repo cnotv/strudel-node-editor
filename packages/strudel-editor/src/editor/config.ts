@@ -1835,7 +1835,11 @@ export const STRUDEL_SETTINGS_SECTIONS = [
       'firebase supabase rest indexeddb sync backup copy namespace export import saved data storage'
   },
   { id: 'appearance', title: 'Appearance', keywords: 'theme dark light system colour color mode' },
-  { id: 'editor', title: 'Editor', keywords: 'code text size font zoom wrap long lines' },
+  {
+    id: 'editor',
+    title: 'Editor',
+    keywords: 'code text size font zoom wrap long lines highlight playing steps follow'
+  },
   { id: 'audio', title: 'Audio', keywords: 'sound device output engine volume' }
 ] as const
 
@@ -1849,3 +1853,5 @@ export const STRUDEL_TIMELINE_ZOOM_STEPS = [0.5, 1, 2, 4]
 export const STRUDEL_TIMELINE_LANE_HEIGHT_STEPS = [1, 1.5, 2]
 export const STRUDEL_TIMELINE_ZOOM_STORAGE_KEY = 'strudel-editor-timeline-zoom'
 export const STRUDEL_TIMELINE_LANE_HEIGHT_STORAGE_KEY = 'strudel-editor-timeline-lane-height'
+
+export const STRUDEL_STEP_HIGHLIGHT_STORAGE_KEY = 'strudel-editor-step-highlight'

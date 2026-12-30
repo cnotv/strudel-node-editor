@@ -1,8 +1,17 @@
 import { computed, ref } from 'vue'
 import type { ComputedRef, Ref, StyleValue } from 'vue'
 import { readStorage, writeStorage } from '../utils/storage'
-import { clampCodeFontOffset, readStoredCodeFontOffset, readStoredCodeWrap } from './codeAppearance'
-import { STRUDEL_CODE_FONT_OFFSET_STORAGE_KEY, STRUDEL_CODE_WRAP_STORAGE_KEY } from './config'
+import {
+  clampCodeFontOffset,
+  readStoredCodeFontOffset,
+  readStoredCodeWrap,
+  readStoredStepHighlight
+} from './codeAppearance'
+import {
+  STRUDEL_CODE_FONT_OFFSET_STORAGE_KEY,
+  STRUDEL_CODE_WRAP_STORAGE_KEY,
+  STRUDEL_STEP_HIGHLIGHT_STORAGE_KEY
+} from './config'
 
 type CodeAppearance = {
   codeFontOffset: Ref<number>
@@ -45,4 +54,27 @@ export const useCodeAppearance = (): CodeAppearance => {
   }))
 
   return { codeFontOffset, isCodeWrapping, changeCodeFont, toggleCodeWrap, codeAppearanceStyle }
+}
+
+type StepHighlight = {
+  isHighlightingSteps: Ref<boolean>
+  toggleStepHighlight: () => void
+}
+
+/**
+ * Whether the code boxes the steps that are sounding, remembered between visits. It is made
+ * before the editor so that playback can ask it on every frame.
+ * @returns the setting and the action that flips it
+ */
+export const useStepHighlight = (): StepHighlight => {
+  const isHighlightingSteps = ref(
+    readStoredStepHighlight(readStorage(STRUDEL_STEP_HIGHLIGHT_STORAGE_KEY))
+  )
+
+  const toggleStepHighlight = (): void => {
+    isHighlightingSteps.value = !isHighlightingSteps.value
+    writeStorage(STRUDEL_STEP_HIGHLIGHT_STORAGE_KEY, isHighlightingSteps.value ? 'on' : 'off')
+  }
+
+  return { isHighlightingSteps, toggleStepHighlight }
 }

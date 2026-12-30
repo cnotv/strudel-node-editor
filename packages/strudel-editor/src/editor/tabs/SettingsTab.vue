@@ -123,11 +123,13 @@ const props = defineProps<{
   /** How many pixels the code text is above or below its default size. */
   codeFontOffset: number
   isCodeWrapping: boolean
+  isHighlightingSteps: boolean
 }>()
 
 const emit = defineEmits<{
   changeFont: [change: 'larger' | 'smaller' | 'reset']
   toggleWrap: []
+  toggleStepHighlight: []
 }>()
 
 const theme = ref<StrudelThemeChoice>(readStoredTheme(readStorage(STRUDEL_THEME_STORAGE_KEY)))
@@ -337,6 +339,14 @@ const fontSizeLabel = computed(() =>
       <label class="strudel-settings__checkbox">
         <input type="checkbox" :checked="isCodeWrapping" @change="emit('toggleWrap')" />
         Wrap long lines
+      </label>
+      <label class="strudel-settings__checkbox">
+        <input
+          type="checkbox"
+          :checked="isHighlightingSteps"
+          @change="emit('toggleStepHighlight')"
+        />
+        Box the steps that are playing
       </label>
     </section>
 

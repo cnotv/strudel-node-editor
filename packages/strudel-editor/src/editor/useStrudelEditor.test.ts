@@ -1386,6 +1386,33 @@ describe('useStrudelEditor editor attachment', () => {
     clearVisuals: vi.fn()
   })
 
+  it('boxes no step while the highlight is off, and clears the boxes once when it goes off', async () => {
+    // Arrange
+    const editorHandle = buildEditorHandle()
+    const capturedHooks: StrudelPlaybackHooks[] = []
+    let isStepHighlightOn = true
+    const { playPattern, attachEditor } = useStrudelEditor({
+      initialExamples: buildExampleList(),
+      isStepHighlightOn: () => isStepHighlightOn,
+      playbackLoader: async (hooks) => {
+        capturedHooks.push(hooks)
+        return buildSuccessfulPlayback()
+      }
+    })
+    attachEditor(editorHandle)
+    await playPattern()
+
+    // Act
+    capturedHooks[0]?.onFrame(['hap'], 1)
+    isStepHighlightOn = false
+    capturedHooks[0]?.onFrame(['hap'], 2)
+    capturedHooks[0]?.onFrame(['hap'], 3)
+
+    // Assert
+    expect(editorHandle.highlight).toHaveBeenCalledTimes(1)
+    expect(editorHandle.clearHighlights).toHaveBeenCalledTimes(1)
+  })
+
   it('routes evaluations, frames and stops to the attached editor', async () => {
     // Arrange
     const editorHandle = buildEditorHandle()

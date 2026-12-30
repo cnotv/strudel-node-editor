@@ -616,6 +616,31 @@ describe('StrudelEditor view', () => {
       )
     })
 
+    it('turns the playing-step boxes off from the toolbar and remembers it', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+
+      // Act
+      await wrapper.get('button[aria-label="Stop boxing playing steps"]').trigger('click')
+
+      // Assert
+      expect(wrapper.get('button[aria-label="Box playing steps"]').attributes('aria-pressed')).toBe(
+        'false'
+      )
+      expect(localStorage.getItem('strudel-editor-step-highlight')).toBe('off')
+    })
+
+    it('starts with the boxes off when they were left off', async () => {
+      // Arrange
+      localStorage.setItem('strudel-editor-step-highlight', 'off')
+
+      // Act
+      const wrapper = await mountEditorView()
+
+      // Assert
+      expect(wrapper.find('button[aria-label="Box playing steps"]').exists()).toBe(true)
+    })
+
     it('changes the size with Ctrl plus = only while the code has focus', async () => {
       // Arrange
       const wrapper = await mountEditorView()

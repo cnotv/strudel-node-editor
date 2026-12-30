@@ -31,6 +31,7 @@ import {
   Sparkles,
   Terminal,
   TextWrap,
+  ScanEye,
   Redo2,
   Undo2,
   Upload,
@@ -50,7 +51,7 @@ import { readCodeFontKeyAction } from './codeAppearance'
 import { buildEditorPaletteCommands } from './editorPaletteCommands'
 import ShortcutSheet from './ShortcutSheet.vue'
 import { ELECTRO_TUNES } from './songs'
-import { useCodeAppearance } from './useCodeAppearance'
+import { useCodeAppearance, useStepHighlight } from './useCodeAppearance'
 import { applyTheme, readStoredTheme } from './themeSetting'
 import { readRailBadges } from './railBadges'
 import { describeDiagnostics } from './diagnosticsMessage'
@@ -143,6 +144,8 @@ const emit = defineEmits<{
   saved: [savedSongs: StrudelExample[]]
 }>()
 
+const { isHighlightingSteps, toggleStepHighlight } = useStepHighlight()
+
 const {
   patternCode,
   currentSong,
@@ -207,6 +210,7 @@ const {
   playingCode,
   playingSourceOffsets
 } = useStrudelEditor({
+  isStepHighlightOn: () => isHighlightingSteps.value,
   // The address names the pattern on screen, so it follows the queue.
   onQueueAdvance: (patternId) => {
     editorMode.value = 'code'
@@ -1109,6 +1113,17 @@ onBeforeUnmount(() => {
         <IconButton
           size="md"
           variant="ghost"
+          :active="isHighlightingSteps"
+          :title="isHighlightingSteps ? 'Playing steps are boxed' : 'Playing steps are not boxed'"
+          :aria-label="isHighlightingSteps ? 'Stop boxing playing steps' : 'Box playing steps'"
+          :aria-pressed="isHighlightingSteps"
+          @click="toggleStepHighlight"
+        >
+          <ScanEye aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          size="md"
+          variant="ghost"
           title="Undo"
           aria-label="Undo"
           :disabled="!canUndo"
@@ -1338,8 +1353,10 @@ onBeforeUnmount(() => {
             v-else
             :code-font-offset="codeFontOffset"
             :is-code-wrapping="isCodeWrapping"
+            :is-highlighting-steps="isHighlightingSteps"
             @change-font="changeCodeFont"
             @toggle-wrap="toggleCodeWrap"
+            @toggle-step-highlight="toggleStepHighlight"
           />
         </div>
         <ExportTab

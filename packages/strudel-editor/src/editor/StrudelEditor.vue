@@ -38,6 +38,8 @@ import { useRoute, useRouter } from 'vue-router'
 import IconButton from '../components/IconButton.vue'
 import { useCodeHistory } from './useCodeHistory'
 import TransportControls from '../components/TransportControls.vue'
+import SongTitle from './SongTitle.vue'
+import { toSavedPatternId } from './savedPatterns'
 import { Button } from '../components/ui/button'
 import { clampDrawerWidth, readBeatsPerMinute } from './drawerWidth'
 import { Toggle } from '../components/ui/toggle'
@@ -466,6 +468,14 @@ const onSavePattern = (name: string): void => {
   emit('saved', savedPatterns.value)
 }
 
+const savedAtLabel = ref('')
+
+const onSaveCurrentSong = (name: string): void => {
+  onSavePattern(name)
+  selectPattern(toSavedPatternId(name))
+  savedAtLabel.value = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
 const onDeleteSavedPattern = (savedPatternId: string): void => {
   deleteSavedPattern(savedPatternId)
   emit('saved', savedPatterns.value)
@@ -768,9 +778,15 @@ onBeforeUnmount(() => {
     <header class="strudel-editor__top-bar">
       <div class="strudel-editor__identity">
         <span class="strudel-editor__brand">Strudel</span>
-        <span v-if="currentSong !== null" class="strudel-editor__song" :title="currentSong.name">
-          {{ currentSong.name }}<template v-if="currentSong.isEdited"> &middot; unsaved</template>
-        </span>
+        <SongTitle
+          v-if="currentSong !== null"
+          class="strudel-editor__song"
+          :name="currentSong.name"
+          :is-edited="currentSong.isEdited"
+          :saved-at-label="savedAtLabel"
+          @save="onSaveCurrentSong(currentSong.name)"
+          @rename="onSaveCurrentSong"
+        />
       </div>
       <TransportControls
         :volume="volume"

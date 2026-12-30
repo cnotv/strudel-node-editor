@@ -72,7 +72,7 @@ moved out of the timeline), the grouped and labelled left rail with Export in th
 panel listing the built-in machines, a side panel that resizes by dragging its edge or with the
 arrow keys, a console that docks under any panel, the collapsible timeline and the phone bottom bar.
 
-The top bar also names the loaded song beside the brand and adds "unsaved" once the code differs from it; it is hidden on phones.
+The top bar also names the loaded song beside the brand; once the code differs from it the name shows Edited and a Save button, and clicking the name renames (see "Naming and saving the song" in the editor guide). It is hidden on phones.
 
 Not built yet: user-made sets ("My sets", New set and Import set). They belong with the
 machine-nodes work.

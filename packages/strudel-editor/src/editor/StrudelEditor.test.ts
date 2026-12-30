@@ -273,7 +273,8 @@ describe('StrudelEditor view', () => {
   it('names the loaded song in the top bar and flags it once the code changes', async () => {
     // Arrange
     const wrapper = await mountEditorView()
-    const songName = () => wrapper.find('.strudel-editor__song').text()
+    const songName = () => wrapper.find('.song-title__name').text()
+    const songStatus = () => wrapper.find('.song-title__status')
 
     // Act
     const nameOnLoad = songName()
@@ -282,7 +283,40 @@ describe('StrudelEditor view', () => {
 
     // Assert
     expect(nameOnLoad).toBe('Uptown Strut (funk)')
-    expect(nameAfterEdit).toBe('Uptown Strut (funk) \u00b7 unsaved')
+    expect(songStatus().exists() && songStatus().text()).toBe('Edited')
+    expect(nameAfterEdit).toBe('Uptown Strut (funk)')
+  })
+
+  it('saves the edited song under its own name and shows when', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await wrapper.find('.fake-strudel-code').setValue('s("cp*3")')
+
+    // Act
+    await wrapper.find('.song-title__save').trigger('click')
+    await nextTick()
+
+    // Assert
+    const stored = JSON.parse(localStorage.getItem(STRUDEL_SAVED_PATTERNS_STORAGE_KEY) ?? '[]')
+    expect(stored[0]).toEqual({ name: 'Uptown Strut (funk)', code: 's("cp*3")' })
+    expect(wrapper.find('.song-title__status').text()).toMatch(/^Saved \d/)
+    expect(wrapper.find('.song-title__save').exists()).toBe(false)
+  })
+
+  it('saves under a new name when the song is renamed in the top bar', async () => {
+    // Arrange
+    const wrapper = await mountEditorView()
+    await wrapper.find('.song-title__name').trigger('click')
+
+    // Act
+    await wrapper.find('input[aria-label="Song name"]').setValue('My take')
+    await wrapper.find('input[aria-label="Song name"]').trigger('keydown.enter')
+    await nextTick()
+
+    // Assert
+    const stored = JSON.parse(localStorage.getItem(STRUDEL_SAVED_PATTERNS_STORAGE_KEY) ?? '[]')
+    expect(stored[0].name).toBe('My take')
+    expect(wrapper.find('.song-title__name').text()).toBe('My take')
   })
 
   it('shows the tempo in the top bar', async () => {

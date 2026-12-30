@@ -386,6 +386,8 @@ Press the **+** button on a cable's middle to put a node in it: the palette list
 
 **Lasso several nodes and act on them together.** Hold **Shift** and drag across the canvas to draw a box around the nodes you want, or Shift-click nodes one by one. Once two or more are selected a bar appears with **Save as rack**, **Mute** (or **Unmute**, shown when the selection holds an instrument; it mutes or unmutes all the selected instruments together), **Align left** and **Align top** (line the nodes up on the selection's leftmost or topmost edge) and **Delete**.
 
+**Save a node's settings as a preset.** Open a node's **...** menu, type a name under **Presets** and press Save. The preset then appears in the menu of every node of the same kind (a machine's presets only on that machine), and pressing it applies those settings while the node keeps its own name and mute. The cross beside a preset deletes it. Presets are kept in the browser between visits, and a function node, whose settings are the code it calls, has none.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

@@ -2537,3 +2537,85 @@
   color: inherit;
   font: inherit;
 }
+
+.strudel-flow-presets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1) 0;
+  border-top: 1px solid var(--sf-border);
+}
+
+.strudel-flow-presets__heading {
+  margin: 0;
+  padding: 0 var(--spacing-2);
+  color: var(--sf-muted-foreground);
+  font-size: var(--font-size-xs);
+}
+
+.strudel-flow-presets__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strudel-flow-presets__row {
+  display: flex;
+  align-items: center;
+}
+
+.strudel-flow-presets__apply {
+  flex: 1;
+}
+
+.strudel-flow-presets__remove {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sf-muted-foreground);
+  cursor: pointer;
+  place-items: center;
+}
+
+.strudel-flow-presets__remove svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.strudel-flow-presets__remove:hover,
+.strudel-flow-presets__remove:focus-visible {
+  color: var(--sf-card-foreground);
+}
+
+.strudel-flow-presets__form {
+  display: flex;
+  gap: var(--spacing-1);
+  padding: 0 var(--spacing-2);
+}
+
+.strudel-flow-presets__name {
+  min-width: 0;
+  flex: 1;
+  padding: 0.15rem 0.35rem;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-xs);
+}
+
+.strudel-flow-presets__save {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--radius-sm);
+  background: var(--sf-card);
+  color: var(--sf-card-foreground);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}

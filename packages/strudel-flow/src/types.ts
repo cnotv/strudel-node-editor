@@ -668,3 +668,12 @@ export type StrudelFlowClipboardAction = 'copy' | 'paste' | 'duplicate'
 
 /** The edge of a selection that nodes line up along. */
 export type StrudelFlowAlignment = 'left' | 'top'
+
+/** A node's settings saved under a name, to apply to another node of the same kind. */
+export type StrudelFlowNodePreset = {
+  name: string
+  data: StrudelFlowNodeData
+}
+
+/** Saved presets, grouped by the kind of node they fit. */
+export type StrudelFlowNodePresets = Record<string, StrudelFlowNodePreset[]>

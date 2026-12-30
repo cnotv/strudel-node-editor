@@ -36,11 +36,11 @@ const panelNode: StrudelFlowPartPanelNode = {
 }
 
 describe('buildNodeJumpCommands', () => {
-  it('lists a command per node with its name and kind, in canvas order', () => {
+  it('lists a command per node, naming the kind only where the title does not, in canvas order', () => {
     const commands = buildNodeJumpCommands([slowNode, functionNode, panelNode], () => undefined)
 
     expect(commands.map(({ id, title, detail }) => ({ id, title, detail }))).toEqual([
-      { id: 'node:slow-1', title: 'Slow', detail: 'Slow' },
+      { id: 'node:slow-1', title: 'Slow', detail: undefined },
       { id: 'node:fn-1', title: 'lpf', detail: 'Function' },
       { id: 'node:panel-1', title: 'Bass', detail: 'Part' }
     ])

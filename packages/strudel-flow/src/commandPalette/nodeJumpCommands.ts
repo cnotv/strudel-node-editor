@@ -11,7 +11,7 @@ const FUNCTION_DETAIL = 'Function'
 const isPartPanel = (node: CanvasNode): node is StrudelFlowPartPanelNode =>
   node.data.kind === 'partPanel'
 
-const describeNode = (node: CanvasNode): { title: string; detail: string } => {
+const describeNode = (node: CanvasNode): { title: string; detail?: string } => {
   if (isPartPanel(node)) {
     return { title: node.data.group.name, detail: PART_DETAIL }
   }
@@ -19,7 +19,7 @@ const describeNode = (node: CanvasNode): { title: string; detail: string } => {
     return { title: node.data.name, detail: FUNCTION_DETAIL }
   }
   const { title } = getStrudelFlowNodeDefinition(node.data)
-  return { title, detail: title }
+  return { title }
 }
 
 /**

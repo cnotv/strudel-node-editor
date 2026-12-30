@@ -45,7 +45,6 @@ import { useCodeHistory } from './useCodeHistory'
 import TransportControls from '../components/TransportControls.vue'
 import SongTitle from './SongTitle.vue'
 import SongSwitcher from './SongSwitcher.vue'
-import { neighbourSongId } from './songSwitcher'
 import { useRecentSongs } from './useRecentSongs'
 import { useSectionMarkers } from './useSectionMarkers'
 import { readCodeFontKeyAction } from './codeAppearance'
@@ -529,19 +528,6 @@ const { markers: sectionMarkers, addMarker, removeMarker } = useSectionMarkers(s
 const recentSongs = computed(() =>
   recentSongIds.value.flatMap((songId) => librarySongs.value.find(({ id }) => id === songId) ?? [])
 )
-const canStepSong = computed(() => librarySongs.value.length > 1)
-
-const onSongStepped = (direction: -1 | 1): void => {
-  const neighbourId = neighbourSongId(
-    librarySongs.value.map(({ id }) => id),
-    selectedExampleId.value,
-    direction
-  )
-  if (neighbourId !== null) {
-    onPatternSelected(neighbourId)
-  }
-}
-
 const onDeleteSavedPattern = (savedPatternId: string): void => {
   deleteSavedPattern(savedPatternId)
   emit('saved', savedPatterns.value)
@@ -1030,9 +1016,7 @@ onBeforeUnmount(() => {
           class="strudel-editor__song-switcher"
           :recent-songs="recentSongs"
           :current-song-id="selectedExampleId"
-          :can-step="canStepSong"
           @select="onPatternSelected"
-          @step="onSongStepped"
         />
       </div>
       <TransportControls

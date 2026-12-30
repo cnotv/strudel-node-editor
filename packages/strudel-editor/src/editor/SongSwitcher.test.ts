@@ -11,33 +11,12 @@ const recentSongs = [
 const mountSwitcher = (props: Partial<InstanceType<typeof SongSwitcher>['$props']> = {}) =>
   mount(SongSwitcher, {
     attachTo: document.body,
-    props: { recentSongs, currentSongId: 'b', canStep: true, ...props }
+    props: { recentSongs, currentSongId: 'b', ...props }
   })
 
 describe('SongSwitcher', () => {
   afterEach(() => {
     document.body.innerHTML = ''
-  })
-
-  it('asks for the previous and next song', async () => {
-    // Arrange
-    const wrapper = mountSwitcher()
-
-    // Act
-    await wrapper.get('button[aria-label="Previous song"]').trigger('click')
-    await wrapper.get('button[aria-label="Next song"]').trigger('click')
-
-    // Assert
-    expect(wrapper.emitted('step')).toEqual([[-1], [1]])
-  })
-
-  it('has nowhere to step with one song', () => {
-    // Act
-    const wrapper = mountSwitcher({ canStep: false })
-
-    // Assert
-    expect(wrapper.get('button[aria-label="Next song"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('button[aria-label="Previous song"]').attributes('disabled')).toBeDefined()
   })
 
   it('lists the recent songs, newest first, and picks one', async () => {

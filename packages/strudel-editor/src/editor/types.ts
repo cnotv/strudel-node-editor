@@ -478,6 +478,7 @@ export type MidiFileNote = {
 
 export type StrudelTabId =
   | 'hints'
+  | 'outline'
   | 'songs'
   | 'midi'
   | 'console'
@@ -902,4 +903,18 @@ export type StrudelSettingsSection = {
 export type StrudelSectionMarker = {
   bar: number
   name: string
+}
+
+/** One pattern of the code: a `$:` or `name:` line and the lines that continue it. */
+export type StrudelCodeBlock = {
+  /** The word the block is named by, or the start of its code for a plain `$:`. */
+  label: string
+  /** Counted from 1. */
+  startLine: number
+  endLine: number
+  /** Character offsets of the whole block, first line to the end of its last line. */
+  from: number
+  to: number
+  /** True when the line starts with `_`, which Strudel plays as silence. */
+  isMuted: boolean
 }

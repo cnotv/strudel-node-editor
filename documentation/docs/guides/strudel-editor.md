@@ -883,3 +883,9 @@ The magnifier buttons in the timeline toolbar draw each bar half as wide, twice 
 ## Boxing the steps that are playing
 
 While a song plays, the code boxes each mini-notation step that is sounding, so you can see which note or hit you are hearing. The eye button in the code toolbar turns the boxes off and on, and Settings, under Editor, has the same switch ("Box the steps that are playing"). The choice is remembered in this browser under `strudel-editor-step-highlight`. Turning it off clears the boxes at once and leaves playback and the timeline untouched.
+
+## Outline and folding
+
+The Outline panel in the left rail lists every pattern in the song: each `$:` line and each `name:` line that starts at the left edge, with its line number. A plain `$:` is shown by the start of its code. Click a pattern to select its first line in the editor, and press the speaker button to mute it. Muting puts an underscore in front of the line (`_$:`), which Strudel plays as silence, so the song stays ordinary code you can read and undo. A pattern runs to the next blank line, pattern or statement such as `const`, so a stack over many lines counts as one.
+
+The code editor also has fold arrows in the gutter beside the line numbers. A pattern of more than one line folds down to its `$:` line, and Ctrl+Shift+[ and Ctrl+Shift+] fold and unfold at the cursor. Patterns are folded by the same rule as the outline.

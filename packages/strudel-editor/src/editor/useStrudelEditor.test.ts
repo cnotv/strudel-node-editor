@@ -1277,6 +1277,7 @@ describe('useStrudelEditor', () => {
       'console',
       'settings',
       'flow',
+      'outline',
       'hints'
     ])
   })
@@ -1325,6 +1326,7 @@ describe('STRUDEL_TABS', () => {
       'console',
       'settings',
       'flow',
+      'outline',
       'hints'
     ]
 

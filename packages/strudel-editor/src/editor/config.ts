@@ -427,6 +427,7 @@ export const STRUDEL_TABS: { id: StrudelTabId; label: string }[] = [
   { id: 'console', label: 'Console' },
   { id: 'settings', label: 'Settings' },
   { id: 'flow', label: 'Functions' },
+  { id: 'outline', label: 'Outline' },
   { id: 'hints', label: 'Hints' }
 ]
 
@@ -1855,3 +1856,6 @@ export const STRUDEL_TIMELINE_ZOOM_STORAGE_KEY = 'strudel-editor-timeline-zoom'
 export const STRUDEL_TIMELINE_LANE_HEIGHT_STORAGE_KEY = 'strudel-editor-timeline-lane-height'
 
 export const STRUDEL_STEP_HIGHLIGHT_STORAGE_KEY = 'strudel-editor-step-highlight'
+
+/** The longest a block's label may be in the outline before it is cut. */
+export const STRUDEL_OUTLINE_LABEL_MAX_LENGTH = 40

@@ -4,7 +4,13 @@ import { ControlButton, Controls } from '@vue-flow/controls'
 import { LayoutDashboard } from 'lucide-vue-next'
 import { MiniMap } from '@vue-flow/minimap'
 import { VueFlow } from '@vue-flow/core'
-import type { Connection, OnConnectStartParams, VueFlowStore } from '@vue-flow/core'
+import type {
+  Connection,
+  GraphNode,
+  NodeDragEvent,
+  OnConnectStartParams,
+  VueFlowStore
+} from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/controls/dist/style.css'
@@ -43,6 +49,7 @@ import {
 import { readSignalPath } from '../signalPath'
 import { readClipboardAction } from '../clipboardShortcut'
 import { pasteSnapshot, readSelectionSnapshot } from '../nodeClipboard'
+import { findStrudelFlowGuides } from '../alignmentGuides'
 import { arrangeStrudelFlowNodes } from '../autoArrange'
 import { isArrangeKey } from '../arrangeShortcut'
 import { isAuditionKey, planAuditionEnd, planAuditionStart } from '../audition'
@@ -73,6 +80,8 @@ import { readStrudelFlowMinimapColor } from '../minimapColor'
 import { isStrudelFlowSoloed } from '../solo'
 import type {
   StrudelFlowAlignment,
+  StrudelFlowBox,
+  StrudelFlowGuides,
   StrudelFlowClipboardAction,
   StrudelFlowEdge,
   StrudelFlowGraph,
@@ -326,6 +335,60 @@ const fitNodes = (nodeIds: string[]): void => {
     duration: FOCUS_DURATION_MS
   })
 }
+
+// A guide has to be as easy to catch zoomed out as zoomed in, so the reach is set on screen.
+const GUIDE_SCREEN_DISTANCE = 6
+const guides = ref<StrudelFlowGuides | null>(null)
+
+const readBox = (node: GraphNode): StrudelFlowBox => ({
+  x: node.position.x,
+  y: node.position.y,
+  width: node.dimensions.width,
+  height: node.dimensions.height
+})
+
+const onNodeDrag = ({ node, nodes }: NodeDragEvent): void => {
+  if (nodes.length !== 1) {
+    guides.value = null
+    return
+  }
+  const others = (flowStore.value?.getNodes.value ?? [])
+    .filter((other) => other.id !== node.id && other.dimensions.width > 0)
+    .map(readBox)
+  const zoom = flowStore.value?.viewport.value.zoom ?? 1
+  const found = findStrudelFlowGuides(readBox(node), others, GUIDE_SCREEN_DISTANCE / zoom)
+  guides.value = found.guideX === null && found.guideY === null ? null : found
+}
+
+// Alt on release skips the snap, for a node that has to sit a few units off a line.
+const onNodeDragStop = ({ node, nodes, event }: NodeDragEvent): void => {
+  const found = guides.value
+  guides.value = null
+  const isAltHeld = 'altKey' in event && event.altKey
+  if (found === null || nodes.length !== 1 || isAltHeld) {
+    return
+  }
+  const snapped = { x: node.position.x + found.snapX, y: node.position.y + found.snapY }
+  emit(
+    'update:nodes',
+    props.nodes.map((candidate) =>
+      candidate.id === node.id ? { ...candidate, position: snapped } : candidate
+    )
+  )
+}
+
+// The guide lines are drawn over the canvas in screen units, so they follow pan and zoom.
+const guideLines = computed(() => {
+  const viewport = flowStore.value?.viewport.value
+  if (guides.value === null || viewport === undefined) {
+    return null
+  }
+  const { guideX, guideY } = guides.value
+  return {
+    left: guideX === null ? null : guideX * viewport.zoom + viewport.x,
+    top: guideY === null ? null : guideY * viewport.zoom + viewport.y
+  }
+})
 
 const ARRANGE_FIT_DELAY_MS = 120
 
@@ -683,6 +746,8 @@ const openRadialMenu = (): void => {
       :min-zoom="0.2"
       :max-zoom="2"
       @update:nodes="onNodesUpdated"
+      @node-drag="onNodeDrag"
+      @node-drag-stop="onNodeDragStop"
       @update:edges="onEdgesUpdated"
       @connect="onConnect"
       @connect-start="onConnectStart"
@@ -770,6 +835,18 @@ const openRadialMenu = (): void => {
       <button type="button" class="strudel-flow-selection__action" @click="deleteSelection">
         Delete
       </button>
+    </div>
+    <div v-if="guideLines !== null" class="strudel-flow-guides" aria-hidden="true">
+      <span
+        v-if="guideLines.left !== null"
+        class="strudel-flow-guides__line strudel-flow-guides__line--vertical"
+        :style="{ left: `${guideLines.left}px` }"
+      />
+      <span
+        v-if="guideLines.top !== null"
+        class="strudel-flow-guides__line strudel-flow-guides__line--horizontal"
+        :style="{ top: `${guideLines.top}px` }"
+      />
     </div>
     <StrudelFlowToolbar
       :beats-per-minute="beatsPerMinute"

@@ -25,8 +25,9 @@ const {
   needsReload
 } = storeToRefs(remoteDatabase)
 
-const databaseProviders: { value: 'firebase' | 'rest'; label: string }[] = [
+const databaseProviders: { value: 'firebase' | 'supabase' | 'rest'; label: string }[] = [
   { value: 'firebase', label: 'Firebase Realtime Database' },
+  { value: 'supabase', label: 'Supabase' },
   { value: 'rest', label: 'REST JSON endpoint' }
 ]
 

@@ -2,7 +2,8 @@ import { readStorage, writeStorage } from '../storage'
 import { REMOTE_DATABASE_CONFIG_STORAGE_KEY } from './syncRemoteDatabase'
 import type { RemoteDatabaseConfig } from './types'
 
-const isProvider = (value: unknown): boolean => value === 'firebase' || value === 'rest'
+const isProvider = (value: unknown): boolean =>
+  value === 'firebase' || value === 'supabase' || value === 'rest'
 
 const isConfig = (value: unknown): value is RemoteDatabaseConfig =>
   typeof value === 'object' &&

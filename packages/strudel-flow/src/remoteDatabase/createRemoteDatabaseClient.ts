@@ -69,6 +69,49 @@ const createRestClient = (
   }
 }
 
+// Supabase's REST layer (PostgREST) over a table the person creates once; see the connect guide.
+const createSupabaseClient = (
+  { url, authToken, namespace }: RemoteDatabaseConfig,
+  request: FetchFunction
+): RemoteDatabaseClient => {
+  const table = `${trimTrailingSlash(url)}/rest/v1/strudel_entries`
+  const scope = `namespace=eq.${encodeURIComponent(namespace)}`
+  const headers: Record<string, string> = {
+    apikey: authToken,
+    Authorization: `Bearer ${authToken}`,
+    'Content-Type': 'application/json'
+  }
+  return {
+    readAll: async () => {
+      const rows: unknown = await assertOk(
+        await request(`${table}?${scope}&select=key,value`, { headers })
+      ).json()
+      return Object.fromEntries(
+        (Array.isArray(rows) ? rows : [])
+          .filter(
+            (row): row is { key: string; value: string } =>
+              typeof row?.key === 'string' && typeof row?.value === 'string'
+          )
+          .map(({ key, value }) => [key, value])
+      )
+    },
+    write: async (key, value) => {
+      assertOk(
+        value === null
+          ? await request(`${table}?${scope}&key=eq.${encodeURIComponent(key)}`, {
+              method: 'DELETE',
+              headers
+            })
+          : await request(`${table}?on_conflict=namespace,key`, {
+              method: 'POST',
+              body: JSON.stringify({ namespace, key, value }),
+              headers: { ...headers, Prefer: 'resolution=merge-duplicates' }
+            })
+      )
+    }
+  }
+}
+
 /**
  * Builds the client for the chosen database provider.
  * @param config The provider, address, token and namespace the person entered.
@@ -81,4 +124,6 @@ export const createRemoteDatabaseClient = (
 ): RemoteDatabaseClient =>
   config.provider === 'firebase'
     ? createFirebaseClient(config, request)
-    : createRestClient(config, request)
+    : config.provider === 'supabase'
+      ? createSupabaseClient(config, request)
+      : createRestClient(config, request)

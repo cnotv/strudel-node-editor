@@ -13,12 +13,33 @@ browser. Local storage stays the source the editor reads; the database is a copy
 - **Firebase Realtime Database.** Enter the database URL (`https://<name>.firebaseio.com`), a
   namespace and, if the rules need one, a database secret or ID token. Entries are written to
   `<namespace>/<key>.json`.
+- **Supabase.** Enter the project URL (`https://<ref>.supabase.co`), a namespace and the anon
+  key (or a user token). Create the table once in the SQL editor and let the key read and write
+  it with a row level security policy of your own:
+
+  ```sql
+  create table strudel_entries (
+    namespace text not null,
+    key text not null,
+    value text not null,
+    primary key (namespace, key)
+  );
+  alter table strudel_entries enable row level security;
+  ```
+
 - **REST JSON endpoint.** Any server that answers `GET <url>/<namespace>` with an object of text
   values and accepts `PUT` and `DELETE` on `<url>/<namespace>/<key>`. The token is sent as a
   bearer header.
 
-Supabase, Cloudflare KV, PocketBase and similar can sit behind the REST endpoint today; a native
+Cloudflare KV, PocketBase, Appwrite and similar can sit behind the REST endpoint today; a native
 provider is one function in `createRemoteDatabaseClient.ts`.
+
+## Tests
+
+The three providers are covered without a network: unit tests check each request's address,
+method, headers and body, and an in-memory server that speaks each wire format checks a full
+write, read, overwrite, delete and first merge. Nothing here has been run against a live
+Firebase or Supabase project, so try your own once with a throwaway namespace.
 
 ## What is copied
 

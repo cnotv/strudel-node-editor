@@ -388,6 +388,8 @@ Press the **+** button on a cable's middle to put a node in it: the palette list
 
 **Save a node's settings as a preset.** Open a node's **...** menu, type a name under **Presets** and press Save. The preset then appears in the menu of every node of the same kind (a machine's presets only on that machine), and pressing it applies those settings while the node keeps its own name and mute. The cross beside a preset deletes it. Presets are kept in the browser between visits, and a function node, whose settings are the code it calls, has none.
 
+**See which instruments sound.** Every instrument has a small light beside its name. It glows and pulses while one of that instrument's notes plays, stays dim while it is silent and shows hollow while the instrument is muted, so you can tell a playing lane from a muted one without reading the code. The light is only shown for instruments, and pulses only if your system allows motion. It shows activity, not volume: Strudel mixes every instrument into one output, so there is no level to read for a single node.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

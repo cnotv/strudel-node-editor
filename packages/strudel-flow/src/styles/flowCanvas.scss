@@ -2619,3 +2619,41 @@
   font-size: var(--font-size-xs);
   cursor: pointer;
 }
+
+.strudel-flow-activity {
+  display: inline-block;
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: var(--spacing-1);
+  border: 1px solid var(--sf-border);
+  border-radius: 999px;
+  background: var(--sf-muted);
+}
+
+.strudel-flow-activity--active {
+  border-color: var(--sf-accent);
+  background: var(--sf-accent);
+  box-shadow: 0 0 6px var(--sf-accent);
+}
+
+.strudel-flow-activity--muted {
+  background: transparent;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .strudel-flow-activity--active {
+    animation: strudel-flow-activity-pulse 0.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes strudel-flow-activity-pulse {
+  from {
+    box-shadow: 0 0 2px var(--sf-accent);
+  }
+
+  to {
+    box-shadow: 0 0 8px var(--sf-accent);
+  }
+}

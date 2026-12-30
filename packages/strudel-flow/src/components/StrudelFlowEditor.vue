@@ -33,6 +33,7 @@ import { drawStrudelFlowParts, resolveStrudelFlowPanelConnection } from '../draw
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { ADD_NODE_QUERY, buildAddNodeCommands } from '../commandPalette/addNodeCommands'
+import { readSignalPath } from '../signalPath'
 import { readFitRequest } from '../fitShortcut'
 import { parseSavedViews, readViewRequest, withSavedView } from '../savedViews'
 import { readStorage, writeStorage } from '../storage'
@@ -47,7 +48,11 @@ import { shouldOpenAddNodePicker } from '../commandPalette/addNodeShortcut'
 import { buildNodeJumpCommands } from '../commandPalette/nodeJumpCommands'
 import { registerPaletteCommands, usePaletteRegistry } from '../commandPalette/usePaletteRegistry'
 import { STRUDEL_FLOW_NODE_DEFINITIONS } from '../nodeDefinitions'
-import { STRUDEL_FLOW_CONNECTION_TARGET_CLASSES, STRUDEL_FLOW_VIEWS_STORAGE_KEY } from '../config'
+import {
+  STRUDEL_FLOW_CONNECTION_TARGET_CLASSES,
+  STRUDEL_FLOW_SIGNAL_PATH_CLASSES,
+  STRUDEL_FLOW_VIEWS_STORAGE_KEY
+} from '../config'
 import { classifyConnectionTargets } from '../connectionTargets'
 import { readStrudelFlowMinimapColor } from '../minimapColor'
 import { isStrudelFlowSoloed } from '../solo'
@@ -150,13 +155,43 @@ const connectionTargetStates = computed(() => {
       })
   )
 })
+// With nodes selected, the canvas lights the path their sound travels and dims the rest.
+const signalPath = computed(() => {
+  const selected = flowStore.value?.getSelectedNodes.value.map(({ id }) => id) ?? []
+  return selected.length === 0 ? null : readSignalPath(selected, drawn.value.edges)
+})
+const readSignalPathClass = (
+  isOnPath: boolean,
+  classes: { onPath: string; offPath: string }
+): string => (isOnPath ? classes.onPath : classes.offPath)
+// Vue Flow keeps a class it was once given when a later update leaves the key out, so a node
+// with nothing to show says so with an empty class.
+const readNodeClass = (nodeId: string): string => {
+  const state = connectionTargetStates.value[nodeId]
+  if (state !== undefined) {
+    return STRUDEL_FLOW_CONNECTION_TARGET_CLASSES[state]
+  }
+  return signalPath.value === null
+    ? ''
+    : readSignalPathClass(
+        signalPath.value.nodeIds.includes(nodeId),
+        STRUDEL_FLOW_SIGNAL_PATH_CLASSES.node
+      )
+}
 const canvasNodes = computed(() =>
-  displayNodes.value.map((node) => {
-    const state = connectionTargetStates.value[node.id]
-    return state === undefined
-      ? node
-      : { ...node, class: STRUDEL_FLOW_CONNECTION_TARGET_CLASSES[state] }
-  })
+  displayNodes.value.map((node) => ({ ...node, class: readNodeClass(node.id) }))
+)
+const canvasEdges = computed(() =>
+  drawn.value.edges.map((edge) => ({
+    ...edge,
+    class:
+      signalPath.value === null
+        ? ''
+        : readSignalPathClass(
+            signalPath.value.edgeIds.includes(edge.id),
+            STRUDEL_FLOW_SIGNAL_PATH_CLASSES.cable
+          )
+  }))
 )
 
 const fitAfterNodesMeasured = ref(false)
@@ -490,7 +525,7 @@ const openRadialMenu = (): void => {
     <VueFlow
       class="strudel-flow-editor"
       :nodes="canvasNodes"
-      :edges="drawn.edges"
+      :edges="canvasEdges"
       :default-edge-options="DEFAULT_EDGE_OPTIONS"
       :delete-key-code="DELETE_KEYS"
       :edges-updatable="false"

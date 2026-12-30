@@ -402,5 +402,8 @@ export const readStrudelFlowNodeData = (
   rawData: unknown
 ): StrudelFlowNodeData => {
   const raw = isStoredRecord(rawData) ? rawData : {}
-  return NODE_DATA_READERS[kind](raw)
+  const data = NODE_DATA_READERS[kind](raw)
+  return typeof raw.label === 'string' && raw.label.trim() !== ''
+    ? { ...data, label: raw.label.trim() }
+    : data
 }

@@ -49,7 +49,9 @@ flow tab:
 - **import**: turn an MP3, other audio, a MIDI file, a tab or a piano score image into a pattern (below)
 - **midi**: play or drive MIDI devices (below)
 - **export**: save the code as a WAV or MIDI file (below)
-- **console**: evaluation log
+- **console**: evaluation log. The Info, Warn and Error chips show how many lines each holds and
+  switch that level off and on, the search field keeps only lines containing the text, **Copy**
+  copies the lines on show, and **Clear** empties the log.
 - **compose**: write, revise or review the code with an AI model (below)
 - **settings**: theme, panel position, and the OpenRouter key and models the AI features use
 - **functions**: search every documented Strudel function and add it as a node (below)

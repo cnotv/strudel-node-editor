@@ -46,7 +46,9 @@ import { isAuditionKey, planAuditionEnd, planAuditionStart } from '../audition'
 import { readFitRequest } from '../fitShortcut'
 import { parseSavedViews, readViewRequest, withSavedView } from '../savedViews'
 import { readStorage, writeStorage } from '../storage'
+import { STRUDEL_FLOW_GRAPH_PROBLEMS } from './graphProblemsKey'
 import { STRUDEL_FLOW_INSERT_INTO_CABLE } from './insertIntoCableKey'
+import { readStrudelFlowGraphProblems } from '../graphProblems'
 import {
   buildConnectedNodeCommands,
   buildInsertedNodeCommands,
@@ -59,6 +61,7 @@ import { registerPaletteCommands, usePaletteRegistry } from '../commandPalette/u
 import { STRUDEL_FLOW_NODE_DEFINITIONS } from '../nodeDefinitions'
 import {
   STRUDEL_FLOW_CONNECTION_TARGET_CLASSES,
+  STRUDEL_FLOW_PROBLEM_CABLE_CLASS,
   STRUDEL_FLOW_SIGNAL_PATH_CLASSES,
   STRUDEL_FLOW_VIEWS_STORAGE_KEY
 } from '../config'
@@ -194,17 +197,19 @@ const readNodeClass = (nodeId: string): string => {
 const canvasNodes = computed(() =>
   displayNodes.value.map((node) => ({ ...node, class: readNodeClass(node.id) }))
 )
+const readCableClass = (edgeId: string): string => {
+  if (edgeId in graphProblems.value.cables) {
+    return STRUDEL_FLOW_PROBLEM_CABLE_CLASS
+  }
+  return signalPath.value === null
+    ? ''
+    : readSignalPathClass(
+        signalPath.value.edgeIds.includes(edgeId),
+        STRUDEL_FLOW_SIGNAL_PATH_CLASSES.cable
+      )
+}
 const canvasEdges = computed(() =>
-  drawn.value.edges.map((edge) => ({
-    ...edge,
-    class:
-      signalPath.value === null
-        ? ''
-        : readSignalPathClass(
-            signalPath.value.edgeIds.includes(edge.id),
-            STRUDEL_FLOW_SIGNAL_PATH_CLASSES.cable
-          )
-  }))
+  drawn.value.edges.map((edge) => ({ ...edge, class: readCableClass(edge.id) }))
 )
 
 const fitAfterNodesMeasured = ref(false)
@@ -261,6 +266,8 @@ const onInsertIntoCable = (edgeId: string): void => {
   openPalette(INSERT_NODE_QUERY)
 }
 provide(STRUDEL_FLOW_INSERT_INTO_CABLE, onInsertIntoCable)
+const graphProblems = computed(() => readStrudelFlowGraphProblems(props.nodes, props.edges))
+provide(STRUDEL_FLOW_GRAPH_PROBLEMS, graphProblems)
 
 const disposeInsertedNodeCommands = registerPaletteCommands(() =>
   cableToInsertInto.value === null

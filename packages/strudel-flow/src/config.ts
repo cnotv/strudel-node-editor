@@ -536,6 +536,8 @@ export const STRUDEL_FLOW_SIGNAL_PATH_CLASSES = {
   cable: { onPath: 'strudel-flow-cable--on-path', offPath: 'strudel-flow-cable--off-path' }
 }
 
+export const STRUDEL_FLOW_PROBLEM_CABLE_CLASS = 'strudel-flow-cable--problem'
+
 export const STRUDEL_FLOW_CONNECTION_TARGET_CLASSES = {
   compatible: 'strudel-flow-node--compatible',
   incompatible: 'strudel-flow-node--incompatible'

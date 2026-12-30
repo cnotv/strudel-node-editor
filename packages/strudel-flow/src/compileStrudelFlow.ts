@@ -82,7 +82,13 @@ const collectComponent = (
   )
 }
 
-const findComponents = (nodes: StrudelFlowNode[], edges: StrudelFlowEdge[]): string[][] => {
+/**
+ * Groups the nodes into the connected pieces of the patch, ignoring cable direction.
+ * @param nodes - every node
+ * @param edges - every cable
+ * @returns the node ids of each piece
+ */
+export const findComponents = (nodes: StrudelFlowNode[], edges: StrudelFlowEdge[]): string[][] => {
   const neighbours = buildNeighbourMap(edges)
   return nodes.reduce(
     (result, node) => {
@@ -123,7 +129,13 @@ const visitInSignalOrder = (
   }
 }
 
-const orderComponent = (componentIds: string[], edges: StrudelFlowEdge[]): OrderState => {
+/**
+ * Walks one connected piece in signal order and reports whether the cables loop back.
+ * @param componentIds - the node ids of the piece
+ * @param edges - every cable
+ * @returns the walk state, with hasCycle set when an effect feeds itself
+ */
+export const orderComponent = (componentIds: string[], edges: StrudelFlowEdge[]): OrderState => {
   const outgoing = buildOutgoingMap(edges, componentIds)
   return componentIds.reduce(
     (state, nodeId) => visitInSignalOrder(nodeId, outgoing, state),

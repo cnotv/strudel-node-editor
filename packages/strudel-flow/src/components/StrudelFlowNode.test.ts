@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { computed } from 'vue'
 import StrudelFlowNode from './StrudelFlowNode.vue'
+import { STRUDEL_FLOW_GRAPH_PROBLEMS } from './graphProblemsKey'
 
 vi.mock('@vue-flow/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@vue-flow/core')>()),
@@ -74,5 +76,35 @@ describe('StrudelFlowNode activity light', () => {
     })
 
     expect(wrapper.find('.strudel-flow-activity').exists()).toBe(false)
+  })
+})
+
+describe('StrudelFlowNode problem', () => {
+  const mountWithProblems = (nodes: Record<string, string>) =>
+    mount(StrudelFlowNode, {
+      props: { id: 'slow-1', data: { kind: 'slow', amount: 2 } },
+      global: {
+        provide: {
+          [STRUDEL_FLOW_GRAPH_PROBLEMS as symbol]: computed(() => ({ nodes, cables: {} }))
+        }
+      }
+    })
+
+  it('shows what is wrong on the node and marks the card', () => {
+    const wrapper = mountWithProblems({
+      'slow-1': 'Nothing feeds this node, so it makes no sound.'
+    })
+
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'Nothing feeds this node, so it makes no sound.'
+    )
+    expect(wrapper.classes()).toContain('strudel-flow-node--problem')
+  })
+
+  it('shows nothing when the node has no problem', () => {
+    const wrapper = mountWithProblems({ 'other-1': 'Not this one.' })
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.classes()).not.toContain('strudel-flow-node--problem')
   })
 })

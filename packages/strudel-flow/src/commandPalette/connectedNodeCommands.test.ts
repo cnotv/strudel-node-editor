@@ -3,6 +3,9 @@ import { STRUDEL_FLOW_NODE_DEFINITIONS } from '../nodeDefinitions'
 import { searchPaletteCommands } from './searchCommands'
 import {
   buildConnectedNodeCommands,
+  buildInsertedNodeCommands,
+  INSERT_NODE_GROUP,
+  INSERT_NODE_QUERY,
   CONNECT_NODE_GROUP,
   CONNECT_NODE_QUERY
 } from './connectedNodeCommands'
@@ -43,5 +46,31 @@ describe('buildConnectedNodeCommands', () => {
     const found = searchPaletteCommands(commands, CONNECT_NODE_QUERY)
 
     expect(found).toHaveLength(commands.length)
+  })
+})
+
+describe('buildInsertedNodeCommands', () => {
+  it('leaves out instruments and lists the rest under the insert group', () => {
+    const commands = buildInsertedNodeCommands(STRUDEL_FLOW_NODE_DEFINITIONS, 'a-b', vi.fn())
+
+    expect(commands.map((command) => command.title)).not.toContain('Beats')
+    expect(commands.map((command) => command.title)).toContain('Slow')
+    expect(commands.every((command) => command.group === INSERT_NODE_GROUP)).toBe(true)
+    expect(commands.every((command) => command.id.startsWith('insert-add:'))).toBe(true)
+  })
+
+  it('cuts the cable it was built for when picked', () => {
+    const insertNode = vi.fn()
+    const [command] = buildInsertedNodeCommands(definitionOf('slow'), 'a-b', insertNode)
+
+    command?.run()
+
+    expect(insertNode).toHaveBeenCalledWith('a-b', 'slow', undefined)
+  })
+
+  it('lists only these nodes when the palette opens with the insert query', () => {
+    const commands = buildInsertedNodeCommands(STRUDEL_FLOW_NODE_DEFINITIONS, 'a-b', vi.fn())
+
+    expect(searchPaletteCommands(commands, INSERT_NODE_QUERY)).toHaveLength(commands.length)
   })
 })

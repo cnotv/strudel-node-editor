@@ -4,8 +4,12 @@ import { compileStrudelFlow } from './compileStrudelFlow'
 import { STRUDEL_FLOW_PATCH_STORAGE_KEY } from './config'
 import { canConnectStrudelFlowNodes } from './connections'
 import { createDefaultStrudelFlowPatch } from './defaultPatch'
-import { findStrudelFlowNodePosition } from './layout'
-import { createStrudelFlowNodeData } from './nodeDefaults'
+import {
+  appendStrudelFlowNodeAfter,
+  createStrudelFlowEdge,
+  createStrudelFlowNode,
+  insertStrudelFlowNodeIntoCable
+} from './graphEdits'
 import { parseStrudelFlowPatch } from './patchStorage'
 import { appendRack } from './sets/rack'
 import { parseStrudelFlowCode } from './parseStrudelFlowCode'
@@ -13,6 +17,7 @@ import { normalizeStrudelFlowBeatsPerCycle, normalizeStrudelFlowBeatsPerMinute }
 import type {
   StrudelFlowCompilation,
   StrudelFlowEdge,
+  StrudelFlowGraph,
   StrudelFlowNode,
   StrudelFlowNodeData,
   StrudelFlowNodeKind,
@@ -24,28 +29,6 @@ import type { StrudelFlowRack } from './sets/types'
 const readInitialPatch = (): StrudelFlowPatch =>
   parseStrudelFlowPatch(readStorage(STRUDEL_FLOW_PATCH_STORAGE_KEY)) ??
   createDefaultStrudelFlowPatch()
-
-const createEdge = (source: string, target: string): StrudelFlowEdge => ({
-  id: `${source}-${target}`,
-  source,
-  target
-})
-
-const createNode = (
-  kind: StrudelFlowNodeKind,
-  nodes: StrudelFlowNode[],
-  data?: StrudelFlowNodeData
-): StrudelFlowNode => ({
-  id: nextNodeId(kind, nodes, 1),
-  type: 'strudel',
-  position: findStrudelFlowNodePosition(nodes, kind),
-  data: data ?? createStrudelFlowNodeData(kind)
-})
-
-const nextNodeId = (kind: StrudelFlowNodeKind, nodes: StrudelFlowNode[], index: number): string =>
-  nodes.some((node) => node.id === `${kind}-${index}`)
-    ? nextNodeId(kind, nodes, index + 1)
-    : `${kind}-${index}`
 
 // The canvas adds layout details to the nodes and edges it is given. Only the patch itself is
 // worth storing, so a saved graph stays small and free of canvas internals.
@@ -93,7 +76,7 @@ export const useStrudelFlow = (): StrudelFlowState => {
   const compilation = computed<StrudelFlowCompilation>(() => compileStrudelFlow(currentPatch()))
 
   const addNode = (kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData): void => {
-    nodes.value = [...nodes.value, createNode(kind, nodes.value, data)]
+    nodes.value = [...nodes.value, createStrudelFlowNode(kind, nodes.value, data)]
   }
 
   const addRack = (rack: StrudelFlowRack): void => {
@@ -115,19 +98,21 @@ export const useStrudelFlow = (): StrudelFlowState => {
     if (!canConnectStrudelFlowNodes(sourceNodeId, targetNodeId, nodes.value, edges.value)) {
       return false
     }
-    edges.value = [...edges.value, createEdge(sourceNodeId, targetNodeId)]
+    edges.value = [...edges.value, createStrudelFlowEdge(sourceNodeId, targetNodeId)]
     return true
   }
 
-  const addNodeAfter = (
-    sourceNodeId: string,
-    kind: StrudelFlowNodeKind,
-    data?: StrudelFlowNodeData
-  ): void => {
-    const node = createNode(kind, nodes.value, data)
-    nodes.value = [...nodes.value, node]
-    connectNodes(sourceNodeId, node.id)
+  const editGraph = (edit: (graph: StrudelFlowGraph) => StrudelFlowGraph): void => {
+    const graph = edit(currentPatch())
+    nodes.value = graph.nodes
+    edges.value = graph.edges
   }
+
+  const addNodeAfter: StrudelFlowState['addNodeAfter'] = (sourceNodeId, kind, data) =>
+    editGraph((graph) => appendStrudelFlowNodeAfter(graph, sourceNodeId, kind, data))
+
+  const insertNodeIntoCable: StrudelFlowState['insertNodeIntoCable'] = (edgeId, kind, data) =>
+    editGraph((graph) => insertStrudelFlowNodeIntoCable(graph, edgeId, kind, data))
 
   const setBeatsPerMinute = (nextBeatsPerMinute: number): void => {
     beatsPerMinute.value = normalizeStrudelFlowBeatsPerMinute(nextBeatsPerMinute)
@@ -166,6 +151,7 @@ export const useStrudelFlow = (): StrudelFlowState => {
     compilation,
     addNode,
     addNodeAfter,
+    insertNodeIntoCable,
     addRack,
     updateNodeData,
     removeNode,

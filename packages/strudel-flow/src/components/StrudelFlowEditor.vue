@@ -36,9 +36,12 @@ import { ADD_NODE_QUERY, buildAddNodeCommands } from '../commandPalette/addNodeC
 import { readFitRequest } from '../fitShortcut'
 import { parseSavedViews, readViewRequest, withSavedView } from '../savedViews'
 import { readStorage, writeStorage } from '../storage'
+import { STRUDEL_FLOW_INSERT_INTO_CABLE } from './insertIntoCableKey'
 import {
   buildConnectedNodeCommands,
-  CONNECT_NODE_QUERY
+  buildInsertedNodeCommands,
+  CONNECT_NODE_QUERY,
+  INSERT_NODE_QUERY
 } from '../commandPalette/connectedNodeCommands'
 import { shouldOpenAddNodePicker } from '../commandPalette/addNodeShortcut'
 import { buildNodeJumpCommands } from '../commandPalette/nodeJumpCommands'
@@ -84,6 +87,7 @@ const emit = defineEmits<{
   'update-node': [nodeId: string, data: StrudelFlowNodeData]
   'remove-node': [nodeId: string]
   'show-code': [nodeId: string]
+  'insert-node': [edgeId: string, kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
   'add-node-after': [sourceNodeId: string, kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
   'add-node': [kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData]
   'save-rack': [nodeIds: string[]]
@@ -202,6 +206,24 @@ onBeforeUnmount(disposeNodeCommands)
 // A cable dropped on empty canvas asks which node should take it, so the palette lists the nodes
 // that can, and picking one adds it and connects the cable.
 const cableDroppedFrom = ref<string | null>(null)
+const cableToInsertInto = ref<string | null>(null)
+
+const onInsertIntoCable = (edgeId: string): void => {
+  cableToInsertInto.value = edgeId
+  openPalette(INSERT_NODE_QUERY)
+}
+provide(STRUDEL_FLOW_INSERT_INTO_CABLE, onInsertIntoCable)
+
+const disposeInsertedNodeCommands = registerPaletteCommands(() =>
+  cableToInsertInto.value === null
+    ? []
+    : buildInsertedNodeCommands(
+        STRUDEL_FLOW_NODE_DEFINITIONS,
+        cableToInsertInto.value,
+        (edgeId, kind, data) => emit('insert-node', edgeId, kind, data)
+      )
+)
+onBeforeUnmount(disposeInsertedNodeCommands)
 const hasCableConnected = ref(false)
 const cableStartNodeId = ref<string | null>(null)
 
@@ -234,6 +256,7 @@ const { open: openPalette, isOpen: isPaletteOpen } = usePaletteRegistry()
 watch(isPaletteOpen, (isOpen) => {
   if (!isOpen) {
     cableDroppedFrom.value = null
+    cableToInsertInto.value = null
   }
 })
 

@@ -579,6 +579,12 @@ export type StrudelFlowState = {
   compilation: ComputedRef<StrudelFlowCompilation>
   /** Adds a node; data replaces the kind's defaults, such as a Code node's code. */
   addNode: (kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData) => void
+  /** Cuts a cable and puts a new node in its middle. */
+  insertNodeIntoCable: (
+    edgeId: string,
+    kind: StrudelFlowNodeKind,
+    data?: StrudelFlowNodeData
+  ) => void
   /** Adds a node and cables the given node into it, when the patch allows that cable. */
   addNodeAfter: (
     sourceNodeId: string,
@@ -650,3 +656,9 @@ export type StrudelFlowSavedViews = Record<string, StrudelFlowViewport>
 
 /** What a number key asks of the saved views. */
 export type StrudelFlowViewRequest = { slot: string; action: 'save' | 'recall' }
+
+/** The nodes and cables of a patch, which is all a graph edit reads and returns. */
+export type StrudelFlowGraph = {
+  nodes: StrudelFlowNode[]
+  edges: StrudelFlowEdge[]
+}

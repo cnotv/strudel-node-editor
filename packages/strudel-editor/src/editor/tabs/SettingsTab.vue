@@ -25,6 +25,18 @@ const {
   needsReload
 } = storeToRefs(remoteDatabase)
 
+const importInput = ref<HTMLInputElement | null>(null)
+
+const onImportChosen = async (): Promise<void> => {
+  const [file] = [...(importInput.value?.files ?? [])]
+  if (file) {
+    await remoteDatabase.importFromFile(file)
+  }
+  if (importInput.value) {
+    importInput.value.value = ''
+  }
+}
+
 const databaseProviders: { value: 'firebase' | 'supabase' | 'rest'; label: string }[] = [
   { value: 'firebase', label: 'Firebase Realtime Database' },
   { value: 'supabase', label: 'Supabase' },
@@ -191,6 +203,40 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
         </Button>
         <Button variant="outline" size="sm" @click="remoteDatabase.forget">Disconnect</Button>
       </div>
+      <div class="strudel-settings__actions">
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="databaseConfig.url.length === 0"
+          @click="remoteDatabase.copyToDatabase"
+        >
+          Copy local to database
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="databaseConfig.url.length === 0"
+          @click="remoteDatabase.copyFromDatabase"
+        >
+          Copy database to local
+        </Button>
+      </div>
+      <div class="strudel-settings__actions">
+        <Button variant="outline" size="sm" @click="remoteDatabase.exportToFile">
+          Export saved data
+        </Button>
+        <Button variant="outline" size="sm" @click="importInput?.click()">
+          Import saved data
+        </Button>
+        <input
+          ref="importInput"
+          type="file"
+          accept="application/json,.json"
+          class="strudel-settings__file"
+          aria-label="Import saved data file"
+          @change="onImportChosen"
+        />
+      </div>
       <p class="strudel-settings__hint" role="status">
         {{ databaseStatus === 'connected' ? 'Connected. ' : '' }}{{ databaseMessage }}
         {{ needsReload ? 'Reload the page to use the copied entries.' : '' }}
@@ -326,7 +372,12 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
 
 .strudel-settings__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-2);
+}
+
+.strudel-settings__file {
+  display: none;
 }
 
 .strudel-settings__hint {

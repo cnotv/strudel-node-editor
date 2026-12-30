@@ -1,5 +1,9 @@
 import {
   clearRemoteDatabaseConfig,
+  copyDatabaseToLocal,
+  copyLocalToDatabase,
+  exportSavedData,
+  importSavedData,
   createRemoteDatabaseClient,
   readRemoteDatabaseConfig,
   startRemoteDatabaseSync,
@@ -59,11 +63,66 @@ export const useRemoteDatabase = defineStore('strudelRemoteDatabase', () => {
     message.value = ''
   }
 
+  const runCopy = async (
+    copy: (client: ReturnType<typeof createRemoteDatabaseClient>) => Promise<string[]>,
+    summarise: (copiedCount: number) => string
+  ): Promise<void> => {
+    message.value = ''
+    try {
+      message.value = summarise((await copy(createRemoteDatabaseClient(config.value))).length)
+    } catch (error) {
+      message.value = error instanceof Error ? error.message : 'Could not reach the database.'
+    }
+  }
+
+  const copyToDatabase = (): Promise<void> =>
+    runCopy(
+      copyLocalToDatabase,
+      (count) => `Copied ${count} entries from this browser to the database.`
+    )
+
+  const copyFromDatabase = async (): Promise<void> => {
+    await runCopy(
+      copyDatabaseToLocal,
+      (count) => `Copied ${count} entries from the database to this browser.`
+    )
+    needsReload.value = true
+  }
+
+  const exportToFile = (): void => {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([exportSavedData()], { type: 'application/json' }))
+    link.download = 'strudel-saved-data.json'
+    link.click()
+    URL.revokeObjectURL(link.href)
+  }
+
+  const importFromFile = async (file: { text: () => Promise<string> }): Promise<void> => {
+    try {
+      message.value = `Imported ${importSavedData(await file.text()).length} entries from the file.`
+      needsReload.value = true
+    } catch (error) {
+      message.value = error instanceof Error ? error.message : 'Could not read the file.'
+    }
+  }
+
   const connectSaved = async (): Promise<void> => {
     if (readRemoteDatabaseConfig() !== null && status.value === 'disconnected') {
       await connect()
     }
   }
 
-  return { config, status, message, needsReload, connect, forget, connectSaved }
+  return {
+    config,
+    status,
+    message,
+    needsReload,
+    connect,
+    forget,
+    connectSaved,
+    copyToDatabase,
+    copyFromDatabase,
+    exportToFile,
+    importFromFile
+  }
 })

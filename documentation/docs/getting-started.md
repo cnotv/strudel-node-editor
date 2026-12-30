@@ -38,7 +38,8 @@ browser except what you send to your own AI key.
 
 Songs, instruments and settings are kept in the browser. To keep a copy in a database of your
 own (Firebase, Supabase or a REST endpoint), open Settings and fill in the Database section; see
-[Connect a database](./guides/connect-a-database.md).
+[Connect a database](./guides/connect-a-database.md), which also covers copying data between
+local storage and the database and exporting or importing it as a file.
 
 The open tab, pattern and mode sit in the address (`?tab=`, `?pattern=`, `?mode=`), so a link
 opens the editor where you were. For example

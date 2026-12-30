@@ -34,11 +34,28 @@ browser. Local storage stays the source the editor reads; the database is a copy
 Cloudflare KV, PocketBase, Appwrite and similar can sit behind the REST endpoint today; a native
 provider is one function in `createRemoteDatabaseClient.ts`.
 
+## Move data between local storage and the database
+
+Local storage always stays a store next to the database, so both hold your data. Two buttons
+move it deliberately, each overwriting entries that share a key and leaving the rest:
+
+- **Copy local to database** writes every saved entry of this browser to the database.
+- **Copy database to local** writes every entry of the database to this browser. Reload the page
+  afterwards, since the editor read its saved values when it started.
+
+## Export and import
+
+**Export saved data** downloads one JSON file with everything the editor saved, and **Import
+saved data** reads such a file back, overwriting entries with the same key. This works with or
+without a database, and an import is mirrored to a connected database. A file that is not a
+saved data file is refused before anything is written. The OpenRouter key and the database
+connection are left out of exports, and ignored in imports.
+
 ## Tests
 
 The three providers are covered without a network: unit tests check each request's address,
 method, headers and body, and an in-memory server that speaks each wire format checks a full
-write, read, overwrite, delete and first merge. Nothing here has been run against a live
+write, read, overwrite, delete, first merge and a copy each way. Nothing here has been run against a live
 Firebase or Supabase project, so try your own once with a throwaway namespace.
 
 ## What is copied

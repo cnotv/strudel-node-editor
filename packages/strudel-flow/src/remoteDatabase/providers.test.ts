@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createRemoteDatabaseClient } from './createRemoteDatabaseClient'
+import { copyDatabaseToLocal, copyLocalToDatabase } from './migrateSavedData'
 import { startRemoteDatabaseSync } from './syncRemoteDatabase'
 import type { FetchFunction, RemoteDatabaseConfig } from './types'
 
@@ -87,5 +88,21 @@ describe.each(['firebase', 'supabase', 'rest'] as const)('%s round trip', (provi
     expect(result).toEqual({ pulledKeys: ['strudel-from-db'], pushedKeys: ['strudel-local'] })
     expect(localStorage.getItem('strudel-from-db')).toBe('remote')
     expect(await client.readAll()).toEqual({ 'strudel-from-db': 'remote', 'strudel-local': 'mine' })
+  })
+
+  it('migrates both ways through the same client', async () => {
+    const { fetchFake } = createFakeServer(provider)
+    const client = createRemoteDatabaseClient(
+      { provider, url: 'https://db.test', authToken: '', namespace: 'songs' },
+      fetchFake
+    )
+    localStorage.setItem('strudel-local', 'mine')
+
+    await copyLocalToDatabase(client)
+    localStorage.clear()
+    const restored = await copyDatabaseToLocal(client)
+
+    expect(restored).toEqual(['strudel-local'])
+    expect(localStorage.getItem('strudel-local')).toBe('mine')
   })
 })

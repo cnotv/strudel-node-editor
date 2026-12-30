@@ -662,3 +662,6 @@ export type StrudelFlowGraph = {
   nodes: StrudelFlowNode[]
   edges: StrudelFlowEdge[]
 }
+
+/** What a copy, paste or duplicate key asks of the selected nodes. */
+export type StrudelFlowClipboardAction = 'copy' | 'paste' | 'duplicate'

@@ -34,6 +34,8 @@ import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { ADD_NODE_QUERY, buildAddNodeCommands } from '../commandPalette/addNodeCommands'
 import { readSignalPath } from '../signalPath'
+import { readClipboardAction } from '../clipboardShortcut'
+import { pasteSnapshot, readSelectionSnapshot } from '../nodeClipboard'
 import { readFitRequest } from '../fitShortcut'
 import { parseSavedViews, readViewRequest, withSavedView } from '../savedViews'
 import { readStorage, writeStorage } from '../storage'
@@ -57,7 +59,9 @@ import { classifyConnectionTargets } from '../connectionTargets'
 import { readStrudelFlowMinimapColor } from '../minimapColor'
 import { isStrudelFlowSoloed } from '../solo'
 import type {
+  StrudelFlowClipboardAction,
   StrudelFlowEdge,
+  StrudelFlowGraph,
   StrudelFlowNode as StrudelFlowNodeType,
   StrudelFlowNodeData,
   StrudelFlowNodeKind,
@@ -325,6 +329,48 @@ const applyViewRequest = ({ slot, action }: StrudelFlowViewRequest): void => {
   }
 }
 
+// Copies live in the editor, not the system clipboard, because a node is not text; each paste of
+// the same copy steps further from it.
+const copiedNodes = ref<StrudelFlowGraph | null>(null)
+const pasteCount = ref(0)
+
+const selectOnCanvas = (nodeIds: string[]): void => {
+  void nextTick(() => {
+    const store = flowStore.value
+    store?.removeSelectedNodes(store.getSelectedNodes.value)
+    store?.addSelectedNodes(nodeIds.flatMap((nodeId) => store.findNode(nodeId) ?? []))
+  })
+}
+
+const pasteGraph = (snapshot: StrudelFlowGraph, shiftCount: number): void => {
+  const pasted = pasteSnapshot({ nodes: props.nodes, edges: props.edges }, snapshot, shiftCount)
+  emit('update:nodes', pasted.nodes)
+  emit('update:edges', pasted.edges)
+  selectOnCanvas(pasted.newNodeIds)
+}
+
+const applyClipboardAction = (action: StrudelFlowClipboardAction): boolean => {
+  const selection = readSelectionSnapshot(
+    { nodes: props.nodes, edges: props.edges },
+    selectedNodeIds.value
+  )
+  if (action === 'copy' && selection.nodes.length > 0) {
+    copiedNodes.value = selection
+    pasteCount.value = 0
+    return true
+  }
+  if (action === 'duplicate' && selection.nodes.length > 0) {
+    pasteGraph(selection, 0)
+    return true
+  }
+  if (action === 'paste' && copiedNodes.value !== null) {
+    pasteGraph(copiedNodes.value, pasteCount.value)
+    pasteCount.value += 1
+    return true
+  }
+  return false
+}
+
 const onShellKeydown = (event: KeyboardEvent): void => {
   if (shouldOpenAddNodePicker(event)) {
     event.preventDefault()
@@ -339,6 +385,11 @@ const onShellKeydown = (event: KeyboardEvent): void => {
   if (fitRequest !== null) {
     event.preventDefault()
     fitNodes(fitRequest.nodeIds)
+    return
+  }
+  const clipboardAction = readClipboardAction(event)
+  if (clipboardAction !== null && applyClipboardAction(clipboardAction)) {
+    event.preventDefault()
     return
   }
   const viewRequest = readViewRequest(event)

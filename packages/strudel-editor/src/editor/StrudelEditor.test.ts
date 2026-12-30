@@ -320,6 +320,99 @@ describe('StrudelEditor view', () => {
     expect(JSON.parse(localStorage.getItem(STRUDEL_SAVED_PATTERNS_STORAGE_KEY) ?? '[]')).toEqual([])
   })
 
+  describe('keyboard shortcuts', () => {
+    const pressKey = async (
+      init: ConstructorParameters<typeof KeyboardEvent>[1]
+    ): Promise<void> => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+      )
+      await nextTick()
+    }
+
+    it('turns Loop off and on with L', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      const loopLabel = (): string | undefined =>
+        wrapper.find('.transport__loop').attributes('aria-label')
+
+      // Act
+      await pressKey({ key: 'l', code: 'KeyL' })
+      const afterFirst = loopLabel()
+      await pressKey({ key: 'l', code: 'KeyL' })
+
+      // Assert
+      expect(afterFirst).toBe('Loop off')
+      expect(loopLabel()).toBe('Loop on')
+    })
+
+    it('opens the rail panels with Alt and a number', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+
+      // Act
+      await pressKey({ key: '2', code: 'Digit2', altKey: true })
+
+      // Assert
+      expect(wrapper.find('button[aria-label="MIDI"]').attributes('aria-pressed')).toBe('true')
+    })
+
+    it('shows the shortcut list on ? and hides it on Escape', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+
+      // Act
+      await pressKey({ key: '?', code: 'Slash', shiftKey: true })
+      const wasOpen = wrapper.find('[role="dialog"][aria-label="Keyboard shortcuts"]').exists()
+      await wrapper.get('[role="dialog"]').trigger('keydown.esc')
+
+      // Assert
+      expect(wasOpen).toBe(true)
+      expect(wrapper.find('[role="dialog"][aria-label="Keyboard shortcuts"]').exists()).toBe(false)
+    })
+
+    it('leaves letters alone while the shortcut list is open', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await pressKey({ key: '?', code: 'Slash', shiftKey: true })
+
+      // Act
+      await pressKey({ key: 'l', code: 'KeyL' })
+
+      // Assert
+      expect(wrapper.find('.transport__loop').attributes('aria-label')).toBe('Loop on')
+    })
+
+    it('does not take letters typed into a text field', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await wrapper.find('.song-title__name').trigger('click')
+      const field = wrapper.get<HTMLInputElement>('input[aria-label="Song name"]')
+
+      // Act
+      field.element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'l', code: 'KeyL', bubbles: true, cancelable: true })
+      )
+      await nextTick()
+
+      // Assert
+      expect(wrapper.find('.transport__loop').attributes('aria-label')).toBe('Loop on')
+    })
+
+    it('saves the song on Cmd or Ctrl plus S', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await wrapper.find('.fake-strudel-code').setValue('s("cp*3")')
+
+      // Act
+      await pressKey({ key: 's', code: 'KeyS', ctrlKey: true })
+
+      // Assert
+      const stored = JSON.parse(localStorage.getItem(STRUDEL_SAVED_PATTERNS_STORAGE_KEY) ?? '[]')
+      expect(stored[0]).toEqual({ name: 'Uptown Strut (funk)', code: 's("cp*3")' })
+    })
+  })
+
   it('saves under a new name when the song is renamed in the top bar', async () => {
     // Arrange
     const wrapper = await mountEditorView()

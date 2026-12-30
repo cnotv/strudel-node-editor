@@ -825,3 +825,27 @@ export type StrudelToastRequest = Omit<StrudelToast, 'id'> & {
   /** How long it stays before it fades; defaults to the config value. */
   durationMilliseconds?: number
 }
+
+export type StrudelShortcutAction =
+  | { type: 'playPause' | 'stop' | 'toggleLoop' | 'save' | 'toggleShortcuts' }
+  | { type: 'openPanel'; panelNumber: number }
+
+export type StrudelShortcutKeyEvent = Pick<
+  KeyboardEvent,
+  'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'
+>
+
+export type StrudelShortcutFocus = {
+  /** Focus is in a text field, where letters are typed rather than commands. */
+  isTyping: boolean
+  /** Focus is on the node canvas, which keeps Space and the letter keys for itself. */
+  isOnCanvas: boolean
+  /** Focus is on a button or link, which Space and Enter already press. */
+  isOnControl: boolean
+}
+
+export type StrudelShortcutRow = {
+  group: 'Playback' | 'Song' | 'Panels' | 'Help'
+  keys: string
+  description: string
+}

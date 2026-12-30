@@ -383,4 +383,66 @@ describe('StrudelTimeline', () => {
       '4'
     ])
   })
+
+  describe('loop region', () => {
+    const dragAcross = async (
+      wrapper: ReturnType<typeof mountTimeline>,
+      fromX: number,
+      toX: number
+    ): Promise<void> => {
+      const picker = wrapper.get('[data-testid="loop-picker"]')
+      await picker.trigger('pointerdown', { clientX: fromX, pointerId: 1 })
+      await picker.trigger('pointermove', { clientX: toX, pointerId: 1 })
+      await picker.trigger('pointerup', { clientX: toX, pointerId: 1 })
+    }
+
+    it('has no picker until Loop a section is on', async () => {
+      // Arrange
+      const wrapper = mountTimeline()
+
+      // Act
+      const before = wrapper.find('[data-testid="loop-picker"]').exists()
+      await wrapper.get('button[aria-label="Loop a section"]').trigger('click')
+
+      // Assert
+      expect(before).toBe(false)
+      expect(wrapper.find('[data-testid="loop-picker"]').exists()).toBe(true)
+    })
+
+    it('sets the loop from the bars a drag crosses, then turns the picker off', async () => {
+      // Arrange
+      const { wrapper } = mountTimelineOnWideTrack()
+      await wrapper.get('button[aria-label="Loop a section"]').trigger('click')
+
+      // Act
+      await dragAcross(wrapper, 210, 450)
+
+      // Assert
+      expect(wrapper.emitted('setLoopRegion')).toEqual([[{ start: 2, end: 5 }]])
+      expect(wrapper.find('[data-testid="loop-picker"]').exists()).toBe(false)
+    })
+
+    it('shows the region as a band and a chip that clears it', async () => {
+      // Arrange
+      const wrapper = mountTimeline({ loopRegion: { start: 2, end: 5 } })
+
+      // Act
+      const band = wrapper.get('.strudel-timeline__region').attributes('style')
+      await wrapper.get('button[aria-label="Looping Bars 3 to 5, clear"]').trigger('click')
+
+      // Assert
+      expect(band).toContain('left: 25%')
+      expect(band).toContain('width: 37.5%')
+      expect(wrapper.emitted('setLoopRegion')).toEqual([[null]])
+    })
+
+    it('shows no chip or band without a region', () => {
+      // Act
+      const wrapper = mountTimeline()
+
+      // Assert
+      expect(wrapper.find('.strudel-timeline__region').exists()).toBe(false)
+      expect(wrapper.find('.strudel-timeline__region-chip').exists()).toBe(false)
+    })
+  })
 })

@@ -163,6 +163,13 @@ seconds. Its playhead follows the sound while the pattern plays.
   from the picked time to the end of the song once, then stops and rewinds.
   On a phone (600px wide or less) Loop and the volume slider sit behind the **More** button
   (three dots) beside the transport, so they stay reachable without crowding the top bar.
+- **Loop a section** (the repeat button with a 2 on the timeline's controls) turns the next drag
+  across the timeline into a loop: it rounds out to whole bars, from the bar the drag began in
+  to the bar it ended in, and a single click is a one-bar loop. The bars are shaded and a chip
+  such as "Bars 3 to 5" appears; Play starts at the first of them and, while Loop is on, playback
+  returns to it at the end of the last. Click the chip to loop the whole song again. With Loop off
+  the song plays through once and the section is ignored, and a code change that shortens the song
+  below the section drops it. The section is not saved with the song.
 - **Click or drag** anywhere on the timeline row, not only on its line, to pick a time. While the
   pattern plays it carries on from there; while it is stopped, the next Play starts there. The
   arrow keys move it once the playhead has focus.

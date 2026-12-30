@@ -192,6 +192,8 @@ const {
   seekToCycle,
   rewind,
   loopEnabled,
+  loopRegion,
+  setLoopRegion,
   holdPlayingPosition,
   playingCode,
   playingSourceOffsets
@@ -1144,7 +1146,9 @@ onBeforeUnmount(() => {
         :steps-per-cycle="editorMode === 'flow' ? flowBeatsPerCycle : STRUDEL_BEATS_PER_CYCLE"
         :is-playing="editorStatus === 'playing'"
         :is-loading="isLoading"
+        :loop-region="loopRegion"
         @seek="seekToCycle"
+        @set-loop-region="setLoopRegion"
         @play="onPlayRequested"
         @select-note="onSelectTimelineNote"
         @select-lane="onSelectTimelineLane"

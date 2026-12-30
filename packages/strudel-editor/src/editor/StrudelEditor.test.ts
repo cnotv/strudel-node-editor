@@ -472,6 +472,25 @@ describe('StrudelEditor view', () => {
     })
   })
 
+  describe('loop region', () => {
+    it('loops a section picked on the timeline until it is cleared', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await wrapper.get('button[aria-label="Loop a section"]').trigger('click')
+
+      // Act
+      const picker = wrapper.get('[data-testid="loop-picker"]')
+      await picker.trigger('pointerdown', { clientX: 0, pointerId: 1 })
+      await picker.trigger('pointerup', { clientX: 0, pointerId: 1 })
+      const chip = wrapper.find('button[aria-label="Looping Bar 1, clear"]')
+      await chip.trigger('click')
+
+      // Assert
+      expect(chip.exists()).toBe(true)
+      expect(wrapper.find('.strudel-timeline__region-chip').exists()).toBe(false)
+    })
+  })
+
   describe('rail badges', () => {
     it('counts the hints on the Hints button, matching what the tab lists', async () => {
       // Arrange

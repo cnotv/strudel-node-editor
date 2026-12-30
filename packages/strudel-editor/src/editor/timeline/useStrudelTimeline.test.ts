@@ -291,4 +291,106 @@ describe('useStrudelTimeline', () => {
       expect(onSongEnd).toHaveBeenCalledTimes(endings)
     }
   )
+
+  describe('loop region', () => {
+    const playInRegion = async (cycle: number, loopBars = 8) => {
+      const playback = buildPlayback(0, loopBars)
+      const { timeline, editorStatus, runFrame } = buildTimeline(playback)
+      timeline.measurePlayedPattern()
+      timeline.setLoopRegion({ start: 2, end: 4 })
+      editorStatus.value = 'playing'
+      await nextTick()
+      vi.mocked(playback.seekToCycle).mockClear()
+      vi.mocked(playback.readPosition).mockReturnValue({ cycle, cyclesPerSecond: 0.75 })
+      runFrame()
+      return { playback, timeline }
+    }
+
+    it('moves where Play starts to the first bar of the region', () => {
+      // Arrange
+      const playback = buildPlayback(0, 8)
+      const { timeline } = buildTimeline(playback)
+      timeline.measurePlayedPattern()
+
+      // Act
+      timeline.setLoopRegion({ start: 2, end: 4 })
+
+      // Assert
+      expect(timeline.startCycle.value).toBe(2)
+      expect(timeline.loopRegion.value).toEqual({ start: 2, end: 4 })
+    })
+
+    it('jumps back to the start of the region when playback passes its end', async () => {
+      // Act
+      const { playback } = await playInRegion(4.02)
+
+      // Assert
+      expect(playback.seekToCycle).toHaveBeenCalledWith(2)
+    })
+
+    it('leaves playback alone while it is inside the region', async () => {
+      // Act
+      const { playback } = await playInRegion(3.5)
+
+      // Assert
+      expect(playback.seekToCycle).not.toHaveBeenCalled()
+    })
+
+    it('brings playback in from outside the region', async () => {
+      // Act
+      const { playback } = await playInRegion(0.5)
+
+      // Assert
+      expect(playback.seekToCycle).toHaveBeenCalledWith(2)
+    })
+
+    it('plays the whole song once when looping is off, region or not', async () => {
+      // Arrange
+      const playback = buildPlayback(0, 8)
+      const { timeline, editorStatus, runFrame } = buildTimeline(playback)
+      timeline.measurePlayedPattern()
+      timeline.setLoopRegion({ start: 2, end: 4 })
+      timeline.loopEnabled.value = false
+      editorStatus.value = 'playing'
+      await nextTick()
+      vi.mocked(playback.seekToCycle).mockClear()
+      vi.mocked(playback.readPosition).mockReturnValue({ cycle: 5, cyclesPerSecond: 0.75 })
+
+      // Act
+      runFrame()
+
+      // Assert
+      expect(playback.seekToCycle).not.toHaveBeenCalled()
+    })
+
+    it('clears the region and loops the whole song again', () => {
+      // Arrange
+      const playback = buildPlayback(0, 8)
+      const { timeline } = buildTimeline(playback)
+      timeline.measurePlayedPattern()
+      timeline.setLoopRegion({ start: 2, end: 4 })
+
+      // Act
+      timeline.setLoopRegion(null)
+
+      // Assert
+      expect(timeline.loopRegion.value).toBeNull()
+    })
+
+    it('drops a region that no longer fits a shorter song', async () => {
+      // Arrange
+      const playback = buildPlayback(0, 8)
+      const { timeline } = buildTimeline(playback)
+      timeline.measurePlayedPattern()
+      timeline.setLoopRegion({ start: 5, end: 7 })
+
+      // Act
+      vi.mocked(playback.measureLoop).mockReturnValue(4)
+      timeline.measurePlayedPattern()
+      await nextTick()
+
+      // Assert
+      expect(timeline.loopRegion.value).toBeNull()
+    })
+  })
 })

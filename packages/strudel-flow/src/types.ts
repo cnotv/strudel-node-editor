@@ -677,3 +677,6 @@ export type StrudelFlowNodePreset = {
 
 /** Saved presets, grouped by the kind of node they fit. */
 export type StrudelFlowNodePresets = Record<string, StrudelFlowNodePreset[]>
+
+/** What a node's activity light shows. */
+export type StrudelFlowActivityState = 'idle' | 'active' | 'muted'

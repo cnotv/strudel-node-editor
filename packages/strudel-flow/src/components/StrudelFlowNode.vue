@@ -4,6 +4,7 @@ import { Handle, Position } from '@vue-flow/core'
 import { Code2, Ellipsis, SquareCode, Trash2 } from 'lucide-vue-next'
 import StrudelFlowMuteSolo from './StrudelFlowMuteSolo.vue'
 import StrudelFlowNodeBody from './StrudelFlowNodeBody.vue'
+import StrudelFlowActivityLight from './StrudelFlowActivityLight.vue'
 import StrudelFlowNodePresets from './StrudelFlowNodePresets.vue'
 import StrudelFlowNodeTitle from './StrudelFlowNodeTitle.vue'
 import { readStrudelFlowNodeTitle, renameStrudelFlowNode } from '../nodeLabel'
@@ -128,6 +129,11 @@ const onRemove = (): void => {
       :aria-label="inputLabel"
     />
     <header class="strudel-flow-node__header">
+      <StrudelFlowActivityLight
+        v-if="isInstrument"
+        :is-playing="isPlaying === true"
+        :is-muted="isMuted"
+      />
       <StrudelFlowNodeTitle :title="title" :is-renamable="isRenamable" @rename="onRename" />
       <StrudelFlowMuteSolo
         :title="title"

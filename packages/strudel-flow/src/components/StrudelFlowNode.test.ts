@@ -48,3 +48,31 @@ describe('StrudelFlowNode playing state', () => {
     expect(marked).toBe(expected)
   })
 })
+
+describe('StrudelFlowNode activity light', () => {
+  const beats = { kind: 'beats' as const, steps: 16, rows: [], showModifiers: false }
+
+  it('lights an instrument while it plays and shows it hollow once muted', async () => {
+    const wrapper = mount(StrudelFlowNode, {
+      props: { id: 'beats-1', data: beats, isPlaying: true }
+    })
+
+    expect(wrapper.get('.strudel-flow-activity').classes()).toContain(
+      'strudel-flow-activity--active'
+    )
+
+    await wrapper.setProps({ data: { ...beats, muted: true } })
+
+    expect(wrapper.get('.strudel-flow-activity').classes()).toContain(
+      'strudel-flow-activity--muted'
+    )
+  })
+
+  it('draws no light on a node that is not an instrument', () => {
+    const wrapper = mount(StrudelFlowNode, {
+      props: { id: 'slow-1', data: { kind: 'slow', amount: 2 }, isPlaying: true }
+    })
+
+    expect(wrapper.find('.strudel-flow-activity').exists()).toBe(false)
+  })
+})

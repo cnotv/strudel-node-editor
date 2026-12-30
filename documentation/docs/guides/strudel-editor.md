@@ -384,6 +384,8 @@ Press the **+** button on a cable's middle to put a node in it: the palette list
 
 **Duplicate, copy and paste nodes.** With the canvas focused, **Cmd or Ctrl+D** makes a copy of the selected nodes beside the originals, **Cmd or Ctrl+C** copies them and **Cmd or Ctrl+V** pastes, as often as you like, each paste a step further along. The copies keep their settings and the cables that ran between them, and cables to nodes you did not select are left behind. The new nodes end up selected, ready to drag. The keys do nothing while you type in a field.
 
+**Lasso several nodes and act on them together.** Hold **Shift** and drag across the canvas to draw a box around the nodes you want, or Shift-click nodes one by one. Once two or more are selected a bar appears with **Save as rack**, **Mute** (or **Unmute**, shown when the selection holds an instrument; it mutes or unmutes all the selected instruments together), **Align left** and **Align top** (line the nodes up on the selection's leftmost or topmost edge) and **Delete**.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

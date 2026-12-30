@@ -53,6 +53,7 @@ import { buildEditorPaletteCommands } from './editorPaletteCommands'
 import ShortcutSheet from './ShortcutSheet.vue'
 import ReviewChangeDialog from './ReviewChangeDialog.vue'
 import { usePendingChange } from './usePendingChange'
+import { useSheetDrag } from './useSheetDrag'
 import { ELECTRO_TUNES } from './songs'
 import { useCodeAppearance, useStepHighlight } from './useCodeAppearance'
 import { applyTheme, readStoredTheme } from './themeSetting'
@@ -796,6 +797,16 @@ const dockConsole = (): void => {
 
 const drawerWidth = ref<number | null>(null)
 const drawerElement = ref<HTMLElement | null>(null)
+const {
+  sheetSnap,
+  isDragging: isSheetDragging,
+  sheetStyle,
+  onGrabberDown,
+  onGrabberMove,
+  onGrabberUp,
+  onGrabberCancel,
+  toggleSnap: toggleSheetSnap
+} = useSheetDrag(() => setActiveTab(null))
 
 const drawerStyle = computed(() =>
   drawerWidth.value === null ? undefined : { '--strudel-drawer-width': `${drawerWidth.value}px` }
@@ -1255,8 +1266,24 @@ onBeforeUnmount(() => {
       v-if="hasDrawer"
       ref="drawerElement"
       class="strudel-editor__drawer"
+      :class="{ 'strudel-editor__drawer--dragging': isSheetDragging }"
+      :style="sheetStyle"
       :aria-label="drawerTitle || 'Console'"
     >
+      <button
+        type="button"
+        class="strudel-editor__sheet-grabber"
+        :aria-label="
+          sheetSnap === 'full' ? 'Make the panel half height' : 'Make the panel full height'
+        "
+        @pointerdown="onGrabberDown"
+        @pointermove="onGrabberMove"
+        @pointerup="onGrabberUp"
+        @pointercancel="onGrabberCancel"
+        @click="$event.detail === 0 && toggleSheetSnap()"
+      >
+        <span class="strudel-editor__sheet-grip" aria-hidden="true" />
+      </button>
       <div
         class="strudel-editor__drawer-handle"
         role="separator"
@@ -1569,15 +1596,25 @@ onBeforeUnmount(() => {
     column-gap: 0;
   }
 
-  .strudel-editor--drawer-open {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 70dvh max-content auto;
-    grid-template-areas:
-      'top'
-      'code'
-      'drawer'
-      'rail';
-    overflow-y: auto;
+  /* The drawer is a sheet over the bottom of the code, so the code keeps its height and the rail stays in reach. */
+  .strudel-editor--drawer-open .strudel-editor__drawer {
+    z-index: 5;
+    grid-area: code;
+    align-self: end;
+    height: min(var(--strudel-sheet-height, 50dvh), 100%);
+    margin: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--color-background);
+    box-shadow: var(--shadow-lg);
+    transition: height 0.2s ease;
+  }
+
+  .strudel-editor--drawer-open .strudel-editor__drawer--dragging {
+    transition: none;
+  }
+
+  .strudel-editor .strudel-editor__sheet-grabber {
+    display: flex;
   }
 
   .strudel-editor__code {
@@ -1693,6 +1730,28 @@ onBeforeUnmount(() => {
   .strudel-editor__tool--wide-only {
     display: none;
   }
+}
+
+.strudel-editor__sheet-grabber {
+  display: none;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--spacing-5);
+  padding: 0;
+  border: 0;
+  background: var(--color-secondary);
+  cursor: grab;
+  touch-action: none;
+}
+
+.strudel-editor__sheet-grip {
+  width: var(--spacing-8);
+  height: var(--spacing-1);
+  border-radius: var(--radius-full);
+  background: var(--color-muted-foreground);
+  opacity: 0.5;
 }
 
 .strudel-editor__drawer-handle {

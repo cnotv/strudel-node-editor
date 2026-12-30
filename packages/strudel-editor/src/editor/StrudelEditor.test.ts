@@ -709,6 +709,43 @@ describe('StrudelEditor view', () => {
     })
   })
 
+  describe('phone sheet', () => {
+    it('has a grabber on the open panel that swaps between half and full height', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await openDrawer(wrapper, 'Hints')
+      const drawer = () => wrapper.get('.strudel-editor__drawer').attributes('style') ?? ''
+
+      // Act
+      const halfStyle = drawer()
+      await wrapper.get('button[aria-label="Make the panel full height"]').trigger('click')
+      const fullStyle = drawer()
+
+      // Assert
+      expect(halfStyle).toContain('--strudel-sheet-height: 50dvh')
+      expect(fullStyle).toContain('--strudel-sheet-height: 90dvh')
+      expect(wrapper.find('button[aria-label="Make the panel half height"]').exists()).toBe(true)
+    })
+
+    it('closes the panel when the grabber is swiped down', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await openDrawer(wrapper, 'Hints')
+      const grabber = wrapper.get('.strudel-editor__sheet-grabber')
+      const finger = (type: string, clientY: number): Event =>
+        Object.assign(new Event(type, { bubbles: true }), { pointerId: 3, clientY })
+
+      // Act
+      grabber.element.dispatchEvent(finger('pointerdown', 300))
+      grabber.element.dispatchEvent(finger('pointermove', 900))
+      grabber.element.dispatchEvent(finger('pointerup', 900))
+      await nextTick()
+
+      // Assert
+      expect(wrapper.find('.strudel-editor__drawer').exists()).toBe(false)
+    })
+  })
+
   describe('code appearance', () => {
     beforeEach(() => localStorage.clear())
 

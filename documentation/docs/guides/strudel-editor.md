@@ -283,6 +283,17 @@ visual feedback guide:
 The spiral, the pitch wheel and the spectrum size their drawing in canvas pixels, which is
 Strudel's own behaviour. They look smaller on a high-density screen than on a standard one.
 
+### Problems in the code
+
+Code that does not parse is underlined with a wavy red line as you type, and its line gets a red
+edge. A bar above the code names the first problem by line, with **Go to line**, which selects it,
+and **Fix with AI**. A run that fails after it parsed, such as an unknown function, shows the engine's
+message in the same bar; that message has no position, so it has no underline and no Go to line.
+**Fix with AI** opens the Compose tab and sends the code and the message to the model, as
+**Fix error** there does; it needs an OpenRouter key in Settings, and the answer is applied from
+the Compose tab, not straight into the code. The parser only checks the syntax, so a misspelled
+function name is reported only when the code runs.
+
 ### Text size and wrapping
 
 The toolbar above the code has **Smaller text** and **Larger text** buttons and a **Wrap long

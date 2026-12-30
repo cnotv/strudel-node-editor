@@ -21,6 +21,7 @@ import { createCompletionVocabulary } from './completionVocabulary'
 import { createStrudelCompletionSource } from './strudelCompletions'
 import { strudelHoverDocumentation } from './strudelHoverDocumentation'
 import { positionCompletionInfo } from './positionCompletionInfo'
+import { findSyntaxDiagnostics, syntaxDiagnosticsExtension } from './syntaxDiagnostics'
 import type {
   StrudelCodeMirror,
   StrudelCodeMirrorOptions,
@@ -129,6 +130,7 @@ const buildExtensions = (
   }),
   strudelHoverDocumentation(completionVocabulary.functionDocumentations),
   sliderPlugin,
+  syntaxDiagnosticsExtension(options.onDiagnosticsChange),
   inlineWidgetField,
   Prec.highest(highlightExtension),
   flashField,
@@ -186,6 +188,10 @@ export const createStrudelCodeMirror = (options: StrudelCodeMirrorOptions): Stru
     }),
     parent: options.parent
   })
+  const initialDiagnostics = findSyntaxDiagnostics(view.state)
+  if (initialDiagnostics.length > 0) {
+    options.onDiagnosticsChange(initialDiagnostics)
+  }
   // The dashboard's tokens change with the system setting or the root's class, so the editor's
   // theme follows both rather than being picked once.
   const followColourScheme = (): void => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { STRUDEL_DRAW_CANVAS_ID, STRUDEL_EDITOR_ARIA_LABEL } from './config'
-import type { StrudelCodeMirror, StrudelEditorHandle } from './types'
+import type { StrudelCodeDiagnostic, StrudelCodeMirror, StrudelEditorHandle } from './types'
 
 const props = defineProps<{
   code: string
@@ -14,6 +14,7 @@ const emit = defineEmits<{
   undo: []
   redo: []
   'modifier-click': [position: number]
+  diagnostics: [diagnostics: StrudelCodeDiagnostic[]]
   ready: [editorHandle: StrudelEditorHandle | null]
 }>()
 
@@ -70,7 +71,8 @@ onMounted(async () => {
     onStop: () => emit('stop'),
     onUndo: () => emit('undo'),
     onRedo: () => emit('redo'),
-    onModifierClick: (position) => emit('modifier-click', position)
+    onModifierClick: (position) => emit('modifier-click', position),
+    onDiagnosticsChange: (diagnostics) => emit('diagnostics', diagnostics)
   })
   codeMirror.value = createdEditor
   emit('ready', {

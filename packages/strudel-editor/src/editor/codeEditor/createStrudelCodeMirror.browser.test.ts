@@ -23,7 +23,8 @@ const mountEditor = (initialCode: string) => {
     onCodeChange,
     onEvaluate,
     onStop,
-    onModifierClick: vi.fn()
+    onModifierClick: vi.fn(),
+    onDiagnosticsChange: vi.fn()
   })
   mountedEditors.push({ parent, editor })
   return { parent, editor, onCodeChange, onEvaluate, onStop }

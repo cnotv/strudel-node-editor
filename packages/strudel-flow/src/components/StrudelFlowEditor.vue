@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, provide, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
 import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
 import { VueFlow } from '@vue-flow/core'
@@ -32,7 +32,10 @@ import { stackStrudelFlowPartPanels } from '../partLayout'
 import { drawStrudelFlowParts, resolveStrudelFlowPanelConnection } from '../drawParts'
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
+import { buildNodeJumpCommands } from '../commandPalette/nodeJumpCommands'
+import { registerPaletteCommands } from '../commandPalette/usePaletteRegistry'
 import { readStrudelFlowMinimapColor } from '../minimapColor'
+import StrudelFlowCommandPalette from './StrudelFlowCommandPalette.vue'
 import { isStrudelFlowSoloed } from '../solo'
 import type {
   StrudelFlowEdge,
@@ -125,6 +128,31 @@ watch(
 const onPaneReady = (store: VueFlowStore): void => {
   flowStore.value = store
 }
+
+const FOCUS_PADDING = 0.6
+const FOCUS_MAX_ZOOM = 1
+const FOCUS_DURATION_MS = 300
+
+const focusNode = (nodeId: string): void => {
+  const store = flowStore.value
+  const target = store?.findNode(nodeId)
+  if (store === null || target === undefined) {
+    return
+  }
+  store.removeSelectedNodes(store.getSelectedNodes.value)
+  store.addSelectedNodes([target])
+  void store.fitView({
+    nodes: [nodeId],
+    padding: FOCUS_PADDING,
+    maxZoom: FOCUS_MAX_ZOOM,
+    duration: FOCUS_DURATION_MS
+  })
+}
+
+const disposeNodeCommands = registerPaletteCommands(() =>
+  buildNodeJumpCommands(displayNodes.value, focusNode)
+)
+onBeforeUnmount(disposeNodeCommands)
 
 // A node renders taller than the layout expected when it holds an open accordion or a long
 // pattern, so once the canvas has measured them, anything left underneath moves clear.
@@ -334,6 +362,7 @@ const openRadialMenu = (): void => {
         <StrudelFlowCable v-bind="edgeProperties" />
       </template>
     </VueFlow>
+    <StrudelFlowCommandPalette />
     <div
       v-if="selectedNodeIds.length >= MIN_NODES_FOR_RACK"
       class="strudel-flow-selection"

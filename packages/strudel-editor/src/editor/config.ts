@@ -1839,7 +1839,8 @@ export const STRUDEL_SETTINGS_SECTIONS = [
   {
     id: 'editor',
     title: 'Editor',
-    keywords: 'code text size font zoom wrap long lines highlight playing steps follow'
+    keywords:
+      'code text size font zoom wrap long lines highlight playing steps follow review diff compose hint ai edits'
   },
   { id: 'audio', title: 'Audio', keywords: 'sound device output engine volume' }
 ] as const
@@ -1859,3 +1860,7 @@ export const STRUDEL_STEP_HIGHLIGHT_STORAGE_KEY = 'strudel-editor-step-highlight
 
 /** The longest a block's label may be in the outline before it is cut. */
 export const STRUDEL_OUTLINE_LABEL_MAX_LENGTH = 40
+
+export const STRUDEL_REVIEW_EDITS_STORAGE_KEY = 'strudel-editor-review-edits'
+/** The most cells of the line comparison worked out; past it a changed middle shows as one block. */
+export const STRUDEL_DIFF_MAX_CELLS = 250_000

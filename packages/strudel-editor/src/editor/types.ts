@@ -918,3 +918,21 @@ export type StrudelCodeBlock = {
   /** True when the line starts with `_`, which Strudel plays as silence. */
   isMuted: boolean
 }
+
+/** One line of a side-by-side comparison; a side is empty where the other side has the only line. */
+export type StrudelDiffRow = {
+  kind: 'same' | 'removed' | 'added' | 'changed'
+  /** Counted from 1, or null where this side has no line. */
+  beforeNumber: number | null
+  beforeText: string
+  afterNumber: number | null
+  afterText: string
+}
+
+/** A rewrite of the song that waits for the player to accept it. */
+export type StrudelPendingChange = {
+  /** What made the edit, such as the name of a hint or "Compose". */
+  title: string
+  beforeCode: string
+  afterCode: string
+}

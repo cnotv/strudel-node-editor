@@ -250,6 +250,8 @@ knob, switch or field for each documented argument; nothing from the examples is
 Connect it to a pattern and it chains as `.name(...)`; left alone it starts a pattern as
 `name(...)`. **Reset patch** removes every node.
 
+A **minimap** in the corner of the canvas shows every node as a small block, coloured by kind: sound sources, effects, combiners and part panels each have their own pastel tone. Drag inside it to pan the canvas and scroll over it to zoom.
+
 Every knob on a node works the same way. Drag it to turn it, hold **Shift** while dragging to move it ten times more finely, and **double-click** it to return it to its default. While you hold a knob its exact value shows above it.
 
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)

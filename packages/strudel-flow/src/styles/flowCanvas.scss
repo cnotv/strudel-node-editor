@@ -2478,3 +2478,15 @@
   pointer-events: none;
   transform: translateX(-50%);
 }
+
+.strudel-flow-minimap.vue-flow__minimap {
+  overflow: hidden;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--radius-md);
+  background: var(--sf-card);
+  box-shadow: var(--sf-shadow);
+}
+
+.strudel-flow-minimap .vue-flow__minimap-mask {
+  fill: color-mix(in srgb, var(--sf-canvas) 70%, transparent);
+}

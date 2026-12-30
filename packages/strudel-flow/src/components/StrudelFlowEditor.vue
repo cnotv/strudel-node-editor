@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, provide, ref, shallowRef, watch } from 'vue'
 import { Controls } from '@vue-flow/controls'
+import { MiniMap } from '@vue-flow/minimap'
 import { VueFlow } from '@vue-flow/core'
 import type { Connection, VueFlowStore } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/controls/dist/style.css'
+import '@vue-flow/minimap/dist/style.css'
 import '../styles/flowCanvas.scss'
 import '../styles/machineFaceplate.scss'
 import '../styles/partPanel.scss'
@@ -30,6 +32,7 @@ import { stackStrudelFlowPartPanels } from '../partLayout'
 import { drawStrudelFlowParts, resolveStrudelFlowPanelConnection } from '../drawParts'
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
+import { readStrudelFlowMinimapColor } from '../minimapColor'
 import { isStrudelFlowSoloed } from '../solo'
 import type {
   StrudelFlowEdge,
@@ -292,6 +295,13 @@ const openRadialMenu = (): void => {
       @nodes-initialized="onNodesInitialized"
     >
       <Controls />
+      <MiniMap
+        class="strudel-flow-minimap"
+        pannable
+        zoomable
+        :node-color="readStrudelFlowMinimapColor"
+        :node-stroke-color="readStrudelFlowMinimapColor"
+      />
       <template #node-strudel="nodeProperties">
         <StrudelFlowNode
           :id="nodeProperties.id"

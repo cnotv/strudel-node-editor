@@ -3,7 +3,11 @@ import type { Ref } from 'vue'
 import { STRUDEL_AI_CHECK_CYCLES } from './ai/config'
 import { describeCodeProblem } from './ai/songCheck'
 import { debounce } from '../utils/lodash'
-import { STRUDEL_EXPORT_MEASURE_DELAY_MS, STRUDEL_MAX_SONG_CYCLES } from './config'
+import {
+  STRUDEL_EXPORT_CANCELLED_MESSAGE,
+  STRUDEL_EXPORT_MEASURE_DELAY_MS,
+  STRUDEL_MAX_SONG_CYCLES
+} from './config'
 import type {
   StrudelEditorStatus,
   StrudelExportOptions,
@@ -36,6 +40,8 @@ export const useStrudelExport = (
   exportStatus: Ref<StrudelExportStatus>
   exportError: Ref<string>
   exportPattern: (exportOptions: StrudelExportOptions) => Promise<void>
+  /** Stops the file from being downloaded once it renders; the render itself runs to its end. */
+  cancelExport: () => void
   repetitionCycles: Ref<number | null>
   measureRepetition: () => Promise<void>
   checkCode: (code: string) => Promise<string>
@@ -45,6 +51,7 @@ export const useStrudelExport = (
   const exportStatus = ref<StrudelExportStatus>('idle')
   const exportError = ref('')
   const repetitionCycles = ref<number | null>(null)
+  let exportController: AbortController | null = null
 
   const fail = (message: string): void => {
     exportStatus.value = 'error'
@@ -67,6 +74,8 @@ export const useStrudelExport = (
     }
     exportStatus.value = 'rendering'
     exportError.value = ''
+    const controller = new AbortController()
+    exportController = controller
     hooks.appendLog(`Exporting cycles ${exportOptions.startCycle} to ${exportOptions.endCycle}...`)
     try {
       const playback = await hooks.loadPlayback()
@@ -75,8 +84,13 @@ export const useStrudelExport = (
         mp3: playback.renderToMp3,
         midi: playback.renderToMidi
       }[exportOptions.format]
-      const result = await render(hooks.patternCode.value, exportOptions)
+      const result = await render(hooks.patternCode.value, exportOptions, controller.signal)
       hooks.editorStatus.value = 'idle'
+      if (controller.signal.aborted) {
+        exportStatus.value = 'idle'
+        hooks.appendLog(STRUDEL_EXPORT_CANCELLED_MESSAGE)
+        return
+      }
       if (!result.success) {
         fail(result.errorMessage ?? 'Pattern failed to evaluate')
         return
@@ -84,9 +98,15 @@ export const useStrudelExport = (
       exportStatus.value = 'done'
       hooks.appendLog(`Exported ${exportOptions.format.toUpperCase()} file`)
     } catch (error) {
+      if (controller.signal.aborted) {
+        exportStatus.value = 'idle'
+        return
+      }
       fail(error instanceof Error ? error.message : 'Export failed')
     }
   }
+
+  const cancelExport = (): void => exportController?.abort()
 
   const describeRepetition = (cycles: number | null): string =>
     cycles === null
@@ -142,6 +162,7 @@ export const useStrudelExport = (
     exportStatus,
     exportError,
     exportPattern,
+    cancelExport,
     repetitionCycles,
     measureRepetition,
     checkCode,

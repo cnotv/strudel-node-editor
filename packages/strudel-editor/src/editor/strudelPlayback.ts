@@ -14,6 +14,7 @@ import {
   STRUDEL_SOUND_PREVIEW_LEAD_SECONDS,
   STRUDEL_SOUND_PREVIEW_NOTE,
   STRUDEL_SOUND_PREVIEW_SECONDS,
+  STRUDEL_EXPORT_CANCELLED_MESSAGE,
   STRUDEL_MAX_SONG_CYCLES
 } from './config'
 import {
@@ -88,6 +89,41 @@ const resumeAudioContext = async (audioContext: unknown): Promise<void> => {
 
 const readCyclesPerSecond = (scheduler: unknown): number =>
   isRecordModule(scheduler) && typeof scheduler.cps === 'number' ? scheduler.cps : DEFAULT_CPS
+
+/**
+ * Builds the exporters that render the code offline and hand the file to the browser, unless the
+ * export was cancelled while it rendered.
+ * @param evaluateForExport - evaluates code to a pattern without playing it
+ * @param readTempo - the playing tempo, in cycles a second
+ * @returns a function that makes an exporter from a format and the writer of its file
+ */
+const createExportWriter =
+  (evaluateForExport: (patternCode: string) => Promise<unknown>, readTempo: () => number) =>
+  (
+    format: StrudelExportFormat,
+    writeFile: (
+      pattern: unknown,
+      cyclesPerSecond: number,
+      exportOptions: StrudelExportOptions
+    ) => Promise<ArrayBuffer | Uint8Array<ArrayBuffer>>
+  ) =>
+  async (
+    patternCode: string,
+    exportOptions: StrudelExportOptions,
+    signal?: AbortSignal
+  ): Promise<StrudelEvaluationResult> => {
+    try {
+      const pattern = await evaluateForExport(patternCode)
+      const file = await writeFile(pattern, readTempo(), exportOptions)
+      if (signal?.aborted) {
+        return CANCELLED_EXPORT_RESULT
+      }
+      downloadExportFile(file, exportOptions.fileName, format)
+      return { success: true }
+    } catch (error) {
+      return { success: false, errorMessage: describeError(error) }
+    }
+  }
 
 const readSchedulerPosition = (scheduler: unknown): StrudelPlaybackPosition => {
   const now = isRecordModule(scheduler) ? toCallable(scheduler.now) : undefined
@@ -254,6 +290,13 @@ export const readEvaluationMeta = (evaluation: unknown): StrudelEvaluationMeta =
 }
 
 // Twice the song limit, so a loop longer than the limit is seen to repeat or not.
+// The engine cannot stop a render half way, so a cancel is honoured at the one point left to
+// honour it: before the file is handed to the browser.
+const CANCELLED_EXPORT_RESULT: StrudelEvaluationResult = {
+  success: false,
+  errorMessage: STRUDEL_EXPORT_CANCELLED_MESSAGE
+}
+
 const SONG_SCAN_CYCLES = STRUDEL_MAX_SONG_CYCLES * 2
 
 const readEvaluationCode = (evaluation: unknown): string =>
@@ -516,28 +559,10 @@ export const loadDefaultStrudelPlayback = async (
   const readOpeningHaps = (pattern: unknown, cycleCount: number): StrudelScheduledHap[] =>
     readHapsFromStart(pattern, cycleCount, readCyclesPerSecond(replScheduler))
 
-  const exportAs =
-    (
-      format: StrudelExportFormat,
-      writeFile: (
-        pattern: unknown,
-        cyclesPerSecond: number,
-        exportOptions: StrudelExportOptions
-      ) => Promise<ArrayBuffer | Uint8Array<ArrayBuffer>>
-    ) =>
-    async (
-      patternCode: string,
-      exportOptions: StrudelExportOptions
-    ): Promise<StrudelEvaluationResult> => {
-      try {
-        const pattern = await evaluateForExport(patternCode)
-        const file = await writeFile(pattern, readCyclesPerSecond(replScheduler), exportOptions)
-        downloadExportFile(file, exportOptions.fileName, format)
-        return { success: true }
-      } catch (error) {
-        return { success: false, errorMessage: describeError(error) }
-      }
-    }
+  const exportAs = createExportWriter(
+    (patternCode) => evaluateForExport(patternCode),
+    () => readCyclesPerSecond(replScheduler)
+  )
 
   return {
     evaluateCode: async (patternCode: string): Promise<StrudelEvaluationResult> => {

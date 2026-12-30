@@ -1796,3 +1796,9 @@ export const STRUDEL_RAIL_BADGE_MAX = 9
 export const STRUDEL_SYNTAX_PARSE_TIMEOUT_MS = 50
 /** The most syntax problems underlined at once; one broken bracket can cascade into many. */
 export const STRUDEL_MAX_SYNTAX_DIAGNOSTICS = 20
+
+/** What a cancelled export reports, which the editor treats as a choice rather than an error. */
+export const STRUDEL_EXPORT_CANCELLED_MESSAGE = 'Export cancelled'
+
+/** How often the export panel's elapsed time moves on. */
+export const STRUDEL_EXPORT_TICK_MS = 1000

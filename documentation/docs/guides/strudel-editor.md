@@ -783,6 +783,15 @@ At the foot of the Songs tab sit a name field and a save button. **Advanced** un
 **Format**: Local (the default, which saves the pattern in this browser), WAV, MIDI or Strudel.
 WAV and MIDI also show the cycle range and **One repetition**, and WAV the sample rate.
 
+Under the range, a line tells what the export will come to before it starts, such as "0:08 of
+music, about 1.5 MB". A WAV size follows from its length, sample rate, two channels and 16 bits,
+an MP3 is counted at 128 kilobits a second, and a MIDI file has a length but no size, since that
+depends on the notes. While it renders the tab shows what is being made, the time so far and
+a moving bar, with a **Cancel** button. The render engine reports no progress, so the bar does
+not fill and the tab gives no time left; it counts the time instead. Cancel cannot stop the render,
+which runs to its end, but the file is then thrown away instead of downloaded, and the log notes
+the cancel rather than an error. Exports run one at a time, so there is no queue to list.
+
 ![The export section with MIDI picked](/img/strudel-editor/export-tab.webp)
 
 | Format  | Holds                             | Pick it for                                               |

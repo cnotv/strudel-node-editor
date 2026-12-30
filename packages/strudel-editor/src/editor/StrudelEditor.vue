@@ -42,6 +42,9 @@ import IconButton from '../components/IconButton.vue'
 import { useCodeHistory } from './useCodeHistory'
 import TransportControls from '../components/TransportControls.vue'
 import SongTitle from './SongTitle.vue'
+import SongSwitcher from './SongSwitcher.vue'
+import { neighbourSongId } from './songSwitcher'
+import { useRecentSongs } from './useRecentSongs'
 import { readCodeFontKeyAction } from './codeAppearance'
 import { buildEditorPaletteCommands } from './editorPaletteCommands'
 import ShortcutSheet from './ShortcutSheet.vue'
@@ -139,6 +142,7 @@ const emit = defineEmits<{
 const {
   patternCode,
   currentSong,
+  selectedExampleId,
   editorStatus,
   isLoading,
   errorMessage,
@@ -489,6 +493,24 @@ const onPatternSelected = (patternId: string): void => {
 
 const { showToast } = useToasts()
 
+const librarySongs = computed(() => [...ELECTRO_TUNES, ...savedPatterns.value])
+const recentSongIds = useRecentSongs(selectedExampleId)
+const recentSongs = computed(() =>
+  recentSongIds.value.flatMap((songId) => librarySongs.value.find(({ id }) => id === songId) ?? [])
+)
+const canStepSong = computed(() => librarySongs.value.length > 1)
+
+const onSongStepped = (direction: -1 | 1): void => {
+  const neighbourId = neighbourSongId(
+    librarySongs.value.map(({ id }) => id),
+    selectedExampleId.value,
+    direction
+  )
+  if (neighbourId !== null) {
+    onPatternSelected(neighbourId)
+  }
+}
+
 const onDeleteSavedPattern = (savedPatternId: string): void => {
   deleteSavedPattern(savedPatternId)
   emit('saved', savedPatterns.value)
@@ -640,7 +662,7 @@ const runShortcutAction = (action: StrudelShortcutAction): void => {
 const disposePaletteCommands = registerPaletteCommands(() =>
   buildEditorPaletteCommands({
     panels: visibleTools,
-    songs: [...ELECTRO_TUNES, ...savedPatterns.value],
+    songs: librarySongs.value,
     isPlaying: editorStatus.value === 'playing',
     isLoopOn: loopEnabled.value,
     openPanel: setActiveTab,
@@ -947,6 +969,15 @@ onBeforeUnmount(() => {
           :saved-at-label="savedAtLabel"
           @save="onSaveCurrentSong(currentSong.name)"
           @rename="onSaveCurrentSong"
+        />
+        <SongSwitcher
+          v-if="currentSong !== null"
+          class="strudel-editor__song-switcher"
+          :recent-songs="recentSongs"
+          :current-song-id="selectedExampleId"
+          :can-step="canStepSong"
+          @select="onPatternSelected"
+          @step="onSongStepped"
         />
       </div>
       <TransportControls
@@ -1563,6 +1594,7 @@ onBeforeUnmount(() => {
   }
 
   .strudel-editor__song,
+  .strudel-editor__song-switcher,
   .strudel-editor__tool-group,
   .strudel-editor__tool-label,
   .strudel-editor__drawer-handle {

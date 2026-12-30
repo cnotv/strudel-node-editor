@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { ChevronDown } from 'lucide-vue-next'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'radix-vue'
 import IconButton from '../components/IconButton.vue'
 import type { StrudelExample } from './types'
@@ -9,13 +9,10 @@ defineProps<{
   /** The songs loaded lately, newest first, with the one on screen among them. */
   recentSongs: StrudelExample[]
   currentSongId: string
-  /** False when the library has no other song to step to. */
-  canStep: boolean
 }>()
 
 const emit = defineEmits<{
   select: [songId: string]
-  step: [direction: -1 | 1]
 }>()
 
 const isOpen = ref(false)
@@ -28,16 +25,6 @@ const onPicked = (songId: string): void => {
 
 <template>
   <div class="song-switcher">
-    <IconButton
-      size="sm"
-      variant="ghost"
-      title="Previous song"
-      aria-label="Previous song"
-      :disabled="!canStep"
-      @click="emit('step', -1)"
-    >
-      <ChevronLeft aria-hidden="true" />
-    </IconButton>
     <PopoverRoot v-model:open="isOpen">
       <PopoverTrigger as-child>
         <IconButton
@@ -68,16 +55,6 @@ const onPicked = (songId: string): void => {
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
-    <IconButton
-      size="sm"
-      variant="ghost"
-      title="Next song"
-      aria-label="Next song"
-      :disabled="!canStep"
-      @click="emit('step', 1)"
-    >
-      <ChevronRight aria-hidden="true" />
-    </IconButton>
   </div>
 </template>
 

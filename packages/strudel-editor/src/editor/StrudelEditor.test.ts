@@ -508,36 +508,18 @@ describe('StrudelEditor view', () => {
   })
 
   describe('song switcher', () => {
-    const readSongName = (wrapper: Awaited<ReturnType<typeof mountEditorView>>): string =>
-      wrapper.get('.song-title__name').text()
-
-    it('steps to the next and the previous song and back', async () => {
-      // Arrange
-      const wrapper = await mountEditorView()
-      const first = readSongName(wrapper)
-
-      // Act
-      await wrapper.get('button[aria-label="Next song"]').trigger('click')
-      await flushPromises()
-      const second = readSongName(wrapper)
-      await wrapper.get('button[aria-label="Previous song"]').trigger('click')
-      await flushPromises()
-
-      // Assert
-      expect(second).not.toBe(first)
-      expect(readSongName(wrapper)).toBe(first)
-    })
-
     it('remembers the songs loaded, for the recent list', async () => {
       // Arrange
       const wrapper = await mountEditorView()
 
       // Act
-      await wrapper.get('button[aria-label="Next song"]').trigger('click')
+      await wrapper.get('button[aria-label="Recent songs"]').trigger('click')
       await flushPromises()
 
       // Assert
-      expect(JSON.parse(localStorage.getItem('strudel-editor-recent-songs') ?? '[]').length).toBe(2)
+      expect(JSON.parse(localStorage.getItem('strudel-editor-recent-songs') ?? '[]').length).toBe(1)
+      expect(wrapper.find('button[aria-label="Next song"]').exists()).toBe(false)
+      expect(wrapper.find('button[aria-label="Previous song"]').exists()).toBe(false)
     })
   })
 

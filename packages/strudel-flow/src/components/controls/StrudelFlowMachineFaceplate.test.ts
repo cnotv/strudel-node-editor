@@ -5,7 +5,7 @@ import StrudelFlowMachineFaceplate from './StrudelFlowMachineFaceplate.vue'
 
 const mountFaceplate = (machineId: string, values: Record<string, number>) =>
   mount(StrudelFlowMachineFaceplate, {
-    props: { definition: findMachine(machineId), values }
+    props: { definition: findMachine(machineId), values, name: findMachine(machineId).name }
   })
 
 describe('StrudelFlowMachineFaceplate', () => {

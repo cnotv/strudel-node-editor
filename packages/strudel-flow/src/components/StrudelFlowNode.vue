@@ -4,6 +4,8 @@ import { Handle, Position } from '@vue-flow/core'
 import { Code2, Ellipsis, SquareCode, Trash2 } from 'lucide-vue-next'
 import StrudelFlowMuteSolo from './StrudelFlowMuteSolo.vue'
 import StrudelFlowNodeBody from './StrudelFlowNodeBody.vue'
+import StrudelFlowNodeTitle from './StrudelFlowNodeTitle.vue'
+import { readStrudelFlowNodeTitle, renameStrudelFlowNode } from '../nodeLabel'
 import { isStrudelFlowDataMuted, toggleStrudelFlowMute } from '../muteSolo'
 import StrudelFlowVisualPreview from './controls/StrudelFlowVisualPreview.vue'
 import { isStrudelFlowFaceplate } from '../faceplate'
@@ -38,8 +40,12 @@ const isMenuOpen = ref(false)
 const isCodeVisible = ref(false)
 
 const definition = computed(() => getStrudelFlowNodeDefinition(props.data))
+// A function node is named by the code it wraps, so only the other kinds take a label.
+const isRenamable = computed(() => props.data.kind !== 'function')
 const title = computed(() =>
-  props.data.kind === 'function' ? props.data.name : definition.value.title
+  props.data.kind === 'function'
+    ? props.data.name
+    : readStrudelFlowNodeTitle(props.data, definition.value.title)
 )
 const visualizerWidgetIds = inject(STRUDEL_FLOW_VISUALIZER_WIDGET_IDS, null)
 const visualWidgetId = computed(() => visualizerWidgetIds?.value[props.id] ?? null)
@@ -60,6 +66,10 @@ const nodeCode = computed(() =>
 
 const onDataUpdate = (data: StrudelFlowNodeData): void => {
   emit('update', data)
+}
+
+const onRename = (text: string): void => {
+  emit('update', renameStrudelFlowNode(props.data, text, definition.value.title))
 }
 
 const onMuteToggle = (): void => {
@@ -106,7 +116,7 @@ const onRemove = (): void => {
       :aria-label="inputLabel"
     />
     <header class="strudel-flow-node__header">
-      <h3 class="strudel-flow-node__title">{{ title }}</h3>
+      <StrudelFlowNodeTitle :title="title" :is-renamable="isRenamable" @rename="onRename" />
       <StrudelFlowMuteSolo
         :title="title"
         :is-muted="isMuted"

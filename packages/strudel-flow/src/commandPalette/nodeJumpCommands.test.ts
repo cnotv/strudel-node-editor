@@ -46,6 +46,17 @@ describe('buildNodeJumpCommands', () => {
     ])
   })
 
+  it('lists a renamed node under the name the user gave it', () => {
+    const renamed: StrudelFlowNode = {
+      ...slowNode,
+      data: { kind: 'slow', amount: 2, label: 'Half' }
+    }
+
+    const [command] = buildNodeJumpCommands([renamed], () => undefined)
+
+    expect(command.title).toBe('Half')
+  })
+
   it('frames the node when its command runs', () => {
     const focusNode = vi.fn()
     const [command] = buildNodeJumpCommands([slowNode], focusNode)

@@ -1,4 +1,5 @@
 import { getStrudelFlowNodeDefinition } from '../nodeDefinitions'
+import { readStrudelFlowNodeTitle } from '../nodeLabel'
 import type { StrudelFlowNode, StrudelFlowPartPanelNode } from '../types'
 import type { PaletteCommand } from './types'
 
@@ -19,7 +20,7 @@ const describeNode = (node: CanvasNode): { title: string; detail?: string } => {
     return { title: node.data.name, detail: FUNCTION_DETAIL }
   }
   const { title } = getStrudelFlowNodeDefinition(node.data)
-  return { title }
+  return { title: readStrudelFlowNodeTitle(node.data, title) }
 }
 
 /**

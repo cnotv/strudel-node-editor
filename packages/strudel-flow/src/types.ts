@@ -500,7 +500,10 @@ export type StrudelFlowVisualizerData = {
   options: string
 }
 
-export type StrudelFlowNodeData =
+/** A name the user gave a node; the kind's own title is used while there is none. */
+export type StrudelFlowNodeLabel = { label?: string }
+
+export type StrudelFlowNodeData = (
   | StrudelFlowPadData
   | StrudelFlowBeatsData
   | StrudelFlowChordsData
@@ -517,6 +520,8 @@ export type StrudelFlowNodeData =
   | StrudelFlowVisualizerData
   | StrudelFlowEffectData
   | StrudelFlowFunctionData
+) &
+  StrudelFlowNodeLabel
 
 export type StrudelFlowNodePosition = {
   x: number

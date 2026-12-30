@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import '../../styles/machineFaceplate.scss'
 import { getEnvelopePoints } from '../../envelopeShape'
+import StrudelFlowNodeTitle from '../StrudelFlowNodeTitle.vue'
 import { formatStrudelFlowKnobValue } from '../../nodePatterns'
 import {
   machinePositionToValue,
@@ -33,11 +34,13 @@ import type {
 const props = defineProps<{
   definition: MachineDefinition
   values: MachineValues
+  name: string
 }>()
 
 const emit = defineEmits<{
   change: [controlId: string, value: number]
   remove: [controlId: string]
+  rename: [text: string]
 }>()
 
 const STEPS_PER_GROUP = 4
@@ -128,7 +131,13 @@ const displayCurve = computed(() => {
 
 <template>
   <div :class="['strudel-flow-machine', `strudel-flow-machine--${definition.finish}`]">
-    <p class="strudel-flow-machine__name">{{ definition.name }}</p>
+    <StrudelFlowNodeTitle
+      :title="name"
+      :is-renamable="true"
+      tag="p"
+      title-class="strudel-flow-machine__name"
+      @rename="emit('rename', $event)"
+    />
     <section v-if="definition.sequencer" class="strudel-flow-machine__steps">
       <div v-for="row in definition.sequencer.rows" :key="row.id" class="strudel-flow-machine__row">
         <span class="strudel-flow-machine__label">{{ row.label }}</span>

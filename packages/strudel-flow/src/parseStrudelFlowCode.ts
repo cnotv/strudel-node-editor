@@ -706,7 +706,7 @@ const takeReusable = (
 
 // The code says nothing about how a node is drawn, so a reused node keeps its notation, as long
 // as it drew the same kind of line: chord symbols only read as names or text.
-const keepDrawingChoices = (
+const keepNotation = (
   data: StrudelFlowNodeData,
   reused: StrudelFlowNode | null
 ): StrudelFlowNodeData =>
@@ -717,6 +717,15 @@ const keepDrawingChoices = (
         ...(reused.data.showPattern === true ? { showPattern: true } : {})
       }
     : data
+
+// A name the user gave a node is not in the code either, so it travels with the reused node.
+const keepDrawingChoices = (
+  data: StrudelFlowNodeData,
+  reused: StrudelFlowNode | null
+): StrudelFlowNodeData => {
+  const drawn = keepNotation(data, reused)
+  return reused?.data.label === undefined ? drawn : { ...drawn, label: reused.data.label }
+}
 
 const nextNodeId = (kind: StrudelFlowNodeKind, nodes: StrudelFlowNode[]): string => {
   const usedIds = new Set(nodes.map((node) => node.id))

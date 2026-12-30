@@ -1780,3 +1780,11 @@ export const STRUDEL_HISTORY_SETTLE_MS = 500
 
 /** How long a toast stays on screen before it fades. */
 export const STRUDEL_TOAST_DURATION_MS = 5000
+
+export const STRUDEL_CODE_FONT_OFFSET_STORAGE_KEY = 'strudel-editor-code-font-offset'
+export const STRUDEL_CODE_WRAP_STORAGE_KEY = 'strudel-editor-code-wrap'
+
+/** How many pixels the code text may shrink below the default size. */
+export const STRUDEL_CODE_FONT_OFFSET_MIN_PX = -4
+/** How many pixels the code text may grow above the default size. */
+export const STRUDEL_CODE_FONT_OFFSET_MAX_PX = 10

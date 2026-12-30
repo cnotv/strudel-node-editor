@@ -275,6 +275,15 @@ visual feedback guide:
 The spiral, the pitch wheel and the spectrum size their drawing in canvas pixels, which is
 Strudel's own behaviour. They look smaller on a high-density screen than on a standard one.
 
+### Text size and wrapping
+
+The toolbar above the code has **Smaller text** and **Larger text** buttons and a **Wrap long
+lines** toggle. Each larger or smaller step is one pixel, between 4 pixels below and 10 pixels
+above the default size. With the cursor in the code, **Ctrl+=** and **Ctrl+-** (**Cmd** on a Mac)
+do the same and **Ctrl+0** returns to the default; anywhere else those keys stay the
+browser's own page zoom. With wrapping off, long lines scroll sideways instead. Both choices
+are remembered in this browser.
+
 ## The flow editor
 
 The **Code** and **Flow** switch above the editor changes what fills the left side. Choosing Flow

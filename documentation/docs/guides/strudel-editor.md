@@ -390,6 +390,8 @@ Press the **+** button on a cable's middle to put a node in it: the palette list
 
 **See which instruments sound.** Every instrument has a small light beside its name. It glows and pulses while one of that instrument's notes plays, stays dim while it is silent and shows hollow while the instrument is muted, so you can tell a playing lane from a muted one without reading the code. The light is only shown for instruments, and pulses only if your system allows motion. It shows activity, not volume: Strudel mixes every instrument into one output, so there is no level to read for a single node.
 
+**Audition one node.** Select an instrument or a voice and hold S: every other instrument is muted for as long as the key is down, and letting go puts each mute switch back exactly as it was, including instruments you had already muted. Nothing changes when a node is already playing alone, when several nodes are selected, or while you type in a field. Ctrl+S and Cmd+S are left to the browser.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

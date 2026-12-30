@@ -107,6 +107,28 @@ describe('ComposeTab', () => {
     expect(wrapper.text()).toContain('Made the plan a pattern.')
   })
 
+  it('runs the fix at once when the problem bar asked for it, and reports that it started', async () => {
+    // Arrange
+    useAiSettings().apiKey = 'secret-key'
+    stubOpenRouter({ explanation: 'Closed the bracket.', code: '$: s("bd")' })
+
+    // Act
+    const wrapper = mount(ComposeTab, {
+      props: {
+        code: '$: s("bd"',
+        editorError: 'Line 1: Syntax error',
+        checkCode: async () => '',
+        fixRequestId: 1
+      }
+    })
+    await flushPromises()
+
+    // Assert
+    expect(wrapper.emitted('fix-started')).toHaveLength(1)
+    const body = JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body))
+    expect(body.messages[1].content).toContain('Line 1: Syntax error')
+  })
+
   it('shows the composed code and applies it on Apply', async () => {
     // Arrange
     useAiSettings().apiKey = 'secret-key'

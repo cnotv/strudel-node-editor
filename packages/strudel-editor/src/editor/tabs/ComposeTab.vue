@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { Button } from '../../components/ui/button'
 import {
   Accordion,
@@ -22,9 +22,11 @@ const props = defineProps<{
   editorError: string
   /** Runs code without playing it and says what is wrong, or nothing when it is fine. */
   checkCode: (code: string) => Promise<string>
+  /** Above 0 when the code's problem bar asked for a fix; the parent resets it once it ran. */
+  fixRequestId?: number
 }>()
 
-const emit = defineEmits<{ apply: [code: string] }>()
+const emit = defineEmits<{ apply: [code: string]; 'fix-started': [] }>()
 
 const composer = useStrudelComposer()
 const {
@@ -96,6 +98,18 @@ const onApply = (): void => {
 const onFix = (): void => {
   void composer.run('fix', props.code, editor, props.editorError)
 }
+
+const runRequestedFix = (): void => {
+  if ((props.fixRequestId ?? 0) > 0) {
+    emit('fix-started')
+    if (canFix.value) {
+      onFix()
+    }
+  }
+}
+
+onMounted(runRequestedFix)
+watch(() => props.fixRequestId, runRequestedFix)
 </script>
 
 <template>

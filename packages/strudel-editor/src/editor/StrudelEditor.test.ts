@@ -91,7 +91,14 @@ vi.mock('./codeEditor/createStrudelCodeMirror', () => ({
     const codeField = document.createElement('textarea')
     codeField.className = 'fake-strudel-code'
     codeField.value = options.initialCode
-    codeField.addEventListener('input', () => options.onCodeChange(codeField.value))
+    codeField.addEventListener('input', () => {
+      options.onCodeChange(codeField.value)
+      options.onDiagnosticsChange(
+        codeField.value.includes('BROKEN')
+          ? [{ from: 0, to: 6, line: 1, message: 'Syntax error: this code does not parse' }]
+          : []
+      )
+    })
     options.parent.append(codeField)
     return {
       setCode: (patternCode: string) => {
@@ -411,6 +418,57 @@ describe('StrudelEditor view', () => {
       // Assert
       const stored = JSON.parse(localStorage.getItem(STRUDEL_SAVED_PATTERNS_STORAGE_KEY) ?? '[]')
       expect(stored[0]).toEqual({ name: 'Uptown Strut (funk)', code: 's("cp*3")' })
+    })
+  })
+
+  describe('problem bar', () => {
+    const breakTheCode = async (wrapper: Awaited<ReturnType<typeof mountEditorView>>) => {
+      const codeField = wrapper.get<HTMLTextAreaElement>('.fake-strudel-code')
+      await codeField.setValue('BROKEN code')
+    }
+
+    it('names the line when the code stops parsing and clears once it parses again', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+
+      // Act
+      const before = wrapper.find('.strudel-diagnostics').exists()
+      await breakTheCode(wrapper)
+      const whileBroken = wrapper.find('.strudel-diagnostics').text()
+      await wrapper.get('.fake-strudel-code').setValue('s("bd")')
+
+      // Assert
+      expect(before).toBe(false)
+      expect(whileBroken).toContain('Line 1: Syntax error')
+      expect(wrapper.find('.strudel-diagnostics').exists()).toBe(false)
+    })
+
+    it('selects the problem from Go to line', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await breakTheCode(wrapper)
+
+      // Act
+      await wrapper.get('.strudel-diagnostics button').trigger('click')
+
+      // Assert
+      const codeField = wrapper.get<HTMLTextAreaElement>('.fake-strudel-code').element
+      expect([codeField.selectionStart, codeField.selectionEnd]).toEqual([0, 6])
+    })
+
+    it('opens the Compose tab from Fix with AI', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      await breakTheCode(wrapper)
+      const fixButton = wrapper
+        .findAll('.strudel-diagnostics button')
+        .find((button) => button.text().includes('Fix with AI'))
+
+      // Act
+      await fixButton?.trigger('click')
+
+      // Assert
+      expect(wrapper.get('button[aria-label="Compose"]').attributes('aria-pressed')).toBe('true')
     })
   })
 

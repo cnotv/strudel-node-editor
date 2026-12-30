@@ -219,6 +219,16 @@ export type StrudelCodeMirrorOptions = {
   onRedo: () => void
   /** Ctrl or Cmd plus click, with the document offset under the pointer. */
   onModifierClick: (position: number) => void
+  /** The code's syntax problems, whenever they change. */
+  onDiagnosticsChange: (diagnostics: StrudelCodeDiagnostic[]) => void
+}
+
+export type StrudelCodeDiagnostic = {
+  from: number
+  to: number
+  /** The 1-based line the problem starts on. */
+  line: number
+  message: string
 }
 
 export type StrudelFunctionParameter = {

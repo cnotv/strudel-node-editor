@@ -48,6 +48,7 @@ import ShortcutSheet from './ShortcutSheet.vue'
 import { ELECTRO_TUNES } from './songs'
 import { useCodeAppearance } from './useCodeAppearance'
 import { readRailBadges } from './railBadges'
+import { describeDiagnostics } from './diagnosticsMessage'
 import ToastStack from './ToastStack.vue'
 import { readShortcutAction } from './shortcuts'
 import { useToasts } from './useToasts'
@@ -84,6 +85,7 @@ import { readStrudelNoteBars } from './noteBars'
 import { useStrudelSounds } from './useStrudelSounds'
 import { previewStrudelSound } from './strudelPlayback'
 import type {
+  StrudelCodeDiagnostic,
   StrudelEditorMode,
   StrudelExample,
   StrudelShortcutAction,
@@ -112,6 +114,7 @@ import { isInstrument } from '@webgamekit/bass-midi'
 import type { Instrument } from '@webgamekit/bass-midi'
 import BassTab from './tabs/BassTab.vue'
 import StrudelCodeEditor from './StrudelCodeEditor.vue'
+import DiagnosticsBar from './DiagnosticsBar.vue'
 import ExportTab from './tabs/ExportTab.vue'
 import ConsoleTab from './tabs/ConsoleTab.vue'
 import SettingsTab from './tabs/SettingsTab.vue'
@@ -841,6 +844,24 @@ const importPanels = [
 const drawerTitle = computed(() => tabList.find((tab) => tab.id === activeTab.value)?.label ?? '')
 
 const codeEditor = ref<InstanceType<typeof StrudelCodeEditor> | null>(null)
+const codeDiagnostics = ref<StrudelCodeDiagnostic[]>([])
+const fixRequestId = ref(0)
+
+const showDiagnostic = (diagnostic: StrudelCodeDiagnostic): void => {
+  codeEditor.value?.selectRange(diagnostic.from, diagnostic.to)
+}
+
+const requestAiFix = (): void => {
+  fixRequestId.value += 1
+  setActiveTab('compose')
+}
+
+const diagnosticErrorText = computed(() =>
+  describeDiagnostics(
+    codeDiagnostics.value,
+    editorStatus.value === 'error' ? errorMessage.value : ''
+  )
+)
 
 // The flow keeps its graph, so switching back after looking at the code shows the same patch.
 const onShowNodeCode = async (nodeId: string): Promise<void> => {
@@ -1063,6 +1084,13 @@ onBeforeUnmount(() => {
           <Redo2 aria-hidden="true" />
         </IconButton>
       </header>
+      <DiagnosticsBar
+        v-if="editorMode === 'code'"
+        :diagnostics="codeDiagnostics"
+        :evaluation-error="editorStatus === 'error' ? errorMessage : ''"
+        @goto="showDiagnostic"
+        @fix="requestAiFix"
+      />
       <StrudelCodeEditor
         v-show="editorMode === 'code'"
         ref="codeEditor"
@@ -1075,6 +1103,7 @@ onBeforeUnmount(() => {
         @undo="undo"
         @redo="redo"
         @modifier-click="onCodeModifierClick"
+        @diagnostics="codeDiagnostics = $event"
         @ready="attachEditor"
       />
       <div v-if="editorMode === 'flow'" class="strudel-editor__flow">
@@ -1225,8 +1254,10 @@ onBeforeUnmount(() => {
           <ComposeTab
             v-else-if="activeTab === 'compose'"
             :code="patternCode"
-            :editor-error="editorStatus === 'error' ? errorMessage : ''"
+            :editor-error="diagnosticErrorText"
             :check-code="checkCode"
+            :fix-request-id="fixRequestId"
+            @fix-started="fixRequestId = 0"
             @apply="updatePatternCode"
           />
           <MidiTab v-else-if="activeTab === 'midi'" @code="updatePatternCode" />

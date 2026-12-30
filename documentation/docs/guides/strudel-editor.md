@@ -873,3 +873,7 @@ view carries that obligation. The dependency stays isolated to
 The flag button in the timeline toolbar names a section at the bar the playhead is in. Type a name of up to 24 characters and press Add. The name appears on a strip above the ruler at the start of that bar. Click it to jump the playhead there, and hover it to reveal the small cross that removes it. Naming a bar that already has a section renames it.
 
 Sections are kept per song in this browser, under `strudel-editor-section-markers`. A song that gets shorter hides the sections beyond its last bar without deleting them.
+
+## Zooming the timeline
+
+The magnifier buttons in the timeline toolbar draw each bar half as wide, twice as wide or four times as wide as the base width, so a long song can be seen whole or a short fill read closely. While the instrument lanes are shown, a third button steps the lanes through three heights and back to the first. The playhead keeps following in every zoom, and both choices are remembered in this browser under `strudel-editor-timeline-zoom` and `strudel-editor-timeline-lane-height`.

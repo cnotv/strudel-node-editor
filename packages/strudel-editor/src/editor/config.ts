@@ -1842,3 +1842,10 @@ export const STRUDEL_SETTINGS_SECTIONS = [
 export const STRUDEL_SECTION_MARKERS_STORAGE_KEY = 'strudel-editor-section-markers'
 /** The longest a section's name may be, so a label cannot cover the ruler. */
 export const STRUDEL_SECTION_NAME_MAX_LENGTH = 24
+
+/** How much wider than the base cycle width the timeline may be drawn, narrowest first. */
+export const STRUDEL_TIMELINE_ZOOM_STEPS = [0.5, 1, 2, 4]
+/** How many times taller than the base height a lane may be drawn, shortest first. */
+export const STRUDEL_TIMELINE_LANE_HEIGHT_STEPS = [1, 1.5, 2]
+export const STRUDEL_TIMELINE_ZOOM_STORAGE_KEY = 'strudel-editor-timeline-zoom'
+export const STRUDEL_TIMELINE_LANE_HEIGHT_STORAGE_KEY = 'strudel-editor-timeline-lane-height'

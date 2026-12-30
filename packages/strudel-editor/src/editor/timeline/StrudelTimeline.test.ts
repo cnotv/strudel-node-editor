@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { Select } from '../../components/ui/select'
-import { STRUDEL_TIMELINE_MIN_CYCLE_WIDTH } from '../config'
+import {
+  STRUDEL_TIMELINE_LANE_HEIGHT_STORAGE_KEY,
+  STRUDEL_TIMELINE_MIN_CYCLE_WIDTH,
+  STRUDEL_TIMELINE_ZOOM_STORAGE_KEY
+} from '../config'
 import StrudelTimeline from './StrudelTimeline.vue'
 
 const mountTimeline = (props: Partial<InstanceType<typeof StrudelTimeline>['$props']> = {}) =>
@@ -508,6 +512,105 @@ describe('StrudelTimeline', () => {
 
       // Assert
       expect(wrapper.findAll('.strudel-timeline__section')).toHaveLength(1)
+    })
+  })
+
+  describe('zoom and lane height', () => {
+    beforeEach(() => localStorage.clear())
+
+    const trackWidthOf = (wrapper: ReturnType<typeof mountTimeline>): string | undefined =>
+      wrapper.get('.strudel-timeline__track').attributes('style')
+
+    it('widens each cycle on zoom in and narrows it on zoom out', async () => {
+      // Arrange
+      const wrapper = mountTimeline({ timelineBars: 64 })
+
+      // Act
+      await wrapper.get('button[aria-label="Zoom in"]').trigger('click')
+      const zoomedIn = trackWidthOf(wrapper)
+      await wrapper.get('button[aria-label="Zoom out"]').trigger('click')
+      await wrapper.get('button[aria-label="Zoom out"]').trigger('click')
+      const zoomedOut = trackWidthOf(wrapper)
+
+      // Assert
+      expect(zoomedIn).toContain(`${64 * STRUDEL_TIMELINE_MIN_CYCLE_WIDTH * 2}px`)
+      expect(zoomedOut).toContain(`${64 * STRUDEL_TIMELINE_MIN_CYCLE_WIDTH * 0.5}px`)
+    })
+
+    it('stops at the ends of the zoom range', async () => {
+      // Arrange
+      const wrapper = mountTimeline()
+
+      // Act
+      await wrapper.get('button[aria-label="Zoom out"]').trigger('click')
+      const outDisabled = wrapper.get('button[aria-label="Zoom out"]').attributes('disabled')
+      await Promise.all(
+        [1, 2, 3].map(() => wrapper.get('button[aria-label="Zoom in"]').trigger('click'))
+      )
+
+      // Assert
+      expect(outDisabled).toBeDefined()
+      expect(wrapper.get('button[aria-label="Zoom in"]').attributes('disabled')).toBeDefined()
+    })
+
+    it('remembers the zoom for the next visit', async () => {
+      // Arrange
+      const wrapper = mountTimeline()
+      await wrapper.get('button[aria-label="Zoom in"]').trigger('click')
+
+      // Act
+      const remembered = localStorage.getItem(STRUDEL_TIMELINE_ZOOM_STORAGE_KEY)
+      const reopened = mountTimeline({ timelineBars: 8 })
+
+      // Assert
+      expect(remembered).toBe('2')
+      expect(trackWidthOf(reopened)).toContain(`${8 * STRUDEL_TIMELINE_MIN_CYCLE_WIDTH * 2}px`)
+    })
+
+    it('ignores a stored zoom that is not one of the steps', () => {
+      // Arrange
+      localStorage.setItem(STRUDEL_TIMELINE_ZOOM_STORAGE_KEY, '9')
+
+      // Act
+      const wrapper = mountTimeline({ timelineBars: 8 })
+
+      // Assert
+      expect(trackWidthOf(wrapper)).toContain(`${8 * STRUDEL_TIMELINE_MIN_CYCLE_WIDTH}px`)
+    })
+
+    it('cycles the lane height only while the lanes are shown, and remembers it', async () => {
+      // Arrange
+      const wrapper = mountTimeline()
+      const hiddenWithoutLanes = !wrapper
+        .find('button[title="Change the height of the lanes"]')
+        .exists()
+      await wrapper.get('button[aria-label="Show instrument cycles"]').trigger('click')
+
+      // Act
+      await wrapper.get('button[aria-label^="Lane height"]').trigger('click')
+
+      // Assert
+      expect(hiddenWithoutLanes).toBe(true)
+      expect(wrapper.get('.strudel-timeline').attributes('style')).toContain(
+        '--timeline-lane-scale: 1.5'
+      )
+      expect(localStorage.getItem(STRUDEL_TIMELINE_LANE_HEIGHT_STORAGE_KEY)).toBe('1.5')
+    })
+
+    it('goes back to the first height after the last', async () => {
+      // Arrange
+      const wrapper = mountTimeline()
+      await wrapper.get('button[aria-label="Show instrument cycles"]').trigger('click')
+
+      // Act
+      await Promise.all(
+        [1, 2, 3].map(() => wrapper.get('button[aria-label^="Lane height"]').trigger('click'))
+      )
+
+      // Assert
+      expect(wrapper.get('.strudel-timeline').attributes('style')).toContain(
+        '--timeline-lane-scale: 1'
+      )
     })
   })
 })

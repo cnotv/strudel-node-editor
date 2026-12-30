@@ -396,6 +396,8 @@ Press the **+** button on a cable's middle to put a node in it: the palette list
 
 **Arrange the patch.** The last button in the canvas controls, or Shift+A, tidies every node into the order the sound travels: instruments on the left, and each effect in the column after the one that feeds it. Separate chains are stacked one under the other, nodes in a column keep their top to bottom order, and the view then fits the result. Arranging twice changes nothing the second time. It ignores the key while you type in a field.
 
+**Line nodes up by hand.** While you drag a node, a thin rose guide appears whenever its left edge, centre or right edge is within a few units of another node's, and the same for its top, middle and bottom. Let go and the node snaps exactly onto the guide, so cards in a column or a row end up truly level. Hold Alt as you release to skip the snap and keep the node where you dropped it. Dragging several nodes at once draws no guides.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

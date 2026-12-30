@@ -692,3 +692,16 @@ export type StrudelFlowGraphProblems = {
   nodes: Record<string, string>
   cables: Record<string, string>
 }
+
+/** A node's box on the canvas, in canvas units. */
+export type StrudelFlowBox = { x: number; y: number; width: number; height: number }
+
+/** Where a dragged node lines up with the others, and how far it has to move to sit on the line. */
+export type StrudelFlowGuides = {
+  /** The canvas x of a vertical guide line, or null when nothing lines up. */
+  guideX: number | null
+  /** The canvas y of a horizontal guide line, or null when nothing lines up. */
+  guideY: number | null
+  snapX: number
+  snapY: number
+}

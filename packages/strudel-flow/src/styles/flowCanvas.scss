@@ -2690,3 +2690,28 @@
   background: oklch(93% 0.04 20deg);
   border-radius: 0.25rem;
 }
+
+.strudel-flow-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.strudel-flow-guides__line {
+  position: absolute;
+  background: oklch(62% 0.1 20deg / 0.7);
+}
+
+.strudel-flow-guides__line--vertical {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.strudel-flow-guides__line--horizontal {
+  right: 0;
+  left: 0;
+  height: 1px;
+}

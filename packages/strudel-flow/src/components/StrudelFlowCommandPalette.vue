@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { searchPaletteCommands } from '../commandPalette/searchCommands'
 import { usePaletteRegistry } from '../commandPalette/usePaletteRegistry'
 
-const { commands, isOpen, close, toggle } = usePaletteRegistry()
+const { commands, isOpen, initialQuery, close, toggle } = usePaletteRegistry()
 
 const query = ref('')
 const highlightedIndex = ref(0)
@@ -13,7 +13,7 @@ const results = computed(() => searchPaletteCommands(commands.value, query.value
 
 watch(isOpen, (open) => {
   if (open) {
-    query.value = ''
+    query.value = initialQuery.value
     highlightedIndex.value = 0
     void nextTick(() => searchField.value?.focus())
   }

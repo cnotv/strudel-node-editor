@@ -79,6 +79,27 @@ describe('StrudelFlowCommandPalette', () => {
   })
 })
 
+describe('StrudelFlowCommandPalette opened with a search', () => {
+  afterEach(() => usePaletteRegistry().close())
+
+  it('starts with that text typed and lists only the matches', async () => {
+    const dispose = registerPaletteCommands(() => [
+      { id: 'add', title: 'Beats', group: 'Add node', run: () => undefined },
+      { id: 'jump', title: 'Beats', group: 'Nodes', run: () => undefined }
+    ])
+    const wrapper = mount(StrudelFlowCommandPalette, { attachTo: document.body })
+
+    usePaletteRegistry().open('add node ')
+    await nextTick()
+    await nextTick()
+
+    expect(wrapper.get('input').element.value).toBe('add node ')
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(1)
+    dispose()
+    wrapper.unmount()
+  })
+})
+
 describe('registerPaletteCommands', () => {
   it('removes a surface commands when it is disposed', () => {
     const { commands } = usePaletteRegistry()

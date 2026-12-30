@@ -32,8 +32,11 @@ import { stackStrudelFlowPartPanels } from '../partLayout'
 import { drawStrudelFlowParts, resolveStrudelFlowPanelConnection } from '../drawParts'
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
+import { ADD_NODE_QUERY, buildAddNodeCommands } from '../commandPalette/addNodeCommands'
+import { shouldOpenAddNodePicker } from '../commandPalette/addNodeShortcut'
 import { buildNodeJumpCommands } from '../commandPalette/nodeJumpCommands'
-import { registerPaletteCommands } from '../commandPalette/usePaletteRegistry'
+import { registerPaletteCommands, usePaletteRegistry } from '../commandPalette/usePaletteRegistry'
+import { STRUDEL_FLOW_NODE_DEFINITIONS } from '../nodeDefinitions'
 import { readStrudelFlowMinimapColor } from '../minimapColor'
 import StrudelFlowCommandPalette from './StrudelFlowCommandPalette.vue'
 import { isStrudelFlowSoloed } from '../solo'
@@ -153,6 +156,26 @@ const disposeNodeCommands = registerPaletteCommands(() =>
   buildNodeJumpCommands(displayNodes.value, focusNode)
 )
 onBeforeUnmount(disposeNodeCommands)
+
+const disposeAddNodeCommands = registerPaletteCommands(() =>
+  buildAddNodeCommands(STRUDEL_FLOW_NODE_DEFINITIONS, onAddNode)
+)
+onBeforeUnmount(disposeAddNodeCommands)
+
+const { open: openPalette } = usePaletteRegistry()
+
+const onShellKeydown = (event: KeyboardEvent): void => {
+  if (shouldOpenAddNodePicker(event)) {
+    event.preventDefault()
+    openPalette(ADD_NODE_QUERY)
+  }
+}
+
+const onShellDoubleClick = (event: MouseEvent): void => {
+  if (event.target instanceof Element && event.target.classList.contains('vue-flow__pane')) {
+    openPalette(ADD_NODE_QUERY)
+  }
+}
 
 // A node renders taller than the layout expected when it holds an open accordion or a long
 // pattern, so once the canvas has measured them, anything left underneath moves clear.
@@ -303,7 +326,13 @@ const openRadialMenu = (): void => {
 </script>
 
 <template>
-  <div ref="shell" class="strudel-flow-editor-shell" @contextmenu.prevent="openRadialMenu">
+  <div
+    ref="shell"
+    class="strudel-flow-editor-shell"
+    @contextmenu.prevent="openRadialMenu"
+    @keydown="onShellKeydown"
+    @dblclick="onShellDoubleClick"
+  >
     <VueFlow
       class="strudel-flow-editor"
       :nodes="displayNodes"

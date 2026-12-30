@@ -274,6 +274,8 @@ Connect it to a pattern and it chains as `.name(...)`; left alone it starts a pa
 
 **Cmd+K** (Ctrl+K on Windows and Linux) opens the command palette over the canvas. Type part of a node's name or kind and press Enter to frame and select it; the arrow keys move through the list and Escape closes it. Other parts of the app add their own commands to the same list, so it grows as more of them register.
 
+To add a node by typing, press **Space** on the canvas or double-click an empty part of it. The palette opens listing only the nodes you can add; type part of a name, category or description and press Enter. Space does nothing while you are typing in a field or have a button focused, and the right-click radial menu is still there for touch.
+
 A **minimap** in the corner of the canvas shows every node as a small block, coloured by kind: sound sources, effects, combiners and part panels each have their own pastel tone. Drag inside it to pan the canvas and scroll over it to zoom.
 
 Every knob on a node works the same way. Drag it to turn it, hold **Shift** while dragging to move it ten times more finely, and **double-click** it to return it to its default. While you hold a knob its exact value shows above it.

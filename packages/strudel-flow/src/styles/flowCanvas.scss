@@ -1991,7 +1991,8 @@
 }
 
 /* A cable's disconnect button sits on its middle, faint until the cable is hovered or picked. */
-.strudel-flow-edge__remove {
+.strudel-flow-edge__remove,
+.strudel-flow-edge__insert {
   position: absolute;
   display: grid;
   width: 1.5rem;
@@ -2007,14 +2008,22 @@
   place-items: center;
 }
 
-.strudel-flow-edge__remove svg {
+.strudel-flow-edge__insert {
+  margin-left: -1.8rem;
+}
+
+.strudel-flow-edge__remove svg,
+.strudel-flow-edge__insert svg {
   width: 0.85rem;
   height: 0.85rem;
 }
 
 .strudel-flow-edge__remove:hover,
 .strudel-flow-edge__remove:focus-visible,
-.strudel-flow-edge__remove--selected {
+.strudel-flow-edge__remove--selected,
+.strudel-flow-edge__insert:hover,
+.strudel-flow-edge__insert:focus-visible,
+.strudel-flow-edge__insert--selected {
   border-color: var(--sf-accent);
   color: var(--sf-card-foreground);
   opacity: 1;

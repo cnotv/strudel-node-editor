@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, useVueFlow } from '@vue-flow/core'
 import type { EdgeProps } from '@vue-flow/core'
-import { Unplug } from 'lucide-vue-next'
+import { Plus, Unplug } from 'lucide-vue-next'
+import { STRUDEL_FLOW_INSERT_INTO_CABLE } from './insertIntoCableKey'
 
 const props = defineProps<EdgeProps>()
 
 const { removeEdges } = useVueFlow()
+const insertIntoCable = inject(STRUDEL_FLOW_INSERT_INTO_CABLE, null)
 
 const path = computed(() =>
   getBezierPath({
@@ -29,6 +31,18 @@ const path = computed(() =>
     :interaction-width="24"
   />
   <EdgeLabelRenderer>
+    <button
+      v-if="insertIntoCable !== null"
+      type="button"
+      class="strudel-flow-edge__insert nodrag nopan"
+      :class="{ 'strudel-flow-edge__insert--selected': selected }"
+      :style="{ transform: `translate(-50%, -50%) translate(${path[1]}px, ${path[2]}px)` }"
+      aria-label="Insert a node"
+      title="Insert a node"
+      @click.stop="insertIntoCable(id)"
+    >
+      <Plus aria-hidden="true" />
+    </button>
     <button
       type="button"
       class="strudel-flow-edge__remove nodrag nopan"

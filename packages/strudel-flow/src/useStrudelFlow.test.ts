@@ -94,6 +94,21 @@ describe('useStrudelFlow', () => {
     )
   })
 
+  it('puts a node in the middle of a cable', () => {
+    const flow = createFlow()
+    const cable = flow.edges.value[0]
+
+    flow.insertNodeIntoCable(cable.id, 'slow')
+
+    expect(flow.edges.value.some((edge) => edge.id === cable.id)).toBe(false)
+    expect(flow.edges.value).toContainEqual(
+      expect.objectContaining({ source: cable.source, target: 'slow-1' })
+    )
+    expect(flow.edges.value).toContainEqual(
+      expect.objectContaining({ source: 'slow-1', target: cable.target })
+    )
+  })
+
   it('still adds the node when the cable cannot be made', () => {
     const flow = createFlow()
     const sourceId = flow.nodes.value[0].id

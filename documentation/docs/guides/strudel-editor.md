@@ -351,6 +351,8 @@ Press **Shift+1** to **Shift+9** to save where the canvas is looking, and the pl
 
 **Drop a cable on empty canvas** to add the node it should feed: the palette opens listing every node that can take a cable, and picking one places it and connects the cable in one step. Instruments are left out because they have no input. Press Escape to drop the cable without adding anything, and a cable dropped on a node connects as before.
 
+Press the **+** button on a cable's middle to put a node in it: the palette lists the nodes that can sit in a cable, and picking one cuts the cable and wires its two ends through the new node, so A to B becomes A to the node to B. The **unplug** button beside it still disconnects.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

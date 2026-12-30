@@ -233,6 +233,7 @@ const {
   resetPatch: resetFlowPatch,
   addNode: addFlowNode,
   addNodeAfter: addFlowNodeAfter,
+  insertNodeIntoCable: insertFlowNodeIntoCable,
   addRack: addFlowRack,
   updateNodeData: updateFlowNodeData,
   removeNode: removeFlowNode,
@@ -1127,6 +1128,7 @@ onBeforeUnmount(() => {
           @show-code="onShowNodeCode"
           @add-node="addFlowNode"
           @add-node-after="addFlowNodeAfter"
+          @insert-node="insertFlowNodeIntoCable"
           @save-rack="rackNodeIds = $event"
           @update:beats-per-minute="setFlowBeatsPerMinute"
           @update:beats-per-cycle="setFlowBeatsPerCycle"

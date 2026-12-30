@@ -33,6 +33,12 @@ import { drawStrudelFlowParts, resolveStrudelFlowPanelConnection } from '../draw
 import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { ADD_NODE_QUERY, buildAddNodeCommands } from '../commandPalette/addNodeCommands'
+import {
+  alignSelection,
+  hasSelectedInstrument,
+  muteSelection,
+  willMuteSelection
+} from '../groupActions'
 import { readSignalPath } from '../signalPath'
 import { readClipboardAction } from '../clipboardShortcut'
 import { pasteSnapshot, readSelectionSnapshot } from '../nodeClipboard'
@@ -59,6 +65,7 @@ import { classifyConnectionTargets } from '../connectionTargets'
 import { readStrudelFlowMinimapColor } from '../minimapColor'
 import { isStrudelFlowSoloed } from '../solo'
 import type {
+  StrudelFlowAlignment,
   StrudelFlowClipboardAction,
   StrudelFlowEdge,
   StrudelFlowGraph,
@@ -555,6 +562,21 @@ const selectedNodeIds = computed(
   () => flowStore.value?.getSelectedNodes.value.map((node) => node.id) ?? []
 )
 
+const hasInstrumentSelected = computed(() =>
+  hasSelectedInstrument(props.nodes, selectedNodeIds.value)
+)
+const muteLabel = computed(() =>
+  willMuteSelection(props.nodes, selectedNodeIds.value) ? 'Mute' : 'Unmute'
+)
+
+const muteSelected = (): void => {
+  emit('update:nodes', muteSelection(props.nodes, selectedNodeIds.value))
+}
+
+const alignSelected = (alignment: StrudelFlowAlignment): void => {
+  emit('update:nodes', alignSelection(props.nodes, selectedNodeIds.value, alignment))
+}
+
 const deleteSelection = (): void => {
   selectedNodeIds.value.forEach(onNodeRemoved)
 }
@@ -647,6 +669,20 @@ const openRadialMenu = (): void => {
         @click="emit('save-rack', selectedNodeIds)"
       >
         Save as rack
+      </button>
+      <button
+        v-if="hasInstrumentSelected"
+        type="button"
+        class="strudel-flow-selection__action"
+        @click="muteSelected"
+      >
+        {{ muteLabel }}
+      </button>
+      <button type="button" class="strudel-flow-selection__action" @click="alignSelected('left')">
+        Align left
+      </button>
+      <button type="button" class="strudel-flow-selection__action" @click="alignSelected('top')">
+        Align top
       </button>
       <button type="button" class="strudel-flow-selection__action" @click="deleteSelection">
         Delete

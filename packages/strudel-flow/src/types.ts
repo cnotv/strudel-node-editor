@@ -665,3 +665,6 @@ export type StrudelFlowGraph = {
 
 /** What a copy, paste or duplicate key asks of the selected nodes. */
 export type StrudelFlowClipboardAction = 'copy' | 'paste' | 'duplicate'
+
+/** The edge of a selection that nodes line up along. */
+export type StrudelFlowAlignment = 'left' | 'top'

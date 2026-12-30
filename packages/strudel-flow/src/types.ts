@@ -631,3 +631,16 @@ export interface StrudelFlowMeasuredNode {
   position: { x: number; y: number }
   dimensions: { width: number; height: number }
 }
+
+/** Where the canvas is panned and how far it is zoomed. */
+export type StrudelFlowViewport = {
+  x: number
+  y: number
+  zoom: number
+}
+
+/** Views the user saved, by the number key that recalls them. */
+export type StrudelFlowSavedViews = Record<string, StrudelFlowViewport>
+
+/** What a number key asks of the saved views. */
+export type StrudelFlowViewRequest = { slot: string; action: 'save' | 'recall' }

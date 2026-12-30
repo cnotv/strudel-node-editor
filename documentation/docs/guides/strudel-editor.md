@@ -321,6 +321,8 @@ Every knob on a node works the same way. Drag it to turn it, hold **Shift** whil
 
 Press **F** with the canvas focused to frame the selected nodes, or the whole patch when nothing is selected, and **Shift+F** to frame the parts that are playing, or the whole patch while nothing plays. The keys do nothing while you type in a field or hold a control, and with Cmd, Ctrl or Alt they keep their usual meaning.
 
+Press **Shift+1** to **Shift+9** to save where the canvas is looking, and the plain number key **1** to **9** to glide back to it, so a bass line, the drums and the mix each get a key. Views are kept in the browser between visits. A number key with nothing saved does nothing. Alt plus a number still opens the side panels, and the keys are ignored while you type in a field.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

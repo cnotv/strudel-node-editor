@@ -34,11 +34,13 @@ import { planStrudelFlowSoloUpdates } from '../muteSolo'
 import { isStrudelFlowInstrument } from '../nodeDefaults'
 import { ADD_NODE_QUERY, buildAddNodeCommands } from '../commandPalette/addNodeCommands'
 import { readFitRequest } from '../fitShortcut'
+import { parseSavedViews, readViewRequest, withSavedView } from '../savedViews'
+import { readStorage, writeStorage } from '../storage'
 import { shouldOpenAddNodePicker } from '../commandPalette/addNodeShortcut'
 import { buildNodeJumpCommands } from '../commandPalette/nodeJumpCommands'
 import { registerPaletteCommands, usePaletteRegistry } from '../commandPalette/usePaletteRegistry'
 import { STRUDEL_FLOW_NODE_DEFINITIONS } from '../nodeDefinitions'
-import { STRUDEL_FLOW_CONNECTION_TARGET_CLASSES } from '../config'
+import { STRUDEL_FLOW_CONNECTION_TARGET_CLASSES, STRUDEL_FLOW_VIEWS_STORAGE_KEY } from '../config'
 import { classifyConnectionTargets } from '../connectionTargets'
 import { readStrudelFlowMinimapColor } from '../minimapColor'
 import { isStrudelFlowSoloed } from '../solo'
@@ -49,7 +51,9 @@ import type {
   StrudelFlowNodeKind,
   StrudelFlowNodePosition,
   StrudelFlowNoteReader,
-  StrudelFlowSampleGroup
+  StrudelFlowSampleGroup,
+  StrudelFlowSavedViews,
+  StrudelFlowViewRequest
 } from '../types'
 
 const props = defineProps<{
@@ -206,6 +210,27 @@ const fitNodes = (nodeIds: string[]): void => {
   })
 }
 
+const savedViews = ref<StrudelFlowSavedViews>(
+  parseSavedViews(readStorage(STRUDEL_FLOW_VIEWS_STORAGE_KEY))
+)
+
+const applyViewRequest = ({ slot, action }: StrudelFlowViewRequest): void => {
+  const store = flowStore.value
+  if (store === null) {
+    return
+  }
+  if (action === 'save') {
+    const { x, y, zoom } = store.getViewport()
+    savedViews.value = withSavedView(savedViews.value, slot, { x, y, zoom })
+    writeStorage(STRUDEL_FLOW_VIEWS_STORAGE_KEY, JSON.stringify(savedViews.value))
+    return
+  }
+  const view = savedViews.value[slot]
+  if (view !== undefined) {
+    void store.setViewport(view, { duration: FOCUS_DURATION_MS })
+  }
+}
+
 const onShellKeydown = (event: KeyboardEvent): void => {
   if (shouldOpenAddNodePicker(event)) {
     event.preventDefault()
@@ -220,6 +245,12 @@ const onShellKeydown = (event: KeyboardEvent): void => {
   if (fitRequest !== null) {
     event.preventDefault()
     fitNodes(fitRequest.nodeIds)
+    return
+  }
+  const viewRequest = readViewRequest(event)
+  if (viewRequest !== null) {
+    event.preventDefault()
+    applyViewRequest(viewRequest)
   }
 }
 

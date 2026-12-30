@@ -499,3 +499,26 @@ export const STRUDEL_FLOW_EXTRA_KNOBS: Record<
 
 /** The signals a level can sweep with, in the order the wave key steps through them. */
 export const STRUDEL_FLOW_DRUM_LEVEL_WAVES = ['saw', 'sine', 'tri', 'square', 'isaw'] as const
+
+/** Pastel minimap colour for each node kind, so a lane of the song reads at a glance. */
+export const STRUDEL_FLOW_MINIMAP_COLORS = {
+  pad: '#a9c4e8',
+  beats: '#e8b4a9',
+  chords: '#cdb8e8',
+  notes: '#b4d9c4',
+  samples: '#e8d3a0',
+  voice: '#e8b8cc',
+  machine: '#a9d4d8',
+  effect: '#d8c0a0',
+  function: '#c8c8d8',
+  mask: '#c8d0b8',
+  struct: '#c8d0b8',
+  slow: '#c8d0b8',
+  voicing: '#d8b8d0',
+  visualizer: '#b8c8d8',
+  code: '#b9d8b4',
+  arrange: '#9fb4d8',
+  partPanel: '#e0c8a8'
+}
+
+export const STRUDEL_FLOW_MINIMAP_FALLBACK_COLOR = '#cfcfd6'

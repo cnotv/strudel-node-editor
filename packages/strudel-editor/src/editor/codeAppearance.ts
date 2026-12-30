@@ -27,6 +27,13 @@ export const readStoredCodeFontOffset = (storedText: string | null): number => {
  */
 export const readStoredCodeWrap = (storedText: string | null): boolean => storedText !== 'off'
 
+/**
+ * Whether the steps that are sounding are boxed in the code.
+ * @param storedText - the stored value, or null when nothing is stored
+ * @returns false only when it was stored as off
+ */
+export const readStoredStepHighlight = (storedText: string | null): boolean => storedText !== 'off'
+
 type CodeFontKeyAction = 'larger' | 'smaller' | 'reset'
 
 const FONT_KEY_ACTIONS: Record<string, CodeFontKeyAction> = {

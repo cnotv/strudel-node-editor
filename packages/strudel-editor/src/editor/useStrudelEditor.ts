@@ -66,6 +66,8 @@ export const resolveDefaultStrudelExample = (
 type StrudelEditorOptions = {
   /** Told the id of each queued pattern as it takes over. */
   onQueueAdvance?: (patternId: string) => void
+  /** Asked on every frame; false leaves the code unboxed while the song plays. */
+  isStepHighlightOn?: () => boolean
   initialExamples?: StrudelExample[]
   initialExampleId?: string
   playbackLoader?: StrudelPlaybackLoader
@@ -151,25 +153,36 @@ const loadCachedPlayback = async (
 // Playback outlives any one editor instance, so it reaches the editor through this ref.
 const createPlaybackHooks = (
   editorHandle: Ref<StrudelEditorHandle | null>,
-  playingSourceOffsets: Ref<number[][]>
-): StrudelPlaybackHooks => ({
-  onEvaluated: (meta) => editorHandle.value?.applyEvaluation(meta),
-  onFrame: (activeHaps, time) => {
-    editorHandle.value?.highlight(activeHaps, time)
-    const offsets = readHapSourceOffsets(activeHaps)
-    // Frames come every animation tick; a new array each time would re-render the flow at 60 Hz.
-    const joinOffsets = (lists: number[][]): string => lists.map((list) => list.join()).join(';')
-    if (joinOffsets(offsets) !== joinOffsets(playingSourceOffsets.value)) {
-      playingSourceOffsets.value = offsets
-    }
-  },
-  onStopped: () => {
-    playingSourceOffsets.value = []
-    editorHandle.value?.clearHighlights()
-    editorHandle.value?.clearVisuals()
-  },
-  getDrawContext: () => editorHandle.value?.getDrawContext() ?? null
-})
+  playingSourceOffsets: Ref<number[][]>,
+  editorOptions?: StrudelEditorOptions
+): StrudelPlaybackHooks => {
+  const isStepHighlightOn = editorOptions?.isStepHighlightOn ?? (() => true)
+  let hasHighlights = false
+  return {
+    onEvaluated: (meta) => editorHandle.value?.applyEvaluation(meta),
+    onFrame: (activeHaps, time) => {
+      // Clearing every frame would repaint the code at 60 Hz, so only the switch-off clears.
+      if (isStepHighlightOn()) {
+        editorHandle.value?.highlight(activeHaps, time)
+      } else if (hasHighlights) {
+        editorHandle.value?.clearHighlights()
+      }
+      hasHighlights = isStepHighlightOn()
+      const offsets = readHapSourceOffsets(activeHaps)
+      // Frames come every animation tick; a new array each time would re-render the flow at 60 Hz.
+      const joinOffsets = (lists: number[][]): string => lists.map((list) => list.join()).join(';')
+      if (joinOffsets(offsets) !== joinOffsets(playingSourceOffsets.value)) {
+        playingSourceOffsets.value = offsets
+      }
+    },
+    onStopped: () => {
+      playingSourceOffsets.value = []
+      editorHandle.value?.clearHighlights()
+      editorHandle.value?.clearVisuals()
+    },
+    getDrawContext: () => editorHandle.value?.getDrawContext() ?? null
+  }
+}
 
 const resolveStartingExamples = (editorOptions?: StrudelEditorOptions) => {
   const exampleList = editorOptions?.initialExamples ?? STRUDEL_EXAMPLES
@@ -284,7 +297,7 @@ export const useStrudelEditor = (
   )
   const editorHandle = shallowRef<StrudelEditorHandle | null>(null)
 
-  const playbackHooks = createPlaybackHooks(editorHandle, playingSourceOffsets)
+  const playbackHooks = createPlaybackHooks(editorHandle, playingSourceOffsets, editorOptions)
 
   watch(volume, (level) => playbackReference.value?.setVolume(level))
 

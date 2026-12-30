@@ -879,3 +879,7 @@ Sections are kept per song in this browser, under `strudel-editor-section-marker
 ## Zooming the timeline
 
 The magnifier buttons in the timeline toolbar draw each bar half as wide, twice as wide or four times as wide as the base width, so a long song can be seen whole or a short fill read closely. While the instrument lanes are shown, a third button steps the lanes through three heights and back to the first. The playhead keeps following in every zoom, and both choices are remembered in this browser under `strudel-editor-timeline-zoom` and `strudel-editor-timeline-lane-height`.
+
+## Boxing the steps that are playing
+
+While a song plays, the code boxes each mini-notation step that is sounding, so you can see which note or hit you are hearing. The eye button in the code toolbar turns the boxes off and on, and Settings, under Editor, has the same switch ("Box the steps that are playing"). The choice is remembered in this browser under `strudel-editor-step-highlight`. Turning it off clears the boxes at once and leaves playback and the timeline untouched.

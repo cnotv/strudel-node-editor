@@ -29,7 +29,9 @@ const MODEL_OPTIONS: OpenRouterModelOption[] = [
 const mountSettings = (
   props: Partial<InstanceType<typeof SettingsTab>['$props']> = {}
 ): ReturnType<typeof mount> =>
-  mount(SettingsTab, { props: { codeFontOffset: 0, isCodeWrapping: true, ...props } })
+  mount(SettingsTab, {
+    props: { codeFontOffset: 0, isCodeWrapping: true, isHighlightingSteps: true, ...props }
+  })
 
 const readSelectValues = (wrapper: ReturnType<typeof mountSettings>): string[] => {
   const options = wrapper.findAllComponents(Select)[0]?.props('options') ?? []
@@ -222,5 +224,34 @@ describe('SettingsTab search and theme', () => {
     expect(wrapper.text()).toContain('+2 px')
     expect(wrapper.emitted('changeFont')).toEqual([['larger'], ['reset']])
     expect(wrapper.emitted('toggleWrap')).toHaveLength(1)
+  })
+
+  it('flips the playing-step boxes from the Editor section', async () => {
+    // Arrange
+    const wrapper = mountSettings({ isHighlightingSteps: false })
+
+    // Act
+    const checkbox = wrapper.findAll('input[type="checkbox"]')[1]
+    await checkbox.trigger('change')
+
+    // Assert
+    expect((checkbox.element as HTMLInputElement).checked).toBe(false)
+    expect(wrapper.emitted('toggleStepHighlight')).toHaveLength(1)
+  })
+
+  it('finds the playing-step setting by searching for highlight', async () => {
+    // Arrange
+    const wrapper = mountSettings()
+
+    // Act
+    await wrapper.get('input[aria-label="Search settings"]').setValue('highlight')
+
+    // Assert
+    expect(wrapper.get('section[aria-label="Editor"]').attributes('style') ?? '').not.toContain(
+      'display: none'
+    )
+    expect(wrapper.get('section[aria-label="Audio"]').attributes('style')).toContain(
+      'display: none'
+    )
   })
 })

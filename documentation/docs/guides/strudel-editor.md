@@ -210,6 +210,14 @@ again; a save that replaced an older one of the same name only informs, because 
 is what was saved (Undo and Redo in the top bar still step back through edits). A failed export
 shows its error the same way.
 
+## Rail badges
+
+Two rail buttons carry a small count. **Console** shows how many errors it holds, in red, and
+**Hints** how many suggestions the code has right now; both read `9+` above nine and a button
+with nothing to report has no badge. Clearing the console removes its badge. Screen readers hear the
+count as the button's description. The rail has no collapsed state, so the proposal's "pin the
+rail open" has nothing to pin and is left out.
+
 ## Keyboard shortcuts
 
 Press `?` anywhere outside a text field to see the list. Letter keys and Space are commands only

@@ -414,6 +414,32 @@ describe('StrudelEditor view', () => {
     })
   })
 
+  describe('rail badges', () => {
+    it('counts the hints on the Hints button, matching what the tab lists', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      const badge = wrapper.get('button[aria-label="Hints"] .strudel-editor__tool-badge')
+      await openDrawer(wrapper, 'Hints')
+
+      // Act
+      const hintRows = wrapper.findAll('.strudel-hints li').length
+
+      // Assert
+      expect(badge.text()).toBe(String(hintRows))
+      expect(wrapper.get('#tool-badge-hints').text()).toContain(`${hintRows} hint`)
+    })
+
+    it('has no badge on the Console button while it holds no errors', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+
+      // Assert
+      expect(
+        wrapper.find('button[aria-label="Console"] .strudel-editor__tool-badge').exists()
+      ).toBe(false)
+    })
+  })
+
   describe('code appearance', () => {
     beforeEach(() => localStorage.clear())
 

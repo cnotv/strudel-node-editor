@@ -849,3 +849,12 @@ export type StrudelShortcutRow = {
   keys: string
   description: string
 }
+
+export type StrudelRailBadge = {
+  /** What the badge shows, a count or "9+". */
+  text: string
+  /** What a screen reader hears after the tab's name. */
+  description: string
+}
+
+export type StrudelRailBadges = Partial<Record<StrudelTabId, StrudelRailBadge>>

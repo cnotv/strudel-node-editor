@@ -32,6 +32,7 @@ import {
   Terminal,
   TextWrap,
   ScanEye,
+  ListTree,
   Redo2,
   Undo2,
   Upload,
@@ -93,6 +94,7 @@ import { readStrudelNoteBars } from './noteBars'
 import { useStrudelSounds } from './useStrudelSounds'
 import { previewStrudelSound } from './strudelPlayback'
 import type {
+  StrudelCodeBlock,
   StrudelCodeDiagnostic,
   StrudelEditorMode,
   StrudelExample,
@@ -111,6 +113,8 @@ import FlowTab from './tabs/FlowTab.vue'
 import InstrumentsTab from './tabs/InstrumentsTab.vue'
 import ComposeTab from './tabs/ComposeTab.vue'
 import HintsTab from './tabs/HintsTab.vue'
+import OutlineTab from './tabs/OutlineTab.vue'
+import { readCodeBlocks, toggleBlockMute } from './codeOutline'
 import SetsTab from './tabs/SetsTab.vue'
 import RackNameDialog from './sets/RackNameDialog.vue'
 import { userSets } from './sets/userSets'
@@ -846,6 +850,7 @@ const toolbarTools = [
   { id: 'compose', label: 'Compose', group: 'Create', icon: Sparkles },
   { id: 'sets', label: 'Sets', group: 'Create', icon: Blocks },
   { id: 'flow', label: 'Functions', group: 'Shape', icon: Braces },
+  { id: 'outline', label: 'Outline', group: 'Shape', icon: ListTree },
   { id: 'hints', label: 'Hints', group: 'Shape', icon: CircleHelp },
   { id: 'console', label: 'Console', group: 'System', icon: Terminal },
   { id: 'settings', label: 'Settings', group: 'System', icon: Settings }
@@ -950,6 +955,17 @@ const onSelectTimelineLane = async (
   await showCodeEditor()
   codeEditor.value?.selectRange(lineStart, lineEnd === -1 ? code.length : lineEnd)
 }
+
+const codeBlocks = computed(() => readCodeBlocks(patternCode.value))
+
+const jumpToBlock = async (block: StrudelCodeBlock): Promise<void> => {
+  await showCodeEditor()
+  const firstLineEnd = patternCode.value.indexOf('\n', block.from)
+  codeEditor.value?.selectRange(block.from, firstLineEnd === -1 ? block.to : firstLineEnd)
+}
+
+const muteBlock = (block: StrudelCodeBlock): void =>
+  updatePatternCode(toggleBlockMute(patternCode.value, block))
 
 const onFlowNodesConnected = (sourceNodeId: string, targetNodeId: string): void => {
   connectFlowNodes(sourceNodeId, targetNodeId)
@@ -1276,8 +1292,14 @@ onBeforeUnmount(() => {
           </IconButton>
         </nav>
         <div class="strudel-editor__drawer-content">
+          <OutlineTab
+            v-if="activeTab === 'outline'"
+            :blocks="codeBlocks"
+            @jump="jumpToBlock"
+            @toggle-mute="muteBlock"
+          />
           <HintsTab
-            v-if="activeTab === 'hints'"
+            v-else-if="activeTab === 'hints'"
             :music-styles="musicStyles"
             :picked-style-id="pickedStyleId"
             :detection="styleDetection"

@@ -244,6 +244,7 @@ describe('StrudelEditor view', () => {
       'Compose',
       'Sets',
       'Functions',
+      'Outline',
       'Hints',
       'Console',
       'Settings'
@@ -581,6 +582,40 @@ describe('StrudelEditor view', () => {
       expect(
         wrapper.find('button[aria-label="Console"] .strudel-editor__tool-badge').exists()
       ).toBe(false)
+    })
+  })
+
+  describe('outline', () => {
+    it('lists the patterns of the song and jumps to one in the code', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      const codeField = wrapper.get<HTMLTextAreaElement>('.fake-strudel-code')
+      await codeField.setValue('setcpm(120)\n$: s("bd*4")\n$: note("c3")')
+      await openDrawer(wrapper, 'Outline')
+
+      // Act
+      await wrapper.get('button[aria-label="Go to note(\\"c3\\"), line 3"]').trigger('click')
+
+      // Assert
+      expect(wrapper.findAll('.strudel-outline__item')).toHaveLength(2)
+      expect(codeField.element.selectionStart).toBe(codeField.element.value.indexOf('$: note'))
+    })
+
+    it('mutes a pattern by editing its line and unmutes it again', async () => {
+      // Arrange
+      const wrapper = await mountEditorView()
+      const codeField = wrapper.get<HTMLTextAreaElement>('.fake-strudel-code')
+      await codeField.setValue('$: s("bd*4")\n$: s("hh*8")')
+      await openDrawer(wrapper, 'Outline')
+
+      // Act
+      await wrapper.get('button[aria-label="Mute s(\\"hh*8\\")"]').trigger('click')
+      const muted = codeField.element.value
+      await wrapper.get('button[aria-label="Unmute s(\\"hh*8\\")"]').trigger('click')
+
+      // Assert
+      expect(muted).toBe('$: s("bd*4")\n_$: s("hh*8")')
+      expect(codeField.element.value).toBe('$: s("bd*4")\n$: s("hh*8")')
     })
   })
 

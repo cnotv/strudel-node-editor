@@ -15,6 +15,7 @@ import {
   updateMiniLocations,
   updateSliderWidgets
 } from '@strudel/codemirror'
+import { blockFoldingExtension } from './blockFolding'
 import { isDarkColourScheme, pickEditorThemeName } from './editorTheme'
 import { inlineWidgetField, showInlineWidgets } from './inlineWidgets'
 import { createCompletionVocabulary } from './completionVocabulary'
@@ -66,6 +67,7 @@ const buildExtensions = (
   completionVocabulary: StrudelCompletionVocabulary
 ): Extension[] => [
   lineNumbers(),
+  blockFoldingExtension,
   drawSelection(),
   javascript(),
   themeCompartment.of(theme(readCurrentThemeName())),

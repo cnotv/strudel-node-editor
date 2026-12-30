@@ -250,6 +250,8 @@ knob, switch or field for each documented argument; nothing from the examples is
 Connect it to a pattern and it chains as `.name(...)`; left alone it starts a pattern as
 `name(...)`. **Reset patch** removes every node.
 
+Every knob on a node works the same way. Drag it to turn it, hold **Shift** while dragging to move it ten times more finely, and **double-click** it to return it to its default. While you hold a knob its exact value shows above it.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

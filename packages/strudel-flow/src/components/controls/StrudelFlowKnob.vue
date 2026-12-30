@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useKnobGesture } from '../../knobGesture'
 import { formatStrudelFlowKnobValue } from '../../nodePatterns'
 
 const props = defineProps<{
@@ -10,6 +11,7 @@ const props = defineProps<{
   step: number
   suffix?: string
   compact?: boolean
+  defaultValue?: number
 }>()
 
 const emit = defineEmits<{
@@ -43,6 +45,13 @@ const valueRatio = computed(() => {
 const indicatorAngle = computed(() => KNOB_START_ANGLE + valueRatio.value * KNOB_ANGLE_RANGE)
 const displayedValue = computed(() => formatStrudelFlowKnobValue(props.modelValue))
 const unit = computed(() => props.suffix?.trim() ?? '')
+
+const { isDragging, listeners: gestureListeners } = useKnobGesture({
+  readRange: () => ({ min: props.min, max: props.max, step: props.step }),
+  readValue: () => props.modelValue,
+  readDefaultValue: () => props.defaultValue,
+  applyValue: (value) => emit('update:modelValue', value)
+})
 
 const onInput = (event: Event): void => {
   const rangeInput = event.target
@@ -82,8 +91,12 @@ const onInput = (event: Event): void => {
         :step="step"
         :aria-label="label"
         :aria-valuetext="`${displayedValue}${unit}`"
+        v-on="gestureListeners"
         @input="onInput"
       />
+      <span v-if="isDragging" class="strudel-flow-knob-tooltip" aria-hidden="true">
+        {{ displayedValue }}{{ unit }}
+      </span>
     </span>
     <span class="strudel-flow-knob__value">{{ displayedValue }}</span>
     <span class="strudel-flow-knob__label">{{ label }}</span>

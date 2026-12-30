@@ -19,6 +19,7 @@ const emit = defineEmits<{
       :min="0.25"
       :max="8"
       :step="0.25"
+      :default-value="1"
       suffix="×"
       @update:model-value="emit('update', { ...props.data, amount: $event })"
     />

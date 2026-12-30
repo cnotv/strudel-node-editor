@@ -2459,3 +2459,22 @@
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
+
+/* Shown above a dial only while it is held, so the exact value is readable under the thumb. */
+.strudel-flow-knob-tooltip {
+  position: absolute;
+  bottom: calc(100% + var(--spacing-1));
+  left: 50%;
+  z-index: 2;
+  padding: var(--spacing-1) var(--spacing-2);
+  border-radius: var(--radius-md);
+  background: var(--sf-card-foreground);
+  color: var(--sf-canvas);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}

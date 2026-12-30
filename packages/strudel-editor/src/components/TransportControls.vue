@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { LoaderCircle, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-vue-next'
+import { Ellipsis, LoaderCircle, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-vue-next'
 import IconButton from './IconButton.vue'
 import { Slider } from './ui/slider'
 import { Toggle } from './ui/toggle'
@@ -52,6 +52,8 @@ const playPauseLabel = computed(() => {
   }
   return props.isPlaying ? 'Pause' : 'Play from here'
 })
+const isMoreOpen = ref(false)
+const moreLabel = computed(() => (isMoreOpen.value ? 'Hide more controls' : 'More controls'))
 const loopLabel = computed(() => (props.loopEnabled ? 'Loop on' : 'Loop off'))
 
 const onPlayPausePressed = (): void => {
@@ -113,41 +115,56 @@ const onPlayPausePressed = (): void => {
     >
       <Square fill="currentColor" aria-hidden="true" />
     </IconButton>
-    <Toggle
-      class="transport__loop"
-      :model-value="loopEnabled"
-      :title="loopLabel"
-      :aria-label="loopLabel"
-      @update:model-value="emit('update:loopEnabled', $event)"
-    >
-      Loop
-    </Toggle>
     <slot />
-    <div class="transport__volume" role="group" aria-label="Volume">
-      <button
-        type="button"
-        class="transport__mute"
-        :title="volumeLabel"
-        :aria-label="volumeLabel"
-        @click="onMutePressed"
+    <IconButton
+      size="md"
+      variant="ghost"
+      class="transport__button transport__more"
+      :title="moreLabel"
+      :aria-label="moreLabel"
+      :aria-expanded="isMoreOpen"
+      aria-controls="transport-extras"
+      @click="isMoreOpen = !isMoreOpen"
+    >
+      <Ellipsis aria-hidden="true" />
+    </IconButton>
+    <div id="transport-extras" class="transport__extras" :data-open="isMoreOpen">
+      <Toggle
+        class="transport__loop"
+        :model-value="loopEnabled"
+        :title="loopLabel"
+        :aria-label="loopLabel"
+        @update:model-value="emit('update:loopEnabled', $event)"
       >
-        Vol
-      </button>
-      <Slider
-        class="transport__slider"
-        :model-value="[volume]"
-        :min="0"
-        :max="1"
-        :step="0.05"
-        label="Volume"
-        @update:model-value="onVolumeMoved"
-      />
+        Loop
+      </Toggle>
+      <div class="transport__volume" role="group" aria-label="Volume">
+        <button
+          type="button"
+          class="transport__mute"
+          :title="volumeLabel"
+          :aria-label="volumeLabel"
+          @click="onMutePressed"
+        >
+          Vol
+        </button>
+        <Slider
+          class="transport__slider"
+          :model-value="[volume]"
+          :min="0"
+          :max="1"
+          :step="0.05"
+          label="Volume"
+          @update:model-value="onVolumeMoved"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .transport {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
@@ -183,6 +200,14 @@ const onPlayPausePressed = (): void => {
 .transport .transport__button--play.btn--icon:hover {
   background: var(--color-playhead);
   filter: brightness(1.08);
+}
+
+.transport__extras {
+  display: contents;
+}
+
+.transport .transport__more.btn--icon {
+  display: none;
 }
 
 .transport__loop {
@@ -226,11 +251,35 @@ const onPlayPausePressed = (): void => {
   background: var(--color-playhead);
 }
 
-/* A phone keeps play, stop and the tempo; the rest would crowd the bar. */
+/* A phone keeps play, stop and the tempo in the bar; Loop and volume open from More. */
 @media (width <= 600px) {
-  .transport__loop,
-  .transport__volume {
+  .transport .transport__more.btn--icon {
+    display: inline-flex;
+  }
+
+  .transport__extras {
     display: none;
+  }
+
+  .transport__extras[data-open='true'] {
+    position: absolute;
+    inset-block-start: calc(100% + var(--spacing-2));
+    inset-inline-start: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-3);
+    min-width: 14rem;
+    padding: var(--spacing-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-background);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .transport__extras[data-open='true'] .transport__volume {
+    width: auto;
   }
 }
 

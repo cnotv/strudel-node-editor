@@ -159,6 +159,8 @@ seconds. Its playhead follows the sound while the pattern plays.
   sound and rewinds to cycle 1. The same stop sits above the editor.
 - **Loop** (the repeat toggle) is on by default and plays on past the end of the song. Off plays
   from the picked time to the end of the song once, then stops and rewinds.
+  On a phone (600px wide or less) Loop and the volume slider sit behind the **More** button
+  (three dots) beside the transport, so they stay reachable without crowding the top bar.
 - **Click or drag** anywhere on the timeline row, not only on its line, to pick a time. While the
   pattern plays it carries on from there; while it is stopped, the next Play starts there. The
   arrow keys move it once the playhead has focus.

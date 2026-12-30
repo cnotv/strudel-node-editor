@@ -2514,6 +2514,19 @@
   opacity: 0.35;
 }
 
+.strudel-flow-editor .vue-flow__node.strudel-flow-node--off-path {
+  opacity: 0.35;
+}
+
+.strudel-flow-editor .vue-flow__edge.strudel-flow-cable--off-path {
+  opacity: 0.2;
+}
+
+.strudel-flow-editor .vue-flow__edge.strudel-flow-cable--on-path .vue-flow__edge-path {
+  stroke: var(--sf-accent);
+  stroke-width: 3;
+}
+
 .strudel-flow-node__title-input,
 .strudel-flow-machine__name.strudel-flow-node__title-input {
   min-width: 0;

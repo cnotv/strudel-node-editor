@@ -527,6 +527,12 @@ export const STRUDEL_FLOW_MINIMAP_COLORS = {
 export const STRUDEL_FLOW_MINIMAP_FALLBACK_COLOR = '#cfcfd6'
 
 /** Classes the canvas puts on a node while a cable is dragged, to show if it would accept it. */
+/** The classes that light the selected nodes' signal path and dim everything else. */
+export const STRUDEL_FLOW_SIGNAL_PATH_CLASSES = {
+  node: { onPath: 'strudel-flow-node--on-path', offPath: 'strudel-flow-node--off-path' },
+  cable: { onPath: 'strudel-flow-cable--on-path', offPath: 'strudel-flow-cable--off-path' }
+}
+
 export const STRUDEL_FLOW_CONNECTION_TARGET_CLASSES = {
   compatible: 'strudel-flow-node--compatible',
   incompatible: 'strudel-flow-node--incompatible'

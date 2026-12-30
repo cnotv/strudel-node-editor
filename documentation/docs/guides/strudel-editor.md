@@ -364,6 +364,8 @@ Press **Shift+1** to **Shift+9** to save where the canvas is looking, and the pl
 
 Press the **+** button on a cable's middle to put a node in it: the palette lists the nodes that can sit in a cable, and picking one cuts the cable and wires its two ends through the new node, so A to B becomes A to the node to B. The **unplug** button beside it still disconnects.
 
+**Select a node to see where its sound goes.** The nodes that feed it and the nodes it feeds stay lit, with the cables between them in the accent colour, and everything else dims. Select several nodes to light all their paths at once, and click the empty canvas to bring everything back.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

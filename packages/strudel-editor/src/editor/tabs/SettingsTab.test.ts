@@ -26,7 +26,10 @@ const MODEL_OPTIONS: OpenRouterModelOption[] = [
   { value: 'vendor/beta', label: 'Beta Model' }
 ]
 
-const mountSettings = (): ReturnType<typeof mount> => mount(SettingsTab)
+const mountSettings = (
+  props: Partial<InstanceType<typeof SettingsTab>['$props']> = {}
+): ReturnType<typeof mount> =>
+  mount(SettingsTab, { props: { codeFontOffset: 0, isCodeWrapping: true, ...props } })
 
 const readSelectValues = (wrapper: ReturnType<typeof mountSettings>): string[] => {
   const options = wrapper.findAllComponents(Select)[0]?.props('options') ?? []
@@ -100,5 +103,124 @@ describe('SettingsTab database', () => {
     expect(findButton(wrapper, 'Connect')?.attributes('disabled')).toBeDefined()
     expect(findButton(wrapper, 'Copy local to database')?.attributes('disabled')).toBeDefined()
     expect(wrapper.find('[aria-label="Database URL"]').exists()).toBe(true)
+  })
+})
+
+describe('SettingsTab search and theme', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    delete document.documentElement.dataset.theme
+    setActivePinia(createPinia())
+    vi.mocked(loadOpenRouterModels).mockResolvedValue(MODEL_OPTIONS)
+  })
+
+  const visibleSectionNames = (wrapper: ReturnType<typeof mountSettings>): string[] =>
+    wrapper
+      .findAll('section.strudel-settings__field')
+      .filter((section) => !(section.attributes('style') ?? '').includes('display: none'))
+      .map((section) => section.attributes('aria-label') ?? '')
+
+  it('shows every section until something is typed', async () => {
+    // Act
+    const wrapper = mountSettings()
+
+    // Assert
+    expect(visibleSectionNames(wrapper)).toEqual([
+      'AI',
+      'Database',
+      'Appearance',
+      'Editor',
+      'Audio'
+    ])
+  })
+
+  it('narrows to the sections that match, and says when none does', async () => {
+    // Arrange
+    const wrapper = mountSettings()
+    const search = wrapper.get('input[aria-label="Search settings"]')
+
+    // Act
+    await search.setValue('wrap')
+    const whileWrap = visibleSectionNames(wrapper)
+    await search.setValue('zebra')
+
+    // Assert
+    expect(whileWrap).toEqual(['Editor'])
+    expect(visibleSectionNames(wrapper)).toEqual([])
+    expect(wrapper.text()).toContain('No setting matches "zebra".')
+  })
+
+  it('keeps what was typed into a section while it is filtered out', async () => {
+    // Arrange
+    const wrapper = mountSettings()
+    const keyField = wrapper.get('input[aria-label="OpenRouter key"]')
+    await keyField.setValue('secret')
+
+    // Act
+    await wrapper.get('input[aria-label="Search settings"]').setValue('theme')
+    await wrapper.get('input[aria-label="Search settings"]').setValue('')
+
+    // Assert
+    expect(
+      (wrapper.get('input[aria-label="OpenRouter key"]').element as HTMLInputElement).value
+    ).toBe('secret')
+  })
+
+  it('applies and remembers the theme that is picked, and clears it for System', async () => {
+    // Arrange
+    const wrapper = mountSettings()
+    const pickTheme = async (label: string): Promise<void> => {
+      await wrapper
+        .findAll('.strudel-settings__option')
+        .find((option) => option.text() === label)
+        ?.trigger('click')
+    }
+
+    // Act
+    await pickTheme('Dark')
+    const whileDark = document.documentElement.dataset.theme
+    const storedWhileDark = localStorage.getItem('strudel-editor-theme')
+    await pickTheme('System')
+
+    // Assert
+    expect(whileDark).toBe('dark')
+    expect(storedWhileDark).toBe('dark')
+    expect(document.documentElement.dataset.theme).toBeUndefined()
+  })
+
+  it('starts on the stored theme', () => {
+    // Arrange
+    localStorage.setItem('strudel-editor-theme', 'light')
+
+    // Act
+    const wrapper = mountSettings()
+
+    // Assert
+    const pressed = wrapper
+      .findAll('.strudel-settings__option')
+      .filter((option) => option.attributes('aria-pressed') === 'true')
+      .map((option) => option.text())
+    expect(pressed).toEqual(['Light'])
+  })
+
+  it('hands the editor text size and wrap choices to the editor', async () => {
+    // Arrange
+    const wrapper = mountSettings({ codeFontOffset: 2 })
+
+    // Act
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Larger text')
+      ?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Reset')
+      ?.trigger('click')
+    await wrapper.get('input[type="checkbox"]').trigger('change')
+
+    // Assert
+    expect(wrapper.text()).toContain('+2 px')
+    expect(wrapper.emitted('changeFont')).toEqual([['larger'], ['reset']])
+    expect(wrapper.emitted('toggleWrap')).toHaveLength(1)
   })
 })

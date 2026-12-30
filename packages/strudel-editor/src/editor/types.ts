@@ -887,3 +887,13 @@ export type StrudelSongFilters = {
   tempoBand: StrudelTempoBandId | null
   favouritesOnly: boolean
 }
+
+export type StrudelThemeChoice = 'system' | 'light' | 'dark'
+
+export type StrudelSettingsSectionId = 'ai' | 'database' | 'appearance' | 'editor' | 'audio'
+
+export type StrudelSettingsSection = {
+  id: StrudelSettingsSectionId
+  title: string
+  keywords: string
+}

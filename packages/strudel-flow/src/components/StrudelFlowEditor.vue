@@ -37,6 +37,8 @@ import { shouldOpenAddNodePicker } from '../commandPalette/addNodeShortcut'
 import { buildNodeJumpCommands } from '../commandPalette/nodeJumpCommands'
 import { registerPaletteCommands, usePaletteRegistry } from '../commandPalette/usePaletteRegistry'
 import { STRUDEL_FLOW_NODE_DEFINITIONS } from '../nodeDefinitions'
+import { STRUDEL_FLOW_CONNECTION_TARGET_CLASSES } from '../config'
+import { classifyConnectionTargets } from '../connectionTargets'
 import { readStrudelFlowMinimapColor } from '../minimapColor'
 import StrudelFlowCommandPalette from './StrudelFlowCommandPalette.vue'
 import { isStrudelFlowSoloed } from '../solo'
@@ -112,6 +114,37 @@ const displayNodes = computed(() => [
   ...props.nodes.filter((node) => !drawn.value.hiddenNodeIds.includes(node.id)),
   ...drawn.value.panels
 ])
+
+// While a cable is dragged from an output, the canvas shows which nodes would take it.
+const draggedCableStart = computed(() => {
+  const start = flowStore.value?.connectionStartHandle.value
+  return start?.type === 'source' ? start.nodeId : null
+})
+const connectionTargetStates = computed(() => {
+  const startNodeId = draggedCableStart.value
+  if (startNodeId === null) {
+    return {}
+  }
+  return classifyConnectionTargets(
+    displayNodes.value.map((node) => node.id),
+    startNodeId,
+    (nodeId) =>
+      isValidConnection({
+        source: startNodeId,
+        target: nodeId,
+        sourceHandle: null,
+        targetHandle: null
+      })
+  )
+})
+const canvasNodes = computed(() =>
+  displayNodes.value.map((node) => {
+    const state = connectionTargetStates.value[node.id]
+    return state === undefined
+      ? node
+      : { ...node, class: STRUDEL_FLOW_CONNECTION_TARGET_CLASSES[state] }
+  })
+)
 
 const fitAfterNodesMeasured = ref(false)
 const DELETE_KEYS = ['Backspace', 'Delete']
@@ -336,7 +369,7 @@ const openRadialMenu = (): void => {
   >
     <VueFlow
       class="strudel-flow-editor"
-      :nodes="displayNodes"
+      :nodes="canvasNodes"
       :edges="drawn.edges"
       :default-edge-options="DEFAULT_EDGE_OPTIONS"
       :delete-key-code="DELETE_KEYS"

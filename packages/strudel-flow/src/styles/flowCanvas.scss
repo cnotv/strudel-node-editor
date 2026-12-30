@@ -2568,3 +2568,13 @@
 .strudel-flow-editor-shell:focus-visible {
   outline: none;
 }
+
+.strudel-flow-editor .vue-flow__node.strudel-flow-node--compatible {
+  border-radius: var(--radius-lg);
+  outline: 3px solid var(--sf-accent);
+  outline-offset: 3px;
+}
+
+.strudel-flow-editor .vue-flow__node.strudel-flow-node--incompatible {
+  opacity: 0.35;
+}

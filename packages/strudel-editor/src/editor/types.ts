@@ -514,10 +514,12 @@ export type StrudelSoundsStatus = 'idle' | 'loading' | 'ready' | 'error'
 /** Strudel ships untyped JS, so every function read off one of its modules starts as this. */
 export type StrudelUnknownCallable = (...callArguments: unknown[]) => unknown
 
+export type StrudelLogLevel = 'info' | 'warn' | 'error'
+
 export type StrudelLogEntry = {
   id: number
   message: string
-  level: 'info' | 'warn' | 'error'
+  level: StrudelLogLevel
 }
 
 export type DrumSound = 'bd' | 'sd' | 'hh'

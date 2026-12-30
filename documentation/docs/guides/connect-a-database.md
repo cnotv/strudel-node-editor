@@ -10,6 +10,10 @@ browser. Local storage stays the source the editor reads; the database is a copy
 
 ## Providers
 
+- **IndexedDB (this browser).** No account and no network: a second copy kept in the browser's
+  IndexedDB under the namespace you enter. It holds more than local storage allows and is a
+  separate store, so it survives clearing local storage on its own. The editor still reads from
+  local storage, so this is a mirror, not a replacement. Pick it to use only local stores.
 - **Firebase Realtime Database.** Enter the database URL (`https://<name>.firebaseio.com`), a
   namespace and, if the rules need one, a database secret or ID token. Entries are written to
   `<namespace>/<key>.json`.
@@ -53,10 +57,10 @@ connection are left out of exports, and ignored in imports.
 
 ## Tests
 
-The three providers are covered without a network: unit tests check each request's address,
+The four providers are covered without a network: unit tests check each request's address,
 method, headers and body, and an in-memory server that speaks each wire format checks a full
-write, read, overwrite, delete, first merge and a copy each way. Nothing here has been run against a live
-Firebase or Supabase project, so try your own once with a throwaway namespace.
+write, read, overwrite, delete, first merge and a copy each way. IndexedDB is tested with an in-memory implementation of the browser API. Nothing here has been
+run against a live Firebase or Supabase project, so try your own once with a throwaway namespace.
 
 ## What is copied
 

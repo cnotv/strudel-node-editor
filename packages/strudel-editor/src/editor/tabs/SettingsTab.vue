@@ -22,7 +22,8 @@ const {
   config: databaseConfig,
   status: databaseStatus,
   message: databaseMessage,
-  needsReload
+  needsReload,
+  isConfigured: isDatabaseConfigured
 } = storeToRefs(remoteDatabase)
 
 const importInput = ref<HTMLInputElement | null>(null)
@@ -37,7 +38,11 @@ const onImportChosen = async (): Promise<void> => {
   }
 }
 
-const databaseProviders: { value: 'firebase' | 'supabase' | 'rest'; label: string }[] = [
+const databaseProviders: {
+  value: 'indexeddb' | 'firebase' | 'supabase' | 'rest'
+  label: string
+}[] = [
+  { value: 'indexeddb', label: 'IndexedDB (this browser)' },
   { value: 'firebase', label: 'Firebase Realtime Database' },
   { value: 'supabase', label: 'Supabase' },
   { value: 'rest', label: 'REST JSON endpoint' }
@@ -169,11 +174,13 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
     <section class="strudel-settings__field" aria-label="Database">
       <h3 class="strudel-settings__label">Database</h3>
       <p class="strudel-settings__hint">
-        Optional. Everything is kept in this browser's local storage; connect a database to also
-        keep a copy there. Your OpenRouter key is never copied.
+        Optional. Everything is kept in this browser's local storage; connect IndexedDB in this
+        browser, or a database of your own, to also keep a copy there. Your OpenRouter key is never
+        copied.
       </p>
       <Select v-model="databaseConfig.provider" :options="databaseProviders" />
       <Input
+        v-if="databaseConfig.provider !== 'indexeddb'"
         v-model="databaseConfig.url"
         autocomplete="off"
         placeholder="Database URL"
@@ -186,6 +193,7 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
         aria-label="Database namespace"
       />
       <Input
+        v-if="databaseConfig.provider !== 'indexeddb'"
         v-model="databaseConfig.authToken"
         type="password"
         autocomplete="off"
@@ -196,7 +204,7 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
         <Button
           variant="outline"
           size="sm"
-          :disabled="databaseConfig.url.length === 0 || databaseStatus === 'connecting'"
+          :disabled="!isDatabaseConfigured || databaseStatus === 'connecting'"
           @click="remoteDatabase.connect"
         >
           Connect
@@ -207,7 +215,7 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
         <Button
           variant="outline"
           size="sm"
-          :disabled="databaseConfig.url.length === 0"
+          :disabled="!isDatabaseConfigured"
           @click="remoteDatabase.copyToDatabase"
         >
           Copy local to database
@@ -215,7 +223,7 @@ const positions: { value: 'bottom' | 'right'; label: string }[] = [
         <Button
           variant="outline"
           size="sm"
-          :disabled="databaseConfig.url.length === 0"
+          :disabled="!isDatabaseConfigured"
           @click="remoteDatabase.copyFromDatabase"
         >
           Copy database to local

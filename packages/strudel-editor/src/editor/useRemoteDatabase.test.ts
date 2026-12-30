@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchFunction } from '@webgamekit/strudel-flow'
@@ -95,5 +96,24 @@ describe('useRemoteDatabase', () => {
     expect(localStorage.getItem('strudel-a')).toBe('mine')
     expect(database.needsReload).toBe(true)
     vi.unstubAllGlobals()
+  })
+
+  it('connects to IndexedDB without an address', async () => {
+    const database = useRemoteDatabase()
+    database.config = { provider: 'indexeddb', url: '', authToken: '', namespace: 'store-test' }
+    localStorage.setItem('strudel-a', 'mine')
+
+    await database.connect()
+
+    expect(database.isConfigured).toBe(true)
+    expect(database.status).toBe('connected')
+    expect(database.message).toBe('Copied 0 entries here and 1 to the database.')
+  })
+
+  it('needs an address for a network provider', () => {
+    const database = useRemoteDatabase()
+    database.config = { provider: 'rest', url: '', authToken: '', namespace: 'n' }
+
+    expect(database.isConfigured).toBe(false)
   })
 })

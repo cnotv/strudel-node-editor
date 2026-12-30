@@ -1,3 +1,4 @@
+import { createIndexedDatabaseClient as createIndexedDatabaseClient } from './createIndexedDatabaseClient'
 import type { FetchFunction, RemoteDatabaseClient, RemoteDatabaseConfig } from './types'
 
 // Firebase rejects keys holding these characters, so they are percent-encoded before storing.
@@ -122,8 +123,10 @@ export const createRemoteDatabaseClient = (
   config: RemoteDatabaseConfig,
   request: FetchFunction = (input, init) => fetch(input, init)
 ): RemoteDatabaseClient =>
-  config.provider === 'firebase'
-    ? createFirebaseClient(config, request)
-    : config.provider === 'supabase'
-      ? createSupabaseClient(config, request)
-      : createRestClient(config, request)
+  config.provider === 'indexeddb'
+    ? createIndexedDatabaseClient(config.namespace)
+    : config.provider === 'firebase'
+      ? createFirebaseClient(config, request)
+      : config.provider === 'supabase'
+        ? createSupabaseClient(config, request)
+        : createRestClient(config, request)

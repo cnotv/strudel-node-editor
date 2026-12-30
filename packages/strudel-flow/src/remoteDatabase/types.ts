@@ -1,4 +1,4 @@
-export type RemoteDatabaseProvider = 'firebase' | 'supabase' | 'rest'
+export type RemoteDatabaseProvider = 'indexeddb' | 'firebase' | 'supabase' | 'rest'
 
 export interface RemoteDatabaseConfig {
   provider: RemoteDatabaseProvider

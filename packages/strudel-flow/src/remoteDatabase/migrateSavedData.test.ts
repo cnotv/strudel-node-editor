@@ -1,10 +1,14 @@
+import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { writeStorage } from '../storage'
 import {
   copyDatabaseToLocal,
   copyLocalToDatabase,
   exportSavedData,
   importSavedData
 } from './migrateSavedData'
+import { createIndexedDatabaseClient as createIndexedDatabaseClient } from './createIndexedDatabaseClient'
+import { startRemoteDatabaseSync } from './syncRemoteDatabase'
 import type { RemoteDatabaseClient } from './types'
 
 const createClient = (remote: Record<string, string>): RemoteDatabaseClient => ({
@@ -80,5 +84,25 @@ describe('export and import of saved data', () => {
 
     expect(importSavedData(text)).toEqual(['strudel-a'])
     expect(localStorage.getItem('other')).toBeNull()
+  })
+})
+
+describe('with IndexedDB as the database', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('mirrors, and moves data both ways', async () => {
+    const client = createIndexedDatabaseClient('migrate')
+    localStorage.setItem('strudel-a', 'mine')
+
+    const { result, stop } = await startRemoteDatabaseSync(client)
+    writeStorage('strudel-b', 'later')
+    stop()
+    await copyLocalToDatabase(client)
+    localStorage.clear()
+    const restored = await copyDatabaseToLocal(client)
+
+    expect(result.pushedKeys).toEqual(['strudel-a'])
+    expect(restored.sort()).toEqual(['strudel-a', 'strudel-b'])
+    expect(localStorage.getItem('strudel-b')).toBe('later')
   })
 })

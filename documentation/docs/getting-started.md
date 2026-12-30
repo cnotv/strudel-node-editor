@@ -36,7 +36,7 @@ browser except what you send to your own AI key.
 | Functions  | Edit the pattern as nodes and cables               | [Node editor package](./packages/strudel-flow.md)        |
 | Hints      | See what the pattern is missing for its style      | [Editor guide](./guides/strudel-editor.md#hints)         |
 
-Songs, instruments and settings are kept in the browser. To keep a copy in a database of your
+Songs, instruments and settings are kept in the browser. To keep a copy in IndexedDB or in a database of your
 own (Firebase, Supabase or a REST endpoint), open Settings and fill in the Database section; see
 [Connect a database](./guides/connect-a-database.md), which also covers copying data between
 local storage and the database and exporting or importing it as a file.

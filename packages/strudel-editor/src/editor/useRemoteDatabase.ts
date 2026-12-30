@@ -11,10 +11,10 @@ import {
   type RemoteDatabaseConfig
 } from '@webgamekit/strudel-flow'
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const emptyConfig: RemoteDatabaseConfig = {
-  provider: 'firebase',
+  provider: 'indexeddb',
   url: '',
   authToken: '',
   namespace: 'strudel'
@@ -106,6 +106,10 @@ export const useRemoteDatabase = defineStore('strudelRemoteDatabase', () => {
     }
   }
 
+  const isConfigured = computed(
+    () => config.value.provider === 'indexeddb' || config.value.url.length > 0
+  )
+
   const connectSaved = async (): Promise<void> => {
     if (readRemoteDatabaseConfig() !== null && status.value === 'disconnected') {
       await connect()
@@ -117,6 +121,7 @@ export const useRemoteDatabase = defineStore('strudelRemoteDatabase', () => {
     status,
     message,
     needsReload,
+    isConfigured,
     connect,
     forget,
     connectSaved,

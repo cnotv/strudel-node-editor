@@ -10,6 +10,7 @@ import {
 } from '../ai/config'
 import { loadOpenRouterModels } from '../ai/openRouterModels'
 import { useAiSettings } from '../ai/useAiSettings'
+import { useRemoteDatabase } from '../useRemoteDatabase'
 import SettingsTab from './SettingsTab.vue'
 import type { OpenRouterModelOption } from '../ai/types'
 
@@ -66,5 +67,38 @@ describe('SettingsTab models', () => {
     // Assert
     expect(useAiSettings().composeModel).toBe(STRUDEL_AI_DEFAULT_COMPOSE_MODEL)
     wrapper.unmount()
+  })
+})
+
+describe('SettingsTab database', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    vi.mocked(loadOpenRouterModels).mockResolvedValue(MODEL_OPTIONS)
+  })
+
+  const findButton = (wrapper: ReturnType<typeof mountSettings>, label: string) =>
+    wrapper.findAll('button').find((button) => button.text() === label)
+
+  it('lets IndexedDB connect without an address and hides the network fields', async () => {
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    expect(findButton(wrapper, 'Connect')?.attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[aria-label="Database URL"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Database access token"]').exists()).toBe(false)
+  })
+
+  it('asks for an address before a network provider can connect', async () => {
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    const database = useRemoteDatabase()
+    database.config = { provider: 'supabase', url: '', authToken: '', namespace: 'n' }
+    await nextTick()
+
+    expect(findButton(wrapper, 'Connect')?.attributes('disabled')).toBeDefined()
+    expect(findButton(wrapper, 'Copy local to database')?.attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[aria-label="Database URL"]').exists()).toBe(true)
   })
 })

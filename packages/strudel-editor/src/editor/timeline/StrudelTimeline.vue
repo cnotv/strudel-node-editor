@@ -3,6 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Disc3,
   Flag,
+  ZoomIn,
+  ZoomOut,
+  MoveVertical,
   Footprints,
   ChartNoAxesGantt,
   AlignCenterVertical,
@@ -22,7 +25,11 @@ import { Toggle } from '../../components/ui/toggle'
 import {
   STRUDEL_TIMELINE_CENTRED_ANCHOR,
   STRUDEL_TIMELINE_FOLLOW_MARGIN,
+  STRUDEL_TIMELINE_LANE_HEIGHT_STEPS,
+  STRUDEL_TIMELINE_LANE_HEIGHT_STORAGE_KEY,
   STRUDEL_TIMELINE_MIN_CYCLE_WIDTH,
+  STRUDEL_TIMELINE_ZOOM_STEPS,
+  STRUDEL_TIMELINE_ZOOM_STORAGE_KEY,
   STRUDEL_TIMELINE_PROGRESSION_OPTIONS,
   STRUDEL_TIMELINE_SEEK_STEP
 } from '../config'
@@ -35,6 +42,8 @@ import type {
 } from '../types'
 import { describeLoopRegion, loopRegionFromDrag } from './loopRegion'
 import { markersWithin } from './sectionMarkers'
+import { readStoredStep, stepAlong } from './timelineZoom'
+import { readStorage, writeStorage } from '../../utils/storage'
 import { STRUDEL_SECTION_NAME_MAX_LENGTH } from '../config'
 import { useTouchSeek } from './useTouchSeek'
 
@@ -71,6 +80,36 @@ const emit = defineEmits<{
 
 const trackElement = ref<HTMLElement | null>(null)
 const showLanes = ref(false)
+
+const zoom = ref(
+  readStoredStep(STRUDEL_TIMELINE_ZOOM_STEPS, readStorage(STRUDEL_TIMELINE_ZOOM_STORAGE_KEY), 1)
+)
+const laneHeightScale = ref(
+  readStoredStep(
+    STRUDEL_TIMELINE_LANE_HEIGHT_STEPS,
+    readStorage(STRUDEL_TIMELINE_LANE_HEIGHT_STORAGE_KEY),
+    1
+  )
+)
+const cycleWidth = computed(() => STRUDEL_TIMELINE_MIN_CYCLE_WIDTH * zoom.value)
+const canZoomOut = computed(() => zoom.value > STRUDEL_TIMELINE_ZOOM_STEPS[0])
+const canZoomIn = computed(
+  () => zoom.value < STRUDEL_TIMELINE_ZOOM_STEPS[STRUDEL_TIMELINE_ZOOM_STEPS.length - 1]
+)
+
+const changeZoom = (direction: 1 | -1): void => {
+  zoom.value = stepAlong(STRUDEL_TIMELINE_ZOOM_STEPS, zoom.value, direction)
+  writeStorage(STRUDEL_TIMELINE_ZOOM_STORAGE_KEY, String(zoom.value))
+}
+
+// One button cycles the heights, so a phone toolbar needs no second control for it.
+const cycleLaneHeight = (): void => {
+  const steps = STRUDEL_TIMELINE_LANE_HEIGHT_STEPS
+  laneHeightScale.value = steps[(steps.indexOf(laneHeightScale.value) + 1) % steps.length]
+  writeStorage(STRUDEL_TIMELINE_LANE_HEIGHT_STORAGE_KEY, String(laneHeightScale.value))
+}
+
+watch([zoom, laneHeightScale], () => nextTick(readHiddenEnds))
 
 const progression = ref<StrudelTimelineProgression>('centered')
 
@@ -301,12 +340,12 @@ const scrollerStyle = computed(() =>
 const trackStyle = computed(() => ({
   width:
     layoutProgression.value === 'centered'
-      ? `${props.timelineBars * STRUDEL_TIMELINE_MIN_CYCLE_WIDTH}px`
-      : `max(100%, ${props.timelineBars * STRUDEL_TIMELINE_MIN_CYCLE_WIDTH}px)`,
+      ? `${props.timelineBars * cycleWidth.value}px`
+      : `max(100%, ${props.timelineBars * cycleWidth.value}px)`,
   '--timeline-cycles': props.timelineBars,
   '--timeline-steps-per-cycle': props.stepsPerCycle,
   '--slider-playhead-line-opacity': showLanes.value ? 0 : 1,
-  '--slider-playhead-extent': `calc(${showLanes.value ? (props.lanes?.length ?? 0) : 0} * (var(--spacing-3) + 1px))`
+  '--slider-playhead-extent': `calc(${showLanes.value ? (props.lanes?.length ?? 0) : 0} * (var(--spacing-3) + 1px) * ${laneHeightScale.value})`
 }))
 
 const cycleReadout = computed(() => `${Math.floor(props.playheadCycle) + 1}/${props.timelineBars}`)
@@ -318,7 +357,11 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
 </script>
 
 <template>
-  <section class="strudel-timeline" aria-label="Timeline">
+  <section
+    class="strudel-timeline"
+    aria-label="Timeline"
+    :style="{ '--timeline-lane-scale': laneHeightScale }"
+  >
     <div class="strudel-timeline__controls">
       <Toggle
         v-model="showLanes"
@@ -355,6 +398,36 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
       >
         <Flag aria-hidden="true" />
       </Toggle>
+      <button
+        type="button"
+        class="strudel-timeline__zoom"
+        title="Zoom the timeline out"
+        aria-label="Zoom out"
+        :disabled="!canZoomOut"
+        @click="changeZoom(-1)"
+      >
+        <ZoomOut aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="strudel-timeline__zoom"
+        title="Zoom the timeline in"
+        aria-label="Zoom in"
+        :disabled="!canZoomIn"
+        @click="changeZoom(1)"
+      >
+        <ZoomIn aria-hidden="true" />
+      </button>
+      <button
+        v-if="showLanes"
+        type="button"
+        class="strudel-timeline__zoom"
+        title="Change the height of the lanes"
+        :aria-label="`Lane height ${laneHeightScale}x`"
+        @click="cycleLaneHeight"
+      >
+        <MoveVertical aria-hidden="true" />
+      </button>
       <form
         v-if="isNamingSection"
         class="strudel-timeline__section-form"
@@ -585,6 +658,34 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   touch-action: none;
 }
 
+.strudel-timeline__zoom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-5);
+  height: var(--spacing-5);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-muted-foreground);
+  cursor: pointer;
+}
+
+.strudel-timeline__zoom:hover:not(:disabled) {
+  color: var(--color-foreground);
+}
+
+.strudel-timeline__zoom:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.strudel-timeline__zoom svg {
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+}
+
 .strudel-timeline__section-form {
   display: flex;
   align-items: center;
@@ -810,7 +911,7 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
 /* Past 15 lanes the body scrolls, so a long song never pushes the editor off the page. */
 .strudel-timeline__body {
   --timeline-visible-lanes: 15;
-  --timeline-lane-height: calc(var(--spacing-3) + 1px);
+  --timeline-lane-height: calc((var(--spacing-3) + 1px) * var(--timeline-lane-scale, 1));
   --timeline-chrome: calc(2 * var(--spacing-1) + 2 * var(--spacing-3) + var(--spacing-5));
 
   display: flex;
@@ -848,21 +949,21 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
   display: flex;
   min-width: 0;
   align-items: center;
-  height: calc(var(--spacing-3) + 1px);
+  height: var(--timeline-lane-height);
 }
 
 .strudel-timeline__lane-name {
   box-sizing: border-box;
   flex: 1;
   min-width: 0;
-  height: calc(var(--spacing-3) + 1px);
+  height: var(--timeline-lane-height);
   padding: 0 var(--spacing-2) 1px 0;
   overflow: hidden;
   border: 0;
   background: none;
   color: inherit;
   font-size: var(--font-size-xs);
-  line-height: var(--spacing-3);
+  line-height: var(--timeline-lane-height);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -876,7 +977,7 @@ const timeReadout = computed(() => `${(props.playheadCycle / props.cyclesPerSeco
 .strudel-timeline__lane {
   position: relative;
   box-sizing: content-box;
-  height: var(--spacing-3);
+  height: calc(var(--timeline-lane-height) - 1px);
   border-bottom: 1px solid var(--color-border);
 
   /* The cycle lines of the ruler carry on through the lanes, so a note reads against its number. */

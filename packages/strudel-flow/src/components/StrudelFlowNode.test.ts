@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { computed } from 'vue'
+import { createStrudelFlowNodeData } from '../nodeDefaults'
 import StrudelFlowNode from './StrudelFlowNode.vue'
 import { STRUDEL_FLOW_GRAPH_PROBLEMS } from './graphProblemsKey'
 
@@ -106,5 +107,23 @@ describe('StrudelFlowNode problem', () => {
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.classes()).not.toContain('strudel-flow-node--problem')
+  })
+})
+
+describe('StrudelFlowNode hint', () => {
+  const beats = createStrudelFlowNodeData('beats')
+
+  it('opens a description and the code the node writes from the question mark', async () => {
+    const wrapper = mount(StrudelFlowNode, { props: { id: 'beats-1', data: beats } })
+    expect(wrapper.find('[role="note"]').exists()).toBe(false)
+
+    await wrapper.get('button[aria-label="What Beats does"]').trigger('click')
+
+    expect(wrapper.get('[role="note"]').text()).toContain('Drum tracks')
+    expect(wrapper.get('[role="note"] pre').text().length).toBeGreaterThan(0)
+
+    await wrapper.get('button[aria-label="What Beats does"]').trigger('click')
+
+    expect(wrapper.find('[role="note"]').exists()).toBe(false)
   })
 })

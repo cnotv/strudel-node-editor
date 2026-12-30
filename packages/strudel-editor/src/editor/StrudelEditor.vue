@@ -1226,6 +1226,7 @@ onBeforeUnmount(() => {
           @add-node="addFlowNode"
           @add-node-after="addFlowNodeAfter"
           @insert-node="insertFlowNodeIntoCable"
+          @add-rack="onFlowAddRack"
           @save-rack="rackNodeIds = $event"
           @update:beats-per-minute="setFlowBeatsPerMinute"
           @update:beats-per-cycle="setFlowBeatsPerCycle"

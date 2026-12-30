@@ -261,8 +261,6 @@ const importFile = async (event: Event): Promise<void> => {
   flex-direction: column;
   gap: var(--spacing-3);
   padding: var(--spacing-3);
-  background: oklch(82% 0.008 250deg);
-  color: oklch(24% 0.01 280deg);
 }
 
 .sets-tab__actions {

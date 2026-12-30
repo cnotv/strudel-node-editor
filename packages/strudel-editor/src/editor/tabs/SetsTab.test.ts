@@ -179,3 +179,20 @@ describe('SetsTab', () => {
     expect(useToasts().toasts.value[0].message).toBe('Imported 2 machines and 1 rack.')
   })
 })
+
+describe('SetsTab panel surface', () => {
+  it('leaves the panel background to the sidebar so it matches the other tabs', async () => {
+    // Arrange
+    const { readFileSync } = await import('node:fs')
+    const source = readFileSync(
+      `${process.cwd()}/packages/strudel-editor/src/editor/tabs/SetsTab.vue`,
+      'utf8'
+    )
+
+    // Act
+    const [, panelRule] = source.match(/\.sets-tab {([^}]*)}/) ?? []
+
+    // Assert
+    expect(panelRule).not.toMatch(/background|color:/)
+  })
+})

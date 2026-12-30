@@ -25,6 +25,23 @@ const readInitialPatch = (): StrudelFlowPatch =>
   parseStrudelFlowPatch(readStorage(STRUDEL_FLOW_PATCH_STORAGE_KEY)) ??
   createDefaultStrudelFlowPatch()
 
+const createEdge = (source: string, target: string): StrudelFlowEdge => ({
+  id: `${source}-${target}`,
+  source,
+  target
+})
+
+const createNode = (
+  kind: StrudelFlowNodeKind,
+  nodes: StrudelFlowNode[],
+  data?: StrudelFlowNodeData
+): StrudelFlowNode => ({
+  id: nextNodeId(kind, nodes, 1),
+  type: 'strudel',
+  position: findStrudelFlowNodePosition(nodes, kind),
+  data: data ?? createStrudelFlowNodeData(kind)
+})
+
 const nextNodeId = (kind: StrudelFlowNodeKind, nodes: StrudelFlowNode[], index: number): string =>
   nodes.some((node) => node.id === `${kind}-${index}`)
     ? nextNodeId(kind, nodes, index + 1)
@@ -76,15 +93,7 @@ export const useStrudelFlow = (): StrudelFlowState => {
   const compilation = computed<StrudelFlowCompilation>(() => compileStrudelFlow(currentPatch()))
 
   const addNode = (kind: StrudelFlowNodeKind, data?: StrudelFlowNodeData): void => {
-    nodes.value = [
-      ...nodes.value,
-      {
-        id: nextNodeId(kind, nodes.value, 1),
-        type: 'strudel',
-        position: findStrudelFlowNodePosition(nodes.value, kind),
-        data: data ?? createStrudelFlowNodeData(kind)
-      }
-    ]
+    nodes.value = [...nodes.value, createNode(kind, nodes.value, data)]
   }
 
   const addRack = (rack: StrudelFlowRack): void => {
@@ -106,15 +115,18 @@ export const useStrudelFlow = (): StrudelFlowState => {
     if (!canConnectStrudelFlowNodes(sourceNodeId, targetNodeId, nodes.value, edges.value)) {
       return false
     }
-    edges.value = [
-      ...edges.value,
-      {
-        id: `${sourceNodeId}-${targetNodeId}`,
-        source: sourceNodeId,
-        target: targetNodeId
-      }
-    ]
+    edges.value = [...edges.value, createEdge(sourceNodeId, targetNodeId)]
     return true
+  }
+
+  const addNodeAfter = (
+    sourceNodeId: string,
+    kind: StrudelFlowNodeKind,
+    data?: StrudelFlowNodeData
+  ): void => {
+    const node = createNode(kind, nodes.value, data)
+    nodes.value = [...nodes.value, node]
+    connectNodes(sourceNodeId, node.id)
   }
 
   const setBeatsPerMinute = (nextBeatsPerMinute: number): void => {
@@ -153,6 +165,7 @@ export const useStrudelFlow = (): StrudelFlowState => {
     beatsPerCycle,
     compilation,
     addNode,
+    addNodeAfter,
     addRack,
     updateNodeData,
     removeNode,

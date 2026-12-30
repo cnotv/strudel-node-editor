@@ -342,6 +342,8 @@ Press **F** with the canvas focused to frame the selected nodes, or the whole pa
 
 Press **Shift+1** to **Shift+9** to save where the canvas is looking, and the plain number key **1** to **9** to glide back to it, so a bass line, the drums and the mix each get a key. Views are kept in the browser between visits. A number key with nothing saved does nothing. Alt plus a number still opens the side panels, and the keys are ignored while you type in a field.
 
+**Drop a cable on empty canvas** to add the node it should feed: the palette opens listing every node that can take a cable, and picking one places it and connects the cable in one step. Instruments are left out because they have no input. Press Escape to drop the cable without adding anything, and a cable dropped on a node connects as before.
+
 ![The Functions drawer: a search field, the Start here shortcuts, and the matching groups open with their counts, each function with Add, Docs and its parameters](/img/strudel-flow/functions-list.webp)
 
 ![The starter patch: a Pad played by a Voice through a Filter, with the tempo bar above](/img/strudel-flow/flow-editor-dark.webp)

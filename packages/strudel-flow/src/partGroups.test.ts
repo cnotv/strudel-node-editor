@@ -35,15 +35,34 @@ describe('findStrudelFlowPartGroups', () => {
     expect(groups.every((group) => group.memberIds.includes(group.tailId))).toBe(true)
   })
 
-  it('returns nothing for a patch without an Arrange node', () => {
+  it('makes one part of the chain of a patch without an Arrange node', () => {
     // Arrange
-    const patch = parseStrudelFlowCode('$: s("bd*4").gain(.5)')
+    const patch = parseStrudelFlowCode('$: note("c3 e3").s("sawtooth").gain(.5)')
 
     // Act
     const groups = findStrudelFlowPartGroups(patch?.nodes ?? [], patch?.edges ?? [])
 
     // Assert
-    expect(groups).toEqual([])
+    expect(groups.map((group) => [...group.memberIds].sort())).toEqual([
+      ['machine-1', 'notes-1', 'voice-1']
+    ])
+  })
+
+  it('leaves a kit and the mix of the parts out of a part', () => {
+    // Arrange
+    const patch = parseStrudelFlowCode(
+      [
+        '$: stack(s("bd*4").gain(.9), s("~ sd").gain(.5), note("c3").s("sawtooth").lpf(400)).gain(.3)'
+      ].join('\n')
+    )
+
+    // Act
+    const groups = findStrudelFlowPartGroups(patch?.nodes ?? [], patch?.edges ?? [])
+
+    // Assert
+    const kit = patch?.nodes.find((node) => node.data.kind === 'beats')
+    expect(groups.flatMap((group) => group.memberIds)).not.toContain(kit?.id)
+    expect(groups.map((group) => group.memberIds.length)).toEqual([3])
   })
 
   it('names the parts of a stack declared once after that stack, and numbers a repeat', () => {

@@ -11,7 +11,7 @@ const SONG = `// a kick that drops out, with s() in a comment
 const body = "<0!16 1!40>"
 $: stack(
   s("bd*4").gain(.5).mask("<1!40 0!8>"),
-  s("~ cp ~ cp").gain(.3).mask(body)
+  note("~ c3 ~ c3").s("square").gain(.3).mask(body)
 )._punchcard()
 $: note("c2 e2").s("sawtooth").lpf(400).gain(.6)`
 
@@ -32,12 +32,12 @@ const codeOf = (code: string, nodeId: string): string | null => {
 describe('findStrudelFlowNodeCode', () => {
   it.each([
     ['beats-1', 's("bd*4")'],
-    ['beats-2', 's("~ cp ~ cp")'],
+    ['notes-1', 'note("~ c3 ~ c3")'],
     ['machine-2', 'gain(.3)'],
     ['mask-1', 'mask("<1!40 0!8>")'],
     ['mask-2', 'mask(body)'],
     ['visualizer-1', '_punchcard()'],
-    ['voice-1', 's("sawtooth")'],
+    ['voice-2', 's("sawtooth")'],
     ['machine-4', 'gain(.6)']
   ])('finds the code %s writes in hand-written code', (nodeId, expectedCode) => {
     // Act
@@ -86,7 +86,7 @@ describe('getStrudelFlowNodeCodeRanges', () => {
       'beats-1': 's("bd*4")',
       'machine-2': 'gain(.3)',
       'mask-2': 'mask(body)',
-      'voice-1': 's("sawtooth")'
+      'voice-2': 's("sawtooth")'
     })
   })
 
@@ -137,7 +137,7 @@ describe('findStrudelFlowPlayingNodeIds', () => {
     const ids = playingIds(SONG, [[offset]])
 
     // Assert
-    expect(ids).toEqual(['beats-2'])
+    expect(ids).toEqual(['notes-1'])
   })
 
   it('ignores an offset in the setup line', () => {
@@ -173,7 +173,7 @@ describe('findStrudelFlowPlayingNodeIds', () => {
     const ids = playingIds(SONG, [offsets])
 
     // Assert
-    expect(ids).toEqual(['notes-1'])
+    expect(ids).toEqual(['notes-2'])
   })
 
   it.each([

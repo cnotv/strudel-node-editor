@@ -32,7 +32,11 @@ const emit = defineEmits<{
 const isMenuOpen = ref(false)
 
 const sections = computed(() => groupStrudelFlowPartSections(props.members))
-const patternText = computed(() => generateStrudelFlowPartPattern(props.members))
+const patternText = computed(() =>
+  props.members.some((member) => isStrudelFlowInstrument(member.data))
+    ? generateStrudelFlowPartPattern(props.members)
+    : ''
+)
 const instruments = computed(() =>
   props.members.filter((member) => isStrudelFlowInstrument(member.data))
 )

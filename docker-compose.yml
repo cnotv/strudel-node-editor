@@ -1,6 +1,6 @@
 services:
   website:
-    image: ghcr.io/cnotv/strudel-node-editor:latest
+    image: ghcr.io/cnotv/strudel-node-editor:${IMAGE_TAG:-latest}
     environment:
       NODE_ENV: production
     # strudel.cnotv.xyz: the reverse proxy runs on another machine and reaches 3004 over the

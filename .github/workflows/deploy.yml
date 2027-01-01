@@ -2,109 +2,66 @@ name: Deploy to cloud
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image-tag:
+        description: Roll back to this image, such as sha-1a2b3c4. Empty deploys the branch.
+        required: false
+        type: string
 
-env:
-  # Use GitHub Container Registry
-  REGISTRY: ghcr.io
-  # image name: owner/repo
-  IMAGE_NAME: ${{ github.repository }}
+# Pushes deploy in the order they arrive, and never stop a deploy half way through.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
-  run-tests:
+  checks:
+    if: ${{ !inputs.image-tag }}
     uses: ./.github/workflows/test.yml
-
-  build-and-push:
-    runs-on: ubuntu-latest
-    needs: run-tests
-    # Required for GITHUB_TOKEN deployment to GHCR
     permissions:
       contents: read
-      packages: write
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Log in to the Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 8
-
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=latest
-            type=sha
-
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            VITE_SENTRY_DSN=${{ secrets.VITE_SENTRY_DSN }}
-            VITE_SENTRY_RELEASE=${{ github.sha }}
-          secrets: |
-            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
-            sentry_org=${{ secrets.SENTRY_ORG }}
-            sentry_project=${{ secrets.SENTRY_PROJECT }}
 
   deploy:
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
+    needs: checks
+    if: ${{ !cancelled() && (needs.checks.result == 'success' || needs.checks.result == 'skipped') }}
+    uses: cnotv/gateway/.github/workflows/deploy.yml@main
+    permissions:
+      contents: read
+      deployments: write
+      id-token: write
+      packages: write
+      pull-requests: read
+    with:
+      url: https://strudel.cnotv.xyz
+      image-tag: ${{ inputs.image-tag || '' }}
+      preview-domain: preview.cnotv.xyz
+    secrets:
+      host: ${{ secrets.DEPLOY_HOST }}
+      username: ${{ secrets.DEPLOY_USERNAME }}
+      ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+      port: ${{ secrets.DEPLOY_PORT }}
+      directory: ${{ secrets.DEPLOY_DIRECTORY }}
+      known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      preview-host: ${{ secrets.PREVIEW_HOST }}
+      preview-port: ${{ secrets.PREVIEW_PORT }}
+      preview-ssh-key: ${{ secrets.PREVIEW_SSH_KEY }}
+      preview-known-hosts: ${{ secrets.PREVIEW_KNOWN_HOSTS }}
+      tailscale-client-id: ${{ secrets.TAILSCALE_CLIENT_ID }}
+      build-args: |
+        VITE_SENTRY_DSN=${{ secrets.VITE_SENTRY_DSN }}
+        VITE_SENTRY_RELEASE=${{ github.sha }}
+      build-secrets: |
+        sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
+        sentry_org=${{ secrets.SENTRY_ORG }}
+        sentry_project=${{ secrets.SENTRY_PROJECT }}
 
-      - name: Copy compose file to server
-        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USERNAME }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: ${{ secrets.DEPLOY_PORT || '22' }}
-          source: "docker-compose.yml"
-          target: ${{ secrets.DEPLOY_DIRECTORY }}
-
-      - name: Deploy via SSH
-        env:
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REGISTRY_USER: ${{ github.actor }}
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USERNAME }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: ${{ secrets.DEPLOY_PORT || '22' }}
-          envs: REGISTRY_TOKEN,REGISTRY_USER
-          script: |
-            # Without this a failed compose build still reports success, and the website
-            # keeps running its old container behind a green deploy
-            set -e
-
-            # Navigate to where your docker-compose.yml is located
-            cd ${{ secrets.DEPLOY_DIRECTORY }}
-            
-            # Log into registry on the server (if repo is private)
-            echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
-            
-            docker compose pull website
-            docker compose up -d --force-recreate --remove-orphans
-            
-            # Optional: Clean up old images to save disk space
-            docker image prune -f
+  lighthouse:
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    uses: cnotv/gateway/.github/workflows/lighthouse.yml@main
+    permissions:
+      contents: write
+    with:
+      url: https://strudel.cnotv.xyz
+      publish-badges: true

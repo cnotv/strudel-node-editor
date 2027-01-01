@@ -1,9 +1,9 @@
 Closes #
 
 **Preview:** <!-- Full deploy-preview URL, including the query of the view being changed,
-e.g. https://deploy-preview-<pr-number>--strudel-node-editor.netlify.app/?tab=export.
+e.g. https://strudel-node-editor-pr-<pr-number>.preview.cnotv.xyz/?tab=export.
 Every view named anywhere in this body is written as such a full URL, never as a bare path
-or query. Filled in once `deploy/netlify` succeeds — see the open-pr procedure. -->
+or query. Filled in once the `Preview` check succeeds — see the open-pr procedure. -->
 
 ## In short
 

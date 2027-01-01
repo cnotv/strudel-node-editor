@@ -1,108 +1,27 @@
-name: Tests Workflow
+name: Checks
 
 on:
   pull_request:
-    branches: [ "main", "master" ]
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
-  check-rebase:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    steps:
-    - uses: actions/checkout@v6
-      with:
-        fetch-depth: 0
-
-    - name: Check if branch is rebased on main
-      run: |
-        git fetch origin main
-        BEHIND=$(git rev-list --count HEAD..origin/main)
-        if [ "$BEHIND" -gt "0" ]; then
-          echo "::error::Branch is $BEHIND commits behind main. Please rebase: git fetch origin main && git rebase origin/main"
-          exit 1
-        fi
-        echo "Branch is up to date with main"
-
-  lint:
-    runs-on: ubuntu-latest
-    needs: check-rebase
-    timeout-minutes: 5
-
-    steps:
-    - uses: actions/checkout@v6
-
-    - uses: pnpm/action-setup@v6
-      with:
-        version: 10
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v6
-      with:
-        node-version: '24'
-        cache: 'pnpm'
-
-    - name: Install dependencies
-      run: pnpm install
-
-    - name: Run Linter
-      run: pnpm run lint
-
-    - name: Run Stylelint
-      run: pnpm run lint:css
-
-  format:
-    runs-on: ubuntu-latest
-    needs: check-rebase
-    timeout-minutes: 5
-
-    steps:
-    - uses: actions/checkout@v6
-
-    - uses: pnpm/action-setup@v6
-      with:
-        version: 10
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v6
-      with:
-        node-version: '24'
-        cache: 'pnpm'
-
-    - name: Install dependencies
-      run: pnpm install
-
-    - name: Check formatting
-      run: pnpm run format:check
-
-  test:
-    runs-on: ubuntu-latest
-    needs: check-rebase
-    timeout-minutes: 5
-
-    steps:
-    - uses: actions/checkout@v6
-
-    - uses: pnpm/action-setup@v6
-      with:
-        version: 10
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v6
-      with:
-        node-version: '24'
-        cache: 'pnpm'
-
-    - name: Install dependencies
-      run: pnpm install
-
-    - name: Run Unit Tests
-      run: pnpm run test:unit
+  checks:
+    uses: cnotv/gateway/.github/workflows/checks.yml@main
+    with:
+      pnpm-version: '10'
+      commands: |
+        [
+          { "name": "lint", "run": "pnpm lint && pnpm lint:css" },
+          { "name": "format", "run": "pnpm format:check" },
+          { "name": "test", "run": "pnpm test:unit" },
+          { "name": "build", "run": "pnpm build && pnpm size" }
+        ]
 
   rust:
     runs-on: ubuntu-latest
-    needs: check-rebase
     timeout-minutes: 10
     defaults:
       run:
@@ -127,144 +46,3 @@ jobs:
           echo "::error::packages/bass-midi/src/bass_midi.wasm is stale. Run pnpm --filter @webgamekit/bass-midi build:wasm and commit it."
           exit 1
         fi
-
-  build:
-    runs-on: ubuntu-latest
-    needs: check-rebase
-    timeout-minutes: 5
-
-    steps:
-    - uses: actions/checkout@v6
-
-    - uses: pnpm/action-setup@v6
-      with:
-        version: 10
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v6
-      with:
-        node-version: '24'
-        cache: 'pnpm'
-
-    - name: Install dependencies
-      run: pnpm install
-
-    - name: Build Project
-      run: pnpm run build
-
-    - name: Upload build artifact
-      uses: actions/upload-artifact@v7
-      with:
-        name: dist
-        path: dist/
-        retention-days: 1
-
-  lighthouse:
-    runs-on: ubuntu-latest
-    needs: build
-    timeout-minutes: 10
-
-    steps:
-    - uses: actions/checkout@v6
-
-    - uses: pnpm/action-setup@v6
-      with:
-        version: 10
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v6
-      with:
-        node-version: '24'
-        cache: 'pnpm'
-
-    - name: Install dependencies
-      run: pnpm install
-
-    - name: Download build artifact
-      uses: actions/download-artifact@v8
-      with:
-        name: dist
-        path: dist/
-
-    - name: Run Lighthouse
-      run: mkdir -p .lighthouseci && pnpm lighthouse
-
-    - name: Print Lighthouse scores
-      if: always()
-      run: |
-        REPORT=$(ls .lighthouseci/lhr-*.json 2>/dev/null | head -1)
-        if [ -z "$REPORT" ]; then echo "No Lighthouse report found"; exit 0; fi
-        node -e "
-          const r = JSON.parse(require('fs').readFileSync('$REPORT', 'utf8'));
-          const c = r.categories;
-          const a = r.audits;
-          const score = (k) => Math.round((c[k]?.score ?? 0) * 100);
-          const ms = (k) => a[k]?.displayValue ?? 'n/a';
-          console.log('');
-          console.log('Category scores');
-          console.log('  Performance:    ' + score('performance'));
-          console.log('  Accessibility:  ' + score('accessibility'));
-          console.log('  Best Practices: ' + score('best-practices'));
-          console.log('  SEO:            ' + score('seo'));
-          console.log('');
-          console.log('Performance metrics');
-          console.log('  FCP  (First Contentful Paint):    ' + ms('first-contentful-paint'));
-          console.log('  LCP  (Largest Contentful Paint):  ' + ms('largest-contentful-paint'));
-          console.log('  TBT  (Total Blocking Time):       ' + ms('total-blocking-time'));
-          console.log('  CLS  (Cumulative Layout Shift):   ' + ms('cumulative-layout-shift'));
-          console.log('  SI   (Speed Index):               ' + ms('speed-index'));
-          console.log('  TTI  (Time to Interactive):       ' + ms('interactive'));
-          console.log('  TTFB (Time to First Byte):        ' + ms('server-response-time'));
-        "
-
-    - name: Save Lighthouse screenshot
-      if: always()
-      run: |
-        REPORT=$(ls .lighthouseci/lhr-*.json 2>/dev/null | head -1)
-        if [ -z "$REPORT" ]; then echo "No Lighthouse report found"; exit 0; fi
-        node -e "
-          const r = JSON.parse(require('fs').readFileSync('$REPORT', 'utf8'));
-          const shot = r.audits?.['final-screenshot']?.details?.data;
-          if (!shot) { console.log('No screenshot in report'); process.exit(0); }
-          const base64 = shot.replace(/^data:image\/\w+;base64,/, '');
-          require('fs').writeFileSync('.lighthouseci/screenshot.jpg', Buffer.from(base64, 'base64'));
-          console.log('Screenshot saved');
-        "
-
-    - name: Upload Lighthouse results
-      uses: actions/upload-artifact@v7
-      if: always()
-      with:
-        name: lighthouse-results
-        path: .lighthouseci/
-        retention-days: 7
-
-  size:
-    runs-on: ubuntu-latest
-    needs: build
-    timeout-minutes: 5
-
-    steps:
-    - uses: actions/checkout@v6
-
-    - uses: pnpm/action-setup@v6
-      with:
-        version: 10
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v6
-      with:
-        node-version: '24'
-        cache: 'pnpm'
-
-    - name: Install dependencies
-      run: pnpm install
-
-    - name: Download build artifact
-      uses: actions/download-artifact@v8
-      with:
-        name: dist
-        path: dist/
-
-    - name: Check bundle size
-      run: pnpm run size
